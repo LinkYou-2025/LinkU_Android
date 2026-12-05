@@ -16,10 +16,21 @@
 
 ### 🙌 팀원 소개
 
-|유지민|채윤지|홍지현|문현우|
-|:---:|:---:|:---:|:---:|
-|<img src="https://github.com/user-attachments/assets/6ff7f9f5-5e8c-40e9-b9c2-8ca96a1d06e2"  width="250" height="210">|<img src="https://github.com/user-attachments/assets/54e0f671-5e36-4aac-b547-7ec0e37811e7"  width="250" height="210">|<img src="https://github.com/Hongji03.png"  width="250" height="210">|<img src="https://github.com/codebidoof.png"  width="250" height="210">|
-|[@ugmin1030](https://github.com/ugmin1030)|[@KateteDeveloper](https://github.com/KateteDeveloper)|[@Hongji03](https://github.com/Hongji03)|[@Bidoof](https://github.com/codebidoof)|
+#### 🥇 1기 (~ v1.1.4 릴리즈)
+
+|채윤지|
+|:---:|
+|<img src="https://github.com/user-attachments/assets/54e0f671-5e36-4aac-b547-7ec0e37811e7"  width="250" height="210">|
+|[@KateteDeveloper](https://github.com/KateteDeveloper)|
+
+<br/>
+
+#### 🥈 2기
+
+|유지민|홍지현|문현우|
+|:---:|:---:|:---:|
+|<img src="https://github.com/user-attachments/assets/6ff7f9f5-5e8c-40e9-b9c2-8ca96a1d06e2"  width="250" height="210">|<img src="https://github.com/Hongji03.png"  width="250" height="210">|<img src="https://github.com/codebidoof.png"  width="250" height="210">|
+|[@ugmin1030](https://github.com/ugmin1030)|[@Hongji03](https://github.com/Hongji03)|[@Bidoof](https://github.com/codebidoof)|
 <br/>
 
 
@@ -66,32 +77,32 @@
         <tbody>
             <tr>
                 <td>Jetpack Navigation</td>
-                <td>2.0.21</td>
+                <td>2.10.0</td>
                 <td>화면 전환 관리를 위한 라이브러리</td>
             </tr>
             <tr>
                 <td>Hilt</td>
-                <td>2.51.1</td>
+                <td>2.60.1</td>
                 <td>의존성 주입을 위한 라이브러리</td>
             </tr>
             <tr>
                 <td>Retrofit2</td>
-                <td>2.11.0</td>
+                <td>3.0.0</td>
                 <td>HTTP 통신을 위한 라이브러리</td>
             </tr>
             <tr>
-                <td>SharedPreference</td>
+                <td>DataStore</td>
                 <td>1.2.1</td>
                 <td>로컬 데이터 저장 라이브러리</td>
             </tr>
             <tr>
                 <td>Room</td>
-                <td>2.6.1</td>
+                <td>2.8.5</td>
                 <td>로컬 데이터베이스 라이브러리</td>
             </tr>
             <tr>
                 <td>Android JUnit</td>
-                <td>1.2.1</td>
+                <td>1.3.0</td>
                 <td>단위 테스트를 위한 라이브러리</td>
             </tr>
         </tbody>
@@ -112,11 +123,11 @@
     <img src="https://techblog.woowahan.com/wp-content/uploads/img/2017-10-30/git-flow_overall_graph.png" width=50% alt="브랜치 전략 설명 이미지"/>
 </div>
 
-- `master`: 배포 가능한 단위의 브랜치
+- `main`: 배포 가능한 단위의 브랜치
 - `release`: 배포 전 테스트가 가능한 단위의 브랜치
 - `develop`: 개발 중인 브랜치
 - `feature/#issue_number`: 개발 단위별 브랜치
-- `hotfix`: `master` 브랜치의 긴급 버그 수정 브랜치
+- `hotfix`: `main` 브랜치의 긴급 버그 수정 브랜치
 
 모든 기능 개발은 다음 흐름을 따릅니다.
 
