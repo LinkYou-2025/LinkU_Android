@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,8 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -40,26 +37,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.FileSheetStyle
 import com.linku.design.theme.linkuColors
-
-private val FileBottomSheetShape = RoundedCornerShape(
-    topStart = 30.dp,
-    topEnd = 30.dp,
-)
-private val FileBottomSheetControlShape = RoundedCornerShape(18.dp)
-
-private val FileBottomSheetButtonShadow = Shadow(
-    radius = 10.dp,
-    spread = 0.dp,
-    offset = DpOffset(x = 0.dp, y = 4.dp),
-    color = Color(0xFF7C7C7C),
-    alpha = 0.25f,
-)
 
 /**
  * 파일 기능의 바텀시트가 공유하는 제목, 본문, 확인 버튼과 ModalBottomSheet 셸입니다.
@@ -113,7 +96,7 @@ internal fun FileBottomSheet(
             scrimColor = colors.black.copy(alpha = 0.5f),
             sheetState = sheetState,
             onDismissRequest = onDismiss,
-            shape = FileBottomSheetShape,
+            shape = FileSheetStyle.shape,
             tonalElevation = 0.dp,
             containerColor = colors.white,
         ) {
@@ -163,14 +146,14 @@ internal fun FileBottomSheet(
                         .then(
                             if (isReady) {
                                 Modifier.dropShadow(
-                                    shape = FileBottomSheetControlShape,
-                                    shadow = FileBottomSheetButtonShadow,
+                                    shape = FileSheetStyle.controlShape,
+                                    shadow = FileSheetStyle.buttonShadow,
                                 )
                             } else {
                                 Modifier
                             }
                         )
-                        .clip(shape = FileBottomSheetControlShape)
+                        .clip(shape = FileSheetStyle.controlShape)
                         .then(
                             if (isReady) {
                                 Modifier.background(colors.maincolor)
@@ -219,7 +202,7 @@ private fun FileEditBottomSheetTest(){
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
-                .border(1.dp, colors.maincolor, RoundedCornerShape(18.dp))
+                .border(1.dp, colors.maincolor, FileSheetStyle.controlShape)
                 .padding(horizontal = 21.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

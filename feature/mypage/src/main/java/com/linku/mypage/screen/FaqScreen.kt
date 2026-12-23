@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -48,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.linku.core.util.LinkuUrls
 import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.feedbackBackground
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
@@ -279,15 +279,7 @@ fun FaqScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0f to MaterialTheme.linkuColors.white.copy(alpha = 0.1f),
-                                0.3f to MaterialTheme.linkuColors.white,
-                                1f to MaterialTheme.linkuColors.white
-                            )
-                        )
-                    )
+                    .background(brush = feedbackBackground(colors))
                     .padding(
                         top = 20.dp,
                         start = 20.dp,

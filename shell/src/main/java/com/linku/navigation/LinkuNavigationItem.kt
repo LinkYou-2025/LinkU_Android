@@ -2,7 +2,7 @@ package com.linku.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.geometry.Size
-import com.linku.design.R
+import com.linku.design.preset.NavigationBarStyle
 
 /*
 * 메인 레이아웃의 바텀 내비게이션 바에 사용되는 아이템.
@@ -11,7 +11,7 @@ enum class LinkuNavigationItem(
     /*
     * title: 아이템 이름, 보일 화면.
     * icon: 아이템 아이콘
-    * size: 아이콘의 크기
+    * size: 표시 비율 계산에 사용할 아이콘 원본 크기
     * magnification: 아이콘의 배율
     * */
     val title: String,
@@ -22,30 +22,30 @@ enum class LinkuNavigationItem(
 
     HOME(
         title = "홈",
-        icon = R.drawable.ic_home_login_shell_navigation,
-        size = Size(26f, 26f),
-        magnification = 1.2f,
+        icon = NavigationBarStyle.home.icon,
+        size = NavigationBarStyle.home.size,
+        magnification = NavigationBarStyle.home.magnification,
     ),
 
     FILE(
         title = "파일",
-        icon = R.drawable.ic_file,
-        size = Size(27.85f, 26f),
-        magnification = 1.2f,
+        icon = NavigationBarStyle.file.icon,
+        size = NavigationBarStyle.file.size,
+        magnification = NavigationBarStyle.file.magnification,
     ),
 
     CURATION(
         title = "큐레이션",
-        icon = R.drawable.ic_curation,
-        size = Size(31f, 13.78f),
-        magnification = 0.75f,
+        icon = NavigationBarStyle.curation.icon,
+        size = NavigationBarStyle.curation.size,
+        magnification = NavigationBarStyle.curation.magnification,
     ),
 
     MY_PAGE(
         title = "마이",
-        icon = R.drawable.ic_mypage,
-        size = Size(27.83f, 27.83f),
-        magnification = 1.2f,
+        icon = NavigationBarStyle.myPage.icon,
+        size = NavigationBarStyle.myPage.size,
+        magnification = NavigationBarStyle.myPage.magnification,
     )
 
 }

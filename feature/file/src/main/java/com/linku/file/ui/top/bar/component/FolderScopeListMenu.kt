@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -16,19 +15,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.linku.design.R
 import com.linku.design.modifier.gradientTint
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.FolderMenuStyle
 import com.linku.design.theme.linkuColors
 import com.linku.file.viewmodel.folder.state.FolderStateViewModel
 
@@ -106,7 +102,7 @@ private fun FolderScopeListMenuLayout(
         modifier = modifier
             .width(180.dp)
             .padding(vertical = 15.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = FolderMenuStyle.shape,
 
         //
         offset = DpOffset(0.dp, 10.dp),
@@ -182,8 +178,7 @@ private fun FolderScopeListMenuRow(
                 .gradientTint(
                     // 선택된 항목은 그라데이션,
                     // 아닌 항목은 체크가 안 보이게 흰색.
-                    brush = if (selectedOption == selectedText) colors.maincolor
-                            else Brush.horizontalGradient(listOf(colors.white, colors.white)),
+                    brush = FolderMenuStyle.checkBrush(selectedOption == selectedText, colors),
 
                     // 공간 내 로고 부분만 색칠하기 위해 SrcAtop으로 설정
                     blendMode = BlendMode.SrcAtop
@@ -196,22 +191,7 @@ private fun FolderScopeListMenuRow(
         // 항목명
         Text(
             text = buildAnnotatedString {
-                withStyle(
-                    SpanStyle(
-                        // 폰트 크기 (15sp)
-                        fontSize = 15.sp,
-
-                        // 폰트 굵기
-                        fontWeight = FontWeight(
-                            weight = if (selectedOption == selectedText) 500
-                                     else 400
-                        ),
-
-                        // 텍스트 그라데이션 색상(링큐 메인 색상)
-                        brush = if (selectedOption == selectedText) colors.maincolor
-                                else Brush.horizontalGradient(listOf(colors.black, colors.black))
-                    )
-                ) {
+                withStyle(FolderMenuStyle.label(selectedOption == selectedText, colors)) {
                     // 항목명 텍스트
                     append(selectedOption)
                 }

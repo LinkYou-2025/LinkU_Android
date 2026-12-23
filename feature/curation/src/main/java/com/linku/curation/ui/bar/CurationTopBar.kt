@@ -9,19 +9,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.linku.design.preset.LinkuLogoStyle
 import com.linku.design.theme.LocalColorTheme
 import com.linku.design.theme.LinkuPreview
-import com.linku.design.theme.font.Taebaek
 
 /**
- * 큐레이션 화면 상단 로고 바. 홈 탑바([com.linku.home.ui.home.bar.HomeTopBar])와 동일한
+ * 큐레이션 화면 상단 로고 바. 홈 상단 바와 동일한
  * 위치/스타일(패딩, 폰트, 그라데이션)의 "링큐" 로고를 사용한다.
  */
 @Composable
@@ -47,14 +44,7 @@ fun CurationTopBar(
         ) {
             Text(
                 text = buildAnnotatedString {
-                    withStyle(
-                        SpanStyle(
-                            fontSize = 24.sp,
-                            fontFamily = Taebaek.font,
-                            fontWeight = FontWeight.Normal,
-                            brush = colorTheme.maincolor,
-                        )
-                    ) {
+                    withStyle(LinkuLogoStyle.span(colorTheme.maincolor)) {
                         append("링큐")
                     }
                 }

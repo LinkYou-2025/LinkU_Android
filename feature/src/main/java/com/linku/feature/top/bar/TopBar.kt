@@ -21,16 +21,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.LinkuLogoStyle
 import com.linku.design.theme.LocalColorTheme
 import com.linku.design.theme.font.Paperlogy
-import com.linku.design.theme.font.Taebaek
 import com.linku.design.util.scaler
 import com.linku.design.R as Res
 
@@ -92,14 +91,7 @@ fun TopBar(
                 .align(Alignment.TopStart)
                 .padding(start = 35.scaler, top = 52.scaler),
             text = buildAnnotatedString {
-                withStyle(
-                    SpanStyle(
-                        fontSize = 24.sp,
-                        fontFamily = Taebaek.font,
-                        fontWeight = FontWeight(400),
-                        brush = actualLogoBrush
-                    )
-                ) {
+                withStyle(LinkuLogoStyle.span(actualLogoBrush)) {
                     append("링큐")
                 }
             }

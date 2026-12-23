@@ -17,9 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.OverlayScrim
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
 
@@ -46,7 +46,7 @@ fun NoAnimBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
+                .background(OverlayScrim)
                 .noRippleClickable { onDismissRequest() }
         )
 

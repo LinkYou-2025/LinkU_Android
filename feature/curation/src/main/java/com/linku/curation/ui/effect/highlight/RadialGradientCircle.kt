@@ -12,43 +12,28 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import com.linku.design.preset.CurationHighlight
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.LocalFigmaDimens
 import com.linku.design.util.rememberFigmaDimens
 import com.linku.design.util.scaler
 
-// 큐레이션 대신 해주는데 기본으로 쓰는 값들은 넣어 드려야지....
+/** 지정한 지름의 하이라이트를 화면에서 결정한 위치에 그립니다. */
 @Composable
 internal fun RadialGradientCircle(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.linkuColors.accentColor,
-    alpha: Float = 0.12f,
-    size: Dp = 321.scaler
+    alpha: Float = CurationHighlight.alpha,
+    size: Dp = CurationHighlight.size
 ) {
-    val radiusPx = with(LocalDensity.current) {
-        (size / 2).toPx()
-    }
-
     Box(
         modifier = modifier
             .requiredSize(size)
             .clip(CircleShape)
-            .background(
-                brush = Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0f to color.copy(alpha = alpha),
-                        1f to Color.Transparent
-                    ),
-                    center = Offset(radiusPx, radiusPx),
-                    radius = radiusPx
-                )
-            )
+            .background(CurationHighlight.brush(color, alpha, size))
     )
 }
 @Preview(showBackground = true)
@@ -60,11 +45,11 @@ private fun RadialGradientCirclePreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFEDEDED)), //귀찮아서 프리뷰는 하드 코딩 그대로 놓음... 귀찮아...
+                .background(Color(0xFFEDEDED)), // 하이라이트 대비를 확인하는 시안 전용 바탕
             contentAlignment = Alignment.Center
         ) {
             RadialGradientCircle(
-                color = Color(0xFF2C6FFF),
+                color = MaterialTheme.linkuColors.blue[200],
                 modifier = Modifier.offset(
                     x = (-88).scaler,
                     y = (-12).scaler

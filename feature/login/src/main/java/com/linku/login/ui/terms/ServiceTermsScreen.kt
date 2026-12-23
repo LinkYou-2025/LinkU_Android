@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.design.R
 import com.linku.design.theme.LinkuPreview
-import com.linku.design.theme.font.Paperlogy
 import com.linku.design.theme.linkuColors
+import com.linku.design.theme.linkuFont
 import com.linku.login.ui.item.AgreeFooterButton
 import com.linku.login.ui.terms.data.ServiceTermsData
 
@@ -154,7 +154,7 @@ fun ServiceTermsScreen(
                             text = title,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            fontFamily = Paperlogy.font,
+                            fontFamily = MaterialTheme.linkuFont.font,
                             color = colorTheme.black
                         )
 
@@ -164,7 +164,7 @@ fun ServiceTermsScreen(
                             text = body,
                             fontSize = 14.sp,
                             lineHeight = 22.sp,
-                            fontFamily = Paperlogy.font,
+                            fontFamily = MaterialTheme.linkuFont.font,
                             color = colorTheme.black
                         )
                     }

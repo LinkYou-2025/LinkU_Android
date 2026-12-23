@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,7 +58,7 @@ internal fun CurationCheckOutButton(
         Icon(
             painter = painterResource(id = R.drawable.ic_arrow_right), // 화살표 아이콘
             contentDescription = null,
-            tint = Color.White,
+            tint = colorTheme.white,
             modifier = Modifier.size(12.dp),
         )
     }

@@ -10,115 +10,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.linku.design.modifier.shadow
+import com.linku.design.preset.KeywordChipLevel
+import com.linku.design.preset.toKeywordChipStyle
 import com.linku.design.theme.LinkuPreview
-import com.linku.design.theme.color.ThemeColorScheme
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
-
-/**
- * 키워드 칩의 우선순위 레벨
- */
-enum class KeywordChipLevel { // TODO : api 연동자 편한대로 파일 분리해주세요:)
-    HIGH,
-    MIDDLE,
-    LOW
-}
-
-/**
- * [KeywordChipLevel]별로 필요한 값을 모두 묶은 스타일
- *
- * @param horizontalPadding 칩 좌우 내부 여백
- * @param minHeight 칩 최소 높이. 평소엔 이 값대로 렌더되지만, 접근성 글자 크기 확대로 텍스트가
- * 더 커지면 [androidx.compose.foundation.layout.heightIn]이 잘리지 않게 자동으로 늘려준다.
- * @param cornerRadius 칩 모서리 반경
- * @param textStyle 키워드 텍스트 스타일 (폰트/색상까지 전부 포함)
- * @param extraModifier 레벨별 부가 효과 (HIGH는 그림자, MIDDLE/LOW는 투명도)
- */
-private data class KeywordChipStyle(
-    val horizontalPadding: Dp,
-    val minHeight: Dp,
-    val cornerRadius: Dp,
-    val textStyle: TextStyle,
-    val extraModifier: Modifier,
-)
-
-/**
- * [KeywordChipLevel]에 맞는 [KeywordChipStyle]을 반환한다.
- *
- * @param colorTheme 칩 색상을 가져올 테마
- * @param baseTextStyle 전역 텍스트 스타일(Paperlogy 등)을 상속하기 위한 베이스 스타일. [LocalTextStyle.current]를 전달.
- */
-@Composable
-private fun KeywordChipLevel.toStyle(
-    colorTheme: ThemeColorScheme,
-    baseTextStyle: TextStyle,
-): KeywordChipStyle {
-    return when (this) {
-        KeywordChipLevel.HIGH -> {
-            KeywordChipStyle(
-                horizontalPadding = 24.scaler,
-                minHeight = 54.scaler,
-                cornerRadius = 20.scaler,
-                textStyle = baseTextStyle.copy(
-                    fontSize = 20.sp,
-                    lineHeight = 25.sp,
-                    fontWeight = FontWeight(600),
-                    color = colorTheme.curationKeywordChipTextColor,
-                    textAlign = TextAlign.Center,
-                ),
-                extraModifier = Modifier.shadow(
-                    elevation = 20.scaler,
-                    shape = RoundedCornerShape(20.scaler),
-                    spotColor = colorTheme.curationKeywordChipShadowColor,
-                    ambientColor = colorTheme.curationKeywordChipShadowColor
-                ),
-            )
-        }
-
-        KeywordChipLevel.MIDDLE -> KeywordChipStyle(
-            horizontalPadding = 22.scaler,
-            minHeight = 54.scaler,
-            cornerRadius = 20.scaler,
-            textStyle = baseTextStyle.copy(
-                fontSize = 20.sp,
-                lineHeight = 25.sp,
-                fontWeight = FontWeight(500),
-                color = colorTheme.curationKeywordChipTextColor,
-                textAlign = TextAlign.Center,
-            ),
-            extraModifier = Modifier.alpha(0.9f),
-        )
-
-        KeywordChipLevel.LOW -> KeywordChipStyle(
-            horizontalPadding = 20.scaler,
-            minHeight = 42.scaler,
-            cornerRadius = 18.scaler,
-            textStyle = baseTextStyle.copy(
-                fontSize = 16.sp,
-                lineHeight = 25.sp,
-                fontWeight = FontWeight(500),
-                color = colorTheme.curationKeywordChipTextColorLow,
-                textAlign = TextAlign.Center,
-            ),
-            extraModifier = Modifier.alpha(0.65f),
-        )
-    }
-}
 
 /**
  * 큐레이션 키워드 칩
@@ -133,8 +38,9 @@ internal fun KeywordChip(
     text: String = "",
 ) {
     val colorTheme = MaterialTheme.linkuColors
-    val baseTextStyle = LocalTextStyle.current
-    val style = level.toStyle(colorTheme, baseTextStyle)
+    val style = level.toKeywordChipStyle()
+    // 효과는 배경과 내부 여백을 모두 감싸야 합니다.
+    val extraModifier = style.shadow?.let { Modifier.shadow(it) } ?: Modifier.alpha(style.alpha)
 
     // 해시태그 기호와 키워드를 분리
     val (hashTag, keyword) = remember(text) {
@@ -145,7 +51,7 @@ internal fun KeywordChip(
 
     Box(
         modifier = modifier
-            .then(style.extraModifier)
+            .then(extraModifier)
             .background(
                 color = colorTheme.white,
                 shape = RoundedCornerShape(style.cornerRadius)

@@ -1,5 +1,6 @@
 package com.linku.mypage.component
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -9,7 +10,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider
-import com.linku.design.theme.color.Basic
+import com.linku.design.theme.linkuColors
 import com.linku.feature.component.ModalWindow
 import com.linku.mypage.R
 
@@ -43,7 +44,7 @@ fun DeleteLinkuModal(
             lineHeight = 22.sp,
             fontFamily = LocalFontTheme.current.font,
             fontWeight = FontWeight(400),
-            color = Basic.gray[600],
+            color = MaterialTheme.linkuColors.gray[600],
             textAlign = TextAlign.Center,
         )
     }
