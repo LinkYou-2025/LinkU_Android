@@ -35,9 +35,8 @@ kotlin {
 
 dependencies {
 
-    // 의존성 정의 (feature끼리는 의존하지 않음)
-    implementation(project(":core"))
-    implementation(project(":design"))
+    // 하위 기능끼리는 의존하지 않습니다.
+    implementation(project(":feature"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

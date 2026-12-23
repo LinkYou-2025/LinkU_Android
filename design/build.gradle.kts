@@ -44,6 +44,8 @@ kotlin {
 }
 
 dependencies {
+    // 공개 표현 매핑의 수신자와 목록 원소가 core 모델입니다.
+    api(project(":core"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

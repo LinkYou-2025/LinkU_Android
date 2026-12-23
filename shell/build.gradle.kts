@@ -62,6 +62,7 @@ dependencies {
     implementation(libs.gson)
 
     // 의존성 정의
+    implementation(project(":feature"))
     implementation(project(":feature:login"))
     implementation(project(":feature:home"))
     implementation(project(":feature:file"))

@@ -87,9 +87,7 @@ dependencies {
     implementation(libs.paging.compose)
 
     // 의존성 정의
-    implementation(project(":core"))
-    implementation(project(":core:ui"))
-    implementation(project(":design"))
+    implementation(project(":feature"))
 
     // Hilt
     implementation(libs.hilt.android)
