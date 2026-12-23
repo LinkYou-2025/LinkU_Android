@@ -846,7 +846,7 @@ private fun FolderStructure(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.Center),
-            painter = painterResource(R.drawable.img_shared_bottom_sheet_folder_background),
+            painter = painterResource(DesignR.drawable.img_shared_bottom_sheet_folder_background),
             contentDescription = stringResource(
                 R.string.share_bottom_sheet_folder_background_description,
             ),
@@ -856,7 +856,7 @@ private fun FolderStructure(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter),
-            resId = R.drawable.img_shared_bottom_sheet_folder_mask,
+            resId = DesignR.drawable.img_shared_bottom_sheet_folder_mask,
             contentDescription = stringResource(
                 R.string.share_bottom_sheet_folder_front_description,
             ),
@@ -958,7 +958,7 @@ private fun ShareFolderMenu(
                 )
                 Image(
                     modifier = Modifier.size(width = 5.dp, height = 10.dp),
-                    painter = painterResource(R.drawable.img_right_arrow),
+                    painter = painterResource(DesignR.drawable.img_right_arrow),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(colors.gray[600]),
                 )
@@ -978,7 +978,7 @@ private fun ShareFolderMenu(
         if (showArrow) {
             Image(
                 modifier = Modifier.size(width = 7.dp, height = 13.171.dp),
-                painter = painterResource(R.drawable.img_right_arrow),
+                painter = painterResource(DesignR.drawable.img_right_arrow),
                 contentDescription = stringResource(
                     R.string.share_bottom_sheet_open_selection_description,
                 ),
@@ -1080,7 +1080,7 @@ private fun LinkCopyButton(
     ) {
         Image(
             modifier = Modifier.size(19.dp),
-            painter = painterResource(R.drawable.icon_copy),
+            painter = painterResource(DesignR.drawable.icon_copy),
             contentDescription = stringResource(
                 R.string.share_bottom_sheet_copy_icon_description,
             ),
@@ -1111,7 +1111,7 @@ private fun LinkShareButton(
     ) {
         Image(
             modifier = Modifier.size(19.dp),
-            painter = painterResource(R.drawable.icon_share),
+            painter = painterResource(DesignR.drawable.icon_share),
             contentDescription = stringResource(
                 R.string.share_bottom_sheet_share_icon_description,
             ),
@@ -1176,7 +1176,7 @@ private fun FolderSelectionRow(
     ) {
         Icon(
             modifier = Modifier.size(width = 17.dp, height = 13.dp),
-            painter = painterResource(R.drawable.ic_shared_bottom_sheet_folder_select),
+            painter = painterResource(DesignR.drawable.ic_shared_bottom_sheet_folder_select),
             contentDescription = stringResource(
                 R.string.share_bottom_sheet_folder_selection_description,
             ),

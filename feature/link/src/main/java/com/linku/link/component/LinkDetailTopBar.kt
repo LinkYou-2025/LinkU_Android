@@ -37,7 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.link.R
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.color.CategoryColorStyle
@@ -156,7 +156,7 @@ fun LinkDetailTopBar(
                         }
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.ic_more),
+                        painter = painterResource(R.drawable.ic_more_app_home_link_common_menu),
                         contentDescription = "더보기",
                         modifier = Modifier
                             .height(18.dp)
@@ -497,7 +497,7 @@ fun LinkDetailTopBar(
                                 },
                         ) {
                             Image(
-                                painter = painterResource(R.drawable.ic_link_go),
+                                painter = painterResource(R.drawable.ic_link_go_app_home_link_open_link),
                                 contentDescription = null,
                                 modifier = Modifier.height(22.dp)
                             )

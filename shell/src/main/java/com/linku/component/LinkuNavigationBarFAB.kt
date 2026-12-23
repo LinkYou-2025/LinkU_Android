@@ -19,10 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.linku.design.R
 import com.linku.design.modifier.gradientTint
 import com.linku.design.theme.LocalColorTheme
 import com.linku.design.theme.color.Basic
-import com.linku.shell.R
 
 /*
 * 내비게이션 바 중앙에 들어갈 링크 추가 버튼 컴포넌트
@@ -63,7 +63,7 @@ fun LinkuNavigationBarFAB(
     ) {
         // 더하기 아이콘
         Icon(
-            painter = painterResource(id = R.drawable.ic_plus),
+            painter = painterResource(id = R.drawable.ic_plus_shell_add_link),
 
             contentDescription = "링큐 추가 버튼 더하기 아이콘",
 

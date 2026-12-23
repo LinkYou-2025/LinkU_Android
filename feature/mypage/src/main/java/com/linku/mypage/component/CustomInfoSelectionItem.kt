@@ -23,10 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
-import com.linku.mypage.R
 
 /**
  * 맞춤정보 항목의 아이콘, 선택 상태, 체크 표시를 한 행으로 표시합니다.
@@ -95,7 +95,7 @@ fun PreviewCustomInfoSelectionItem() {
     ThemeProvider {
         CustomInfoSelectionItem(
             text = "비즈니스/마케팅",
-            iconPainter = painterResource(com.linku.design.R.drawable.ic_interest_business),
+            iconPainter = painterResource(R.drawable.ic_interest_business),
             isSelected = true,
             onClick = {}
         )

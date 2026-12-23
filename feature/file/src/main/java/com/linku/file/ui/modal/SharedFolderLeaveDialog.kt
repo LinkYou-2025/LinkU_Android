@@ -105,7 +105,7 @@ internal fun SharedFolderLeaveDialog(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Image(
-                        painter = painterResource(com.linku.design.R.drawable.ic_logo_color),
+                        painter = painterResource(com.linku.design.R.drawable.ic_logo_color_login_email),
                         contentDescription = null,
                         modifier = Modifier.size(width = 42.dp, height = 36.dp),
                     )

@@ -59,9 +59,9 @@ import coil3.request.error
 import coil3.request.fallback
 import coil3.request.placeholder
 import com.linku.core.model.LinkItemInfo
+import com.linku.design.R
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
-import com.linku.file.R
 import com.linku.file.ui.theme.domainLogoPainterOrNull
 import com.linku.file.ui.theme.extractDomainHost
 
@@ -243,7 +243,7 @@ fun LinkItemLayout(
                         /** 링크 추가 placeholder 상태에서는 기본 로고 아이콘을 표시합니다. */
                         Icon(
                             modifier = Modifier.fillMaxWidth(90f / 157f),
-                            painter = painterResource(com.linku.design.R.drawable.logo_whiteback),
+                            painter = painterResource(R.drawable.logo_whiteback),
                             tint = colors.gray[400],
                             contentDescription = null
                         )

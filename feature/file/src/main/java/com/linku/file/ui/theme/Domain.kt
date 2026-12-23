@@ -3,38 +3,41 @@ package com.linku.file.ui.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
-import com.linku.file.R
+import com.linku.design.R
 import java.net.URI
 
-// 앱 전역에서 재사용할 수 있는 정적 Map
+/**
+ * 파일 화면의 호스트별 로고입니다. 네이버 블로그는 기존 434×434 RGB 원본을 사용합니다.
+ * 같은 호스트에 대응하는 design 기본 매핑의 66×66 RGBA 이미지와 구분합니다.
+ */
 val domainLogoMap: Map<String, Int> = mapOf(
     // Naver 계열
-    "www.naver.com"      to R.drawable.domain_naver_logo,
-    "naver.com"          to R.drawable.domain_naver_logo,
+    "www.naver.com"      to R.drawable.ic_domain_naver_logo,
+    "naver.com"          to R.drawable.ic_domain_naver_logo,
     "blog.naver.com"     to R.drawable.domain_blog_naver_logo,
-    "cafe.naver.com"     to R.drawable.domain_cafe_naver_logo,
-    "kin.naver.com"      to R.drawable.domain_kin_naver_logo,
-    "shopping.naver.com" to R.drawable.domain_shopping_naver_logo,
+    "cafe.naver.com"     to R.drawable.ic_domain_cafe_naver_logo,
+    "kin.naver.com"      to R.drawable.ic_domain_kin_naver_logo,
+    "shopping.naver.com" to R.drawable.ic_domain_shopping_naver_logo,
 
     // 일반
-    "github.com"         to R.drawable.domain_github_logo,
-    "www.linkedin.com"   to R.drawable.domain_linkedin_logo,
-    "www.tistory.com"    to R.drawable.domain_tistory_logo,
-    "www.google.com"     to R.drawable.domain_google_logo,
-    "www.nytimes.com"    to R.drawable.domain_nytimes_logo,
-    "brunch.co.kr"       to R.drawable.domain_brunch_logo,
-    "velog.io"           to R.drawable.domain_velog_logo,
-    "www.daum.net"       to R.drawable.domain_daum_logo,
-    "www.jobkorea.co.kr" to R.drawable.domain_jobkorea_logo,
-    "www.wanted.co.kr"   to R.drawable.domain_wanted_logo,
-    "www.musinsa.com"    to R.drawable.domain_musinsa_logo,
-    "www.11st.co.kr"     to R.drawable.domain_11st_logo,
-    "www.instagram.com"  to R.drawable.domain_instagram_logo,
-    "www.facebook.com"   to R.drawable.domain_facebook_logo,
+    "github.com"         to R.drawable.ic_domain_github_logo,
+    "www.linkedin.com"   to R.drawable.ic_domain_linkedin_logo,
+    "www.tistory.com"    to R.drawable.ic_domain_tistory_logo,
+    "www.google.com"     to R.drawable.ic_domain_google_logo,
+    "www.nytimes.com"    to R.drawable.ic_domain_nytimes_logo,
+    "brunch.co.kr"       to R.drawable.ic_domain_brunch_logo,
+    "velog.io"           to R.drawable.ic_domain_velog_logo,
+    "www.daum.net"       to R.drawable.ic_domain_daum_logo,
+    "www.jobkorea.co.kr" to R.drawable.ic_domain_jobkorea_logo,
+    "www.wanted.co.kr"   to R.drawable.ic_domain_wanted_logo,
+    "www.musinsa.com"    to R.drawable.ic_domain_musinsa_logo,
+    "www.11st.co.kr"     to R.drawable.ic_domain_11st_logo,
+    "www.instagram.com"  to R.drawable.ic_domain_instagram_logo,
+    "www.facebook.com"   to R.drawable.ic_domain_facebook_logo,
 
     // 트위터/X
-    "twitter.com"        to R.drawable.domain_x_logo,
-    "x.com"              to R.drawable.domain_x_logo,
+    "twitter.com"        to R.drawable.ic_domain_x_logo,
+    "x.com"              to R.drawable.ic_domain_x_logo,
 )
 
 /**

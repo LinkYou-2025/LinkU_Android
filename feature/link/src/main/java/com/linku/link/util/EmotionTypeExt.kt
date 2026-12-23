@@ -3,8 +3,8 @@ package com.linku.link.util
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
-import com.linku.link.R
 import com.linku.core.model.EmotionType
+import com.linku.design.R
 
 val EmotionType.imgRes: Painter
     @Composable get() = painterResource(

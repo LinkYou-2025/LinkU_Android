@@ -62,8 +62,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.rememberAsyncImagePainter
+import com.linku.design.R
 import com.linku.feature.component.TimedCustomToastMessage
-import com.linku.link.R
 import com.linku.core.model.JobType
 import com.linku.core.model.TempImageFile
 import com.linku.core.model.link.ToastEvent
@@ -239,7 +239,7 @@ fun SaveLinkScreen(
                     .padding(top = 59.dp, start = 20.dp, end = 20.dp, bottom = 22.dp)
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_back),
+                    painter = painterResource(R.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation),
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.CenterStart)

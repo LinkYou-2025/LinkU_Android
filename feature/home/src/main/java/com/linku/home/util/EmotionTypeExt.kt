@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import com.linku.core.model.EmotionType
-import com.linku.home.R
+import com.linku.design.R
 
 val EmotionType.imgRes: Painter
     @Composable get() = painterResource(

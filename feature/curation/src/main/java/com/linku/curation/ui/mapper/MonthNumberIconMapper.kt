@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
-import com.linku.curation.R
+import com.linku.design.R
 
 // 월(1~12) -> 숫자 이미지(ic_monthly_number_*) 매핑
 // month가 1~12를 벗어나면(서버 오응답 등) 크래시 대신 투명 Painter를 반환한다.

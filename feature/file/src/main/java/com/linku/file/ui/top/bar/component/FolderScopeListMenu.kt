@@ -26,10 +26,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.modifier.gradientTint
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.linkuColors
-import com.linku.file.R
 import com.linku.file.viewmodel.folder.state.FolderStateViewModel
 
 /**
@@ -176,7 +176,7 @@ private fun FolderScopeListMenuRow(
 
         // 체크 박스 공간
         Icon(
-            painter = painterResource(R.drawable.ic_top_folders_menu),
+            painter = painterResource(R.drawable.ic_checked),
             contentDescription = null,
             modifier = Modifier
                 .gradientTint(

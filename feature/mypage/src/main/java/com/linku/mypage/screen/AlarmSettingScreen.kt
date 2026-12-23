@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.model.alarm.AlarmSetting
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.modifier.skeleton
 import com.linku.design.theme.LocalColorTheme
@@ -46,7 +47,6 @@ import com.linku.feature.alarm.AlarmAllowDialog
 import com.linku.mypage.AlarmSettingUiState
 import com.linku.mypage.NotificationEffect
 import com.linku.mypage.NotificationViewModel
-import com.linku.mypage.R
 import com.linku.mypage.component.notification.NotificationSwitch
 import com.linku.mypage.component.notification.SubNotificationSwitch
 import com.linku.mypage.component.notification.SystemAlarmTab
@@ -129,7 +129,7 @@ private fun AlarmSettingScreenContent(
                 .height(24.dp)
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_back),
+                painter = painterResource(R.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation),
                 contentDescription = null,
                 modifier = Modifier
                     .align(Alignment.CenterStart)

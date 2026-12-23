@@ -32,11 +32,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.linku.design.R
+import com.linku.design.R as DesignR
 import com.linku.design.component.LinkCardStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
+import com.linku.feature.R
 
 
 /**
@@ -102,8 +103,8 @@ fun LinkCardItem(
                 model = linkImageUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                placeholder = painterResource(R.drawable.img_link_default),
-                error = painterResource(R.drawable.img_link_default),
+                placeholder = painterResource(DesignR.drawable.img_link_default),
+                error = painterResource(DesignR.drawable.img_link_default),
                 modifier = Modifier
                     .size(LinkCardStyle.thumbnailSize)
                     .clip(LinkCardStyle.thumbnailShape)
@@ -124,7 +125,7 @@ fun LinkCardItem(
                 ) {
                     if (isExternalLink) {
                         Image(
-                            painter = painterResource(R.drawable.ic_out_link),
+                            painter = painterResource(DesignR.drawable.ic_out_link),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp)
                         )
@@ -187,8 +188,8 @@ fun LinkCardItem(
                         model = domainImageUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        placeholder = painterResource(R.drawable.ic_domain_default),
-                        error = painterResource(R.drawable.ic_domain_default),
+                        placeholder = painterResource(DesignR.drawable.ic_domain_default),
+                        error = painterResource(DesignR.drawable.ic_domain_default),
                         modifier = Modifier
                             .size(LinkCardStyle.domainIconSize)
                             .clip(CircleShape)
@@ -220,7 +221,7 @@ fun LinkCardItem(
                         contentAlignment = Alignment.TopEnd
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_more),
+                            painter = painterResource(DesignR.drawable.ic_more_app_home_link_common_menu),
                             contentDescription = stringResource(
                                 R.string.link_card_more_content_description,
                             ),
@@ -234,7 +235,7 @@ fun LinkCardItem(
 
         if (hasAiSummary) {
             Image(
-                painter = painterResource(R.drawable.ic_ai_bookmark),
+                painter = painterResource(DesignR.drawable.ic_ai_bookmark),
                 contentDescription = null,
                 modifier = Modifier
                     .padding(start = 18.dp)

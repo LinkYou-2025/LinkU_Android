@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R as DesignR
 import com.linku.feature.component.BrushText
 import com.linku.link.R
 import com.linku.design.modifier.noRippleClickable
@@ -66,7 +67,7 @@ fun DiscardLinkEditModal(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_linku_blur),
+                painter = painterResource(DesignR.drawable.ic_linku_blur),
                 contentDescription = null,
                 modifier = Modifier.height(25.dp),
             )

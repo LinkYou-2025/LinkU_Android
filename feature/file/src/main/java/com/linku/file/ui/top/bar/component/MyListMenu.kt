@@ -51,11 +51,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.model.FolderSimpleInfo
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.color.CategoryColorStyle
 import com.linku.design.theme.linkuColors
 import com.linku.file.FileViewModel
-import com.linku.file.R
 import com.linku.file.viewmodel.folder.state.FileNavigationState
 import com.linku.file.viewmodel.folder.state.FolderStateViewModel
 
@@ -543,7 +543,7 @@ private fun SubFolderMenuRow(
     ) {
         if (selected) {
             Icon(
-                painter = painterResource(R.drawable.ic_top_folders_menu),
+                painter = painterResource(R.drawable.ic_checked),
                 contentDescription = null,
                 tint = colorStyle.color4,
                 modifier = Modifier.size(width = 15.dp, height = 12.dp),

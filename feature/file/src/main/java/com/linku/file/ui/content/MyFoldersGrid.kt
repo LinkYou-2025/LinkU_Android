@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.core.model.FolderSimpleInfo
 import com.linku.core.model.LinkItemInfo
+import com.linku.design.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.color.CategoryColorStyle
@@ -284,7 +285,7 @@ private fun AddBottomFolderItem(
         /** 폴더 추가를 나타내는 아이콘을 카드 중앙 기준 위치에 배치합니다. */
         Image(
             modifier = Modifier.padding(top = 71.dp),
-            painter = painterResource(R.drawable.add_folder_icon),
+            painter = painterResource(DesignR.drawable.add_folder_icon),
             contentDescription = null
         )
 

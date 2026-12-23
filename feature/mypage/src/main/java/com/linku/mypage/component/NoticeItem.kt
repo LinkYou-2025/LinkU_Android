@@ -41,10 +41,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
-import com.linku.mypage.R
 
 /**
  * 정적 공지 한 건을 접고 펼칠 수 있는 카드로 표시합니다.
@@ -109,7 +109,7 @@ fun NoticeItem(
         ) {
             Image(
                 painter = painterResource(
-                    if (hasBeenRead) R.drawable.ic_notice_gray else R.drawable.ic_notice
+                    if (hasBeenRead) R.drawable.ic_notice_gray else R.drawable.ic_notice_home_alarm
                 ),
                 contentDescription = null,
                 modifier = Modifier

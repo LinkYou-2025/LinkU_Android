@@ -36,11 +36,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
-import com.linku.mypage.R
 
 //TODO : api 없음으로 전면 수정하기.
 @Composable
@@ -78,7 +78,7 @@ fun ChangePasswordScreen(
                 .height(24.dp)
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_back),
+                painter = painterResource(R.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation),
                 contentDescription = null,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -216,8 +216,8 @@ fun ChangePasswordScreen(
 
                     Icon(
                         painter = painterResource(
-                            if (isPasswordVisible) R.drawable.ic_seek_pw
-                            else R.drawable.ic_hide_pw
+                            if (isPasswordVisible) R.drawable.ic_password_visibility_on
+                            else R.drawable.ic_password_visibility_off
                         ),
                         contentDescription = null,
                         tint = Color.Unspecified,
@@ -344,8 +344,8 @@ fun ChangePasswordScreen(
 
                     Icon(
                         painter = painterResource(
-                            if (isConfirmPasswordVisible) R.drawable.ic_seek_pw
-                            else R.drawable.ic_hide_pw
+                            if (isConfirmPasswordVisible) R.drawable.ic_password_visibility_on
+                            else R.drawable.ic_password_visibility_off
                         ),
                         contentDescription = null,
                         tint = Color.Unspecified,

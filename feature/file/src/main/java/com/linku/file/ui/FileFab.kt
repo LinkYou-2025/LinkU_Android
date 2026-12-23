@@ -65,6 +65,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.linku.design.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
@@ -262,7 +263,7 @@ private fun ShareMenuPanel(
     val menuShadow = Shadow(
         radius = 7.5.dp,
         spread = 0.dp,
-        color = colorResource(R.color.file_floating_menu_shadow),
+        color = colorResource(DesignR.color.file_floating_menu_shadow),
         alpha = 0.1f,
         offset = DpOffset(x = 0.dp, y = 4.dp),
     )
@@ -379,7 +380,7 @@ private fun ShareFloatingActionButton(
     val floatingButtonShadow = Shadow(
         radius = 10.dp,
         spread = 0.dp,
-        color = colorResource(R.color.file_floating_button_shadow),
+        color = colorResource(DesignR.color.file_floating_button_shadow),
         alpha = 0.3f,
         offset = DpOffset(x = 0.dp, y = 4.dp),
     )
@@ -401,9 +402,9 @@ private fun ShareFloatingActionButton(
         Icon(
             painter = painterResource(
                 if (expanded) {
-                    R.drawable.ic_file_floating_menu_close
+                    DesignR.drawable.ic_file_floating_menu_close
                 } else {
-                    R.drawable.ic_file_floating_menu_add
+                    DesignR.drawable.ic_file_floating_menu_add
                 },
             ),
             contentDescription = description,
@@ -504,7 +505,7 @@ private fun FileFabPreview(
                 FileFabItem(
                     id = "edit",
                     labelRes = R.string.file_floating_menu_edit_folder,
-                    iconRes = R.drawable.ic_file_floating_menu_edit,
+                    iconRes = DesignR.drawable.ic_file_floating_menu_edit,
                     iconSize = DpSize(18.001.dp, 18.001.dp),
                 ),
             )
@@ -512,7 +513,7 @@ private fun FileFabPreview(
                 FileFabItem(
                     id = "share",
                     labelRes = R.string.file_floating_menu_share_folder,
-                    iconRes = R.drawable.ic_file_floating_menu_share,
+                    iconRes = DesignR.drawable.ic_file_floating_menu_share,
                     iconSize = DpSize(19.dp, 19.dp),
                     rotationDegrees = -90f,
                 ),
@@ -522,7 +523,7 @@ private fun FileFabPreview(
                     FileFabItem(
                         id = "delete",
                         labelRes = R.string.file_floating_menu_delete_folder,
-                        iconRes = R.drawable.ic_file_floating_menu_delete,
+                        iconRes = DesignR.drawable.ic_file_floating_menu_delete,
                         iconSize = DpSize(17.5.dp, 21.dp),
                     ),
                 )

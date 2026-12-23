@@ -55,6 +55,7 @@ import androidx.paging.compose.itemKey
 import com.linku.core.model.LinkSimpleInfo
 import com.linku.core.model.SituationOptions
 import com.linku.core.util.toImageUrl
+import com.linku.design.R as DesignR
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
 import com.linku.feature.card.LinkCardItem
@@ -674,7 +675,7 @@ private fun EmptyRecentBox() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_no_recents),
+            painter = painterResource(DesignR.drawable.ic_no_recents),
             contentDescription = null,
             modifier = Modifier.size(width = 80.dp, height = 60.55.dp)
         )
@@ -711,7 +712,7 @@ private fun NeedMoreLinks() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_no_recents),
+            painter = painterResource(DesignR.drawable.ic_no_recents),
             contentDescription = null,
             modifier = Modifier.size(width = 80.dp, height = 60.55.dp)
         )

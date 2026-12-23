@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.linku.core.util.toImageUrl
-import com.linku.link.R
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.color.CategoryColorStyle
@@ -180,7 +180,7 @@ fun SharedLinkDetailScreen(
                     )
 
                     Image(
-                        painter = painterResource(R.drawable.ic_link_go),
+                        painter = painterResource(R.drawable.ic_link_go_app_home_link_open_link),
                         contentDescription = "원본 링크 열기",
                         modifier = Modifier
                             .size(20.dp)

@@ -40,6 +40,7 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.model.LinkItemInfo
+import com.linku.design.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
@@ -352,7 +353,7 @@ private fun AddLinkItem(
         /** 링크 추가를 나타내는 아이콘을 카드 상단 기준 위치에 배치합니다. */
         Image(
             modifier = Modifier.padding(top = 103.dp),
-            painter = painterResource(R.drawable.add_folder_icon),
+            painter = painterResource(DesignR.drawable.add_folder_icon),
             contentDescription = null
         )
 

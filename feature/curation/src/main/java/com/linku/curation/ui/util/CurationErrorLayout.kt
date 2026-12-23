@@ -24,10 +24,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.theme.linkuColors
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.linku.curation.R
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.util.scaler
 
@@ -70,7 +70,7 @@ fun CurationErrorLayout(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_refresh),
+                    painter = painterResource(id = R.drawable.ic_refresh_app_link_retry),
                     contentDescription = null,
                     modifier = Modifier.size(14.scaler),
                     tint = Color.Unspecified,

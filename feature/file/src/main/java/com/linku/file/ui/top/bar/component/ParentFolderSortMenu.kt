@@ -45,6 +45,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.linku.core.model.ParentFolderSort
+import com.linku.design.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
@@ -153,7 +154,7 @@ fun ParentFolderSortMenu(
             // Figma의 그룹 레이아웃 폭은 11.289dp이고 실제 벡터는 경계 밖까지 그려집니다.
             Box(modifier = Modifier.size(width = 11.289.dp, height = 6.dp)) {
                 Icon(
-                    painter = painterResource(R.drawable.check_img),
+                    painter = painterResource(DesignR.drawable.check_img),
                     contentDescription = null,
                     tint = colors.gray[100],
                     modifier = Modifier
@@ -261,7 +262,7 @@ private fun ParentFolderSortOption(
         ) {
             if (selected) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_top_folders_menu),
+                    painter = painterResource(DesignR.drawable.ic_checked),
                     contentDescription = null,
                     tint = Color.Unspecified,
                     modifier = Modifier.size(width = 15.dp, height = 12.dp),

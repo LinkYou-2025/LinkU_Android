@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider
@@ -59,7 +60,9 @@ fun NoticeScreen(
                 .height(24.dp)
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_back),
+                painter = painterResource(
+                    DesignR.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation,
+                ),
                 contentDescription = stringResource(R.string.notice_back_content_description),
                 modifier = Modifier
                     .align(Alignment.CenterStart)

@@ -53,6 +53,7 @@ import com.kakao.sdk.common.model.ClientError
 import com.kakao.sdk.common.model.ClientErrorCause
 import com.kakao.sdk.user.UserApiClient
 import com.linku.core.model.auth.LoginType
+import com.linku.design.R as DesignR
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
@@ -402,7 +403,7 @@ private fun SocialLoginButtonWithRecentBadge(
 
         if (recentLoginType == type) {
             Image(
-                painter = painterResource(id = R.drawable.img_recent_login),
+                painter = painterResource(id = DesignR.drawable.img_recent_login),
                 contentDescription = "최근 로그인",
                 modifier = Modifier
                     .align(Alignment.TopEnd)

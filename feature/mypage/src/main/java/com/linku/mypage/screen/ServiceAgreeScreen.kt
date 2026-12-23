@@ -32,7 +32,6 @@ import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.ReportScaffoldBackground
-import com.linku.mypage.R
 import com.linku.design.R as Res
 
 @Composable
@@ -59,7 +58,7 @@ fun ServiceAgreeScreen(
                 .height(24.dp)
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_back),
+                painter = painterResource(Res.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation),
                 contentDescription = null,
                 modifier = Modifier
                     .align(Alignment.CenterStart)

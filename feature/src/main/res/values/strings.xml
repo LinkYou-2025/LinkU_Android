@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_card_more_content_description">더보기</string>
+    <string name="link_card_delete_action">삭제하기</string>
+</resources>

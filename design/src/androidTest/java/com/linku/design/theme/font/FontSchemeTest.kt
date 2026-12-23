@@ -1,12 +1,15 @@
 package com.linku.design.theme.font
 
+import android.graphics.Paint
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.linku.design.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -38,6 +41,21 @@ class FontSchemeTest {
             Laundrygothic.font
         )
         assertEquals(FontFamily(Font(R.font.taebaek_font, FontWeight.Normal)), Taebaek.font)
+    }
+
+    /** 두 버전에서 한글 폭은 같고 달러 기호의 전진 폭은 615에서 555로 줄었습니다. */
+    @Test
+    fun paperlogyVersionsKeepDistinctRegularMetrics() {
+        val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+        val paint = Paint(Paint.LINEAR_TEXT_FLAG).apply { textSize = 90f }
+
+        paint.typeface = resources.getFont(R.font.paperlogy_4regular)
+        val previousHangul = paint.measureText("링큐")
+        val previousDollar = paint.measureText("\$")
+
+        paint.typeface = resources.getFont(R.font.paperlogy_regular)
+        assertEquals(previousHangul, paint.measureText("링큐"), 0.01f)
+        assertTrue(paint.measureText("\$") < previousDollar)
     }
 
     @Test

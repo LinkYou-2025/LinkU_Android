@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.linku.design.R as DesignR
 import com.linku.design.theme.LocalColorTheme
 import com.linku.design.util.PixelScaler
 import kotlinx.coroutines.delay
@@ -134,7 +135,7 @@ fun Splash(
         with(ps){
 
             Image(
-                painter = painterResource(id = R.drawable.img_splash_logo),
+                painter = painterResource(id = DesignR.drawable.img_splash_logo),
                 contentDescription = "Splash Logo",
                 modifier = Modifier
                     .size(256.dp.scaled())
@@ -153,7 +154,7 @@ fun Splash(
                 if (isFirst) {
                     // Glow 로고 (더 크게!)
                     Image(
-                        painter = painterResource(id = R.drawable.img_splash_logo_glow),
+                        painter = painterResource(id = DesignR.drawable.img_splash_logo_glow),
                         contentDescription = "Splash Logo Glow",
                         modifier = Modifier
                             .align(Alignment.Center)

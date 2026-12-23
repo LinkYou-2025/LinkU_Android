@@ -1,10 +1,20 @@
 package com.linku.file.ui.theme
 
+import com.linku.design.R
+import com.linku.design.theme.domain.domainLogoMap as designDomainLogoMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DomainTest {
+
+    @Test
+    fun `네이버 블로그만 파일 전용 로고를 유지하고 나머지 호스트는 같은 원본을 쓴다`() {
+        val blog = "blog.naver.com"
+        assertEquals(R.drawable.ic_domain_blog_naver_logo, designDomainLogoMap.getValue(blog))
+        assertEquals(R.drawable.domain_blog_naver_logo, domainLogoMap.getValue(blog))
+        assertEquals(designDomainLogoMap - blog, domainLogoMap - blog)
+    }
 
     @Test
     fun `스킴이 있는 URL에서 소문자 호스트를 추출한다`() {

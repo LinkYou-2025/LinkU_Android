@@ -30,9 +30,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
-import com.linku.curation.R
 import com.linku.curation.ui.item.CurationCheckOutButton
 import com.linku.curation.ui.mapper.resolveMonthlyCurationImage
+import com.linku.design.R
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler

@@ -71,6 +71,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.error.AppError
 import com.linku.core.model.AiArticleLink
 import com.linku.core.model.CategoryType
+import com.linku.design.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.color.CategoryColorStyle
@@ -332,7 +333,7 @@ private fun AILinkuTopBar(onBack: () -> Unit) {
             .height(24.dp),
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_back),
+            painter = painterResource(DesignR.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation),
             contentDescription = stringResource(R.string.ai_linku_back_content_description),
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -345,7 +346,7 @@ private fun AILinkuTopBar(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_sparkle),
+                painter = painterResource(DesignR.drawable.ic_sparkle),
                 contentDescription = null,
                 modifier = Modifier.size(width = 16.42.dp, height = 17.51.dp),
             )
@@ -487,7 +488,7 @@ private fun AILinkuCategoryDropdownChip(
             Spacer(modifier = Modifier.width(10.dp))
 
             Image(
-                painter = painterResource(R.drawable.ic_arrow_down_gray500),
+                painter = painterResource(DesignR.drawable.ic_arrow_down_gray500),
                 contentDescription = stringResource(
                     R.string.ai_linku_category_menu_content_description,
                 ),
@@ -833,7 +834,7 @@ private fun AILinkuEmptyContent(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
-            painter = painterResource(R.drawable.img_empty_ailinku),
+            painter = painterResource(DesignR.drawable.img_empty_ailinku),
             contentDescription = null,
             modifier = Modifier.width(85.dp),
         )

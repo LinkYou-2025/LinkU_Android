@@ -75,8 +75,8 @@ fun FileSearchBar() {
                 // 아이콘 색상 (흰색)
                 tint = colors.white,
 
-                // 사용할 아이콘 이미지 리소스 (drawable/linku_logo.xml)
-                painter = painterResource(id = com.linku.design.R.drawable.linku_logo),
+                // 사용할 아이콘 이미지 리소스 (drawable/ic_logo_white.xml)
+                painter = painterResource(id = com.linku.design.R.drawable.ic_logo_white),
 
                 // 이미지 설명 ("링큐 로고")
                 contentDescription = "링큐 로고"

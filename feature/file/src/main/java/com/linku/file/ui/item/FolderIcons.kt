@@ -18,8 +18,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.linku.design.R
 import com.linku.design.theme.linkuColors
-import com.linku.file.R
 
 /**
  * 북마크 별 벡터의 21×21 viewport 좌표를 실제 아이콘 크기에 맞춰 스케일한 도형이다.

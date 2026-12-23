@@ -15,11 +15,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.design.R
 import com.linku.design.component.LinkCardStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
+import com.linku.feature.R
 
 /**
  * [LinkCardItem] 내부에 삭제 메뉴를 표시합니다. 삭제 실행과 메뉴 닫기는 호출 화면이 담당합니다.

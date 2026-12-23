@@ -20,7 +20,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.linku.core.model.search.ui.RecentSearchItem
 import com.linku.core.model.search.ui.SearchResultItem
 import com.linku.core.model.search.ui.state.SearchBarUiState
-import com.linku.design.R
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.util.LocalStatusBarDarkIcons
 import kotlinx.coroutines.flow.flowOf

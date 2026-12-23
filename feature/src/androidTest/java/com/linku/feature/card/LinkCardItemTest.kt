@@ -11,8 +11,10 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,6 +26,7 @@ import coil.intercept.Interceptor
 import coil.request.ErrorResult
 import coil.request.ImageRequest
 import com.linku.design.theme.ThemeProvider
+import com.linku.feature.R
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -67,6 +70,33 @@ class LinkCardItemTest {
         assertEquals(height, card.getUnclippedBoundsInRoot().height)
         compose.runOnIdle { clickable.value = true }
         card.assertHasClickAction()
+    }
+
+    /** 더보기 접근성 설명과 삭제 문구가 각각 해당 메뉴의 클릭 동작에 연결되는지 확인합니다. */
+    @Test
+    fun cardMenuUsesItsOwnDescriptionAndDeleteAction() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val showMenu = mutableStateOf(false)
+        var deletions = 0
+        compose.setContent {
+            ThemeProvider {
+                LinkCardItem(
+                    hasAiSummary = false,
+                    linkTitle = "제목",
+                    isExternalLink = false,
+                    isDeleteMenuVisible = showMenu.value,
+                    onMoreClick = { showMenu.value = true },
+                    onDeleteClick = { deletions++ },
+                )
+            }
+        }
+
+        val delete = compose.onNodeWithText(context.getString(R.string.link_card_delete_action))
+        delete.assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.link_card_more_content_description))
+            .performClick()
+        delete.performClick()
+        compose.runOnIdle { assertEquals(1, deletions) }
     }
 
     @Test

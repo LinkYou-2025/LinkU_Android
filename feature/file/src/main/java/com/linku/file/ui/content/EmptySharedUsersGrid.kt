@@ -20,10 +20,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
-import com.linku.file.R
 
 /**
  * 공유폴더 그룹 또는 폴더 목록 조회가 성공했지만 결과가 비어 있을 때 표시하는 화면입니다.

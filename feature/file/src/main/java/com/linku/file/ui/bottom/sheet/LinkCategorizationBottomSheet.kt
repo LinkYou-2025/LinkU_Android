@@ -56,6 +56,7 @@ import coil3.request.error
 import coil3.request.fallback
 import coil3.request.placeholder
 import com.linku.core.model.LinkItemInfo
+import com.linku.design.R as DesignR
 import com.linku.design.component.CheckIndicatorStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
@@ -183,9 +184,9 @@ private fun LinkCategorizationLinkItem(
         ImageRequest.Builder(context)
             .data(link.linkuImageUrl)
             .crossfade(true)
-            .placeholder(R.drawable.link_categorization_default)
-            .error(R.drawable.link_categorization_default)
-            .fallback(R.drawable.link_categorization_default)
+            .placeholder(DesignR.drawable.link_categorization_default)
+            .error(DesignR.drawable.link_categorization_default)
+            .fallback(DesignR.drawable.link_categorization_default)
             .build()
     }
 

@@ -2,7 +2,7 @@ package com.linku.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.geometry.Size
-import com.linku.shell.R
+import com.linku.design.R
 
 /*
 * 메인 레이아웃의 바텀 내비게이션 바에 사용되는 아이템.
@@ -22,7 +22,7 @@ enum class LinkuNavigationItem(
 
     HOME(
         title = "홈",
-        icon = R.drawable.ic_home,
+        icon = R.drawable.ic_home_login_shell_navigation,
         size = Size(26f, 26f),
         magnification = 1.2f,
     ),

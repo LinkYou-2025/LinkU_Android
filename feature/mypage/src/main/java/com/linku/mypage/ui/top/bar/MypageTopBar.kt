@@ -31,6 +31,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.font.Taebaek
@@ -38,7 +39,6 @@ import com.linku.design.theme.linkuColors
 import com.linku.feature.alarm.AlarmButton
 import com.linku.feature.component.BrushText
 import com.linku.feature.component.SkeletonBox
-import com.linku.mypage.R
 
 @Composable
 fun MypageTopBar(

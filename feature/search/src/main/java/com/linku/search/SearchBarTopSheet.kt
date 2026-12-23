@@ -66,7 +66,7 @@ import coil.compose.AsyncImage
 import com.linku.core.model.search.ui.RecentSearchItem
 import com.linku.core.model.search.ui.SearchResultItem
 import com.linku.core.model.search.ui.state.SearchBarUiState
-import com.linku.design.R
+import com.linku.design.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
@@ -230,7 +230,7 @@ fun SearchBarTopSheet(
                         .noRippleClickable(enabled = !uiState.isHistoryLoading) {
                             onQueryDelete(item.searchHistoryId)
                         },
-                    painter = painterResource(id = R.drawable.ic_recent_search_x),
+                    painter = painterResource(id = DesignR.drawable.ic_recent_search_x),
                     tint = colors.gray[500],
                     contentDescription = "수정 상태에서만 보이는 삭제 버튼",
                 )
@@ -313,7 +313,7 @@ fun SearchBarTopSheet(
      */
     @Composable
     fun SearchResultItemRow(searchResultItem: SearchResultItem){
-        val fallbackPainter = painterResource(R.drawable.logo_whiteback)
+        val fallbackPainter = painterResource(DesignR.drawable.logo_whiteback)
 
         // 링크 내용
         Row(
@@ -436,7 +436,9 @@ fun SearchBarTopSheet(
                             tint = colors.gray[600],
 
                             // compose 제공 왼쪽 화살표 이미지
-                            painter = painterResource(id = R.drawable.ic_back),
+                            painter = painterResource(
+                                id = DesignR.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation,
+                            ),
 
                             contentDescription = null
                         )
@@ -463,7 +465,7 @@ fun SearchBarTopSheet(
                                 Icon(
                                     modifier = Modifier.padding(start = 18.51.dp),
                                     tint = colors.gray[500],
-                                    painter = painterResource(id = R.drawable.ic_logo_white),
+                                    painter = painterResource(id = DesignR.drawable.ic_logo_white),
                                     contentDescription = "링큐 로고"
                                 )
 
@@ -520,7 +522,7 @@ fun SearchBarTopSheet(
                                             .padding(end = 18.dp)
                                             .size(18.dp)
                                             .noRippleClickable { text = "" },
-                                        painter = painterResource(R.drawable.ic_text_clear),
+                                        painter = painterResource(DesignR.drawable.ic_text_clear),
                                         contentDescription = null
                                     )
                                 }
@@ -670,7 +672,7 @@ fun SearchBarTopSheet(
                                 ) {
                                     Icon(
                                         modifier = Modifier.size(20.dp),
-                                        painter = painterResource(R.drawable.ic_search_bar_caution),
+                                        painter = painterResource(DesignR.drawable.ic_search_bar_caution),
                                         contentDescription = stringResource(
                                             R.string.search_results_load_error_icon_description
                                         ),
@@ -699,7 +701,7 @@ fun SearchBarTopSheet(
                                         // "찾으시는 검색어 결과가 없어요!" 아이콘
                                         Icon(
                                             modifier = Modifier.size(20.dp),
-                                            painter = painterResource(R.drawable.ic_search_bar_caution),
+                                            painter = painterResource(DesignR.drawable.ic_search_bar_caution),
                                             contentDescription = stringResource(
                                                 R.string.search_results_empty_icon_description
                                             ),

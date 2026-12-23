@@ -26,10 +26,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.linku.design.R
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
-import com.linku.login.R
 
 // TODO : 모달 윈도우 수정되면 지우기
 @Composable
@@ -63,7 +63,7 @@ fun PasswordResetAlert(
 
             // 🔹 로고
             Image(
-                painter = painterResource(id = R.drawable.ic_logo_color),
+                painter = painterResource(id = R.drawable.ic_logo_color_login_email),
                 contentDescription = null,
                 modifier = Modifier
                     .width(35.25864.dp)

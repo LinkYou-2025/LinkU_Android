@@ -734,7 +734,7 @@ fun SaveLinkResultScreen(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Image(
-                    painter = painterResource(R.drawable.ic_link_go),
+                    painter = painterResource(R.drawable.ic_link_go_app_home_link_open_link),
                     contentDescription = null,
                     modifier = Modifier.height(14.dp)
                 )
