@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,16 +29,16 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.design.modifier.innerRingShadow
+import com.linku.design.modifier.shadow
+import com.linku.design.preset.FolderCardStyle
 import com.linku.design.theme.linkuColors
 
 /**
@@ -79,10 +78,9 @@ fun FolderItemLayout(
     val backdropLayer = rememberGraphicsLayer()
 
     // 디자인 원본 기준 사이즈입니다. 카드 비율과 내부 요소 스케일 계산의 기준값으로 사용합니다.
-    val baseW = 165.3.dp
-    val baseH = 145.8535.dp
-    val aspect = baseW / baseH
-    val cardShape = RoundedCornerShape(28.5.dp)
+    val base = FolderCardStyle.size
+    val aspect = base.width / base.height
+    val cardShape = FolderCardStyle.shape
 
     // 카드 자체의 모양은 유지하되, 폴더 마스크 그림자가 카드 경계 밖에서도 보이도록 자식은 자르지 않습니다.
     Box(
@@ -105,14 +103,13 @@ fun FolderItemLayout(
          * 모든 기준 dp/sp 값을 같은 scale 값으로 변환합니다.
          */
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val scaleW = maxWidth / baseW
-            val scaleH = maxHeight / baseH
-            val scale = minOf(scaleW, scaleH)
+            val scale = FolderCardStyle.scale(maxWidth, maxHeight, base)
+            val paperShadow = FolderCardStyle.paperShadow(scale)
 
             // 디자인 기준 dp, sp를 현재 카드 크기에 맞게 변환하는 헬퍼입니다.
             fun s(dp: Dp) = dp * scale
             fun ssp(sp: TextUnit) = (sp.value * scale).sp
-            val maskHeight = s(116.dp)
+            val maskHeight = s(FolderCardStyle.maskHeight)
             val maskTopOffset = maxHeight - maskHeight
 
             /**
@@ -149,13 +146,8 @@ fun FolderItemLayout(
                         // 레이어의 기준 너비/높이를 현재 카드 크기에 맞춰 스케일링합니다.
                         .width(s(size))
                         .height(s(height))
-                        .shadow(
-                            elevation = 4.dp,
-                            ambientColor = Color.Black.copy(alpha = 0.5f),
-                            spotColor = Color.Black.copy(alpha = 0.5f),
-                            shape = RoundedCornerShape(s(18.dp))
-                        ),
-                    shape = RoundedCornerShape(s(18.dp)),
+                        .shadow(paperShadow),
+                    shape = paperShadow.shape,
                     color = color,
                 ) {}
             }
@@ -215,19 +207,10 @@ fun FolderItemLayout(
                             .align(Alignment.BottomCenter),
                         brush = folderMaskBrush,
                         baseColor = backgroundColor,
-                        shadow = Shadow(
-                            radius = 10.dp,
-                            spread = 0.dp,
-                            offset = DpOffset(
-                                x = 0.dp,
-                                y = (-4).dp,
-                            ),
-                            color = Color.Black,
-                            alpha = 0.1f,
-                        ),
+                        shadow = FolderCardStyle.maskShadow,
                         backdropLayer = backdropLayer,
                         backdropOffsetY = maskTopOffset,
-                        backdropBlurRadius = 4.dp,
+                        backdropBlurRadius = FolderCardStyle.blurRadius,
                     )
 
                     // 왼쪽 상단 슬롯입니다. 공유/잠금 아이콘처럼 폴더 상태를 나타내는 아이콘을 배치합니다.

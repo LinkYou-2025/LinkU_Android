@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +25,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.component.ModalWindowStyle
+import com.linku.design.preset.ConfirmationModalStyle
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
 
@@ -40,7 +41,7 @@ fun DeleteLinkModal(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(ModalWindowStyle.shape)
             .background(colors.white),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -65,19 +66,17 @@ fun DeleteLinkModal(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(BorderStroke(1.dp, brush = colors.maincolor), RoundedCornerShape(14.dp))
+                    .height(ConfirmationModalStyle.buttonHeight)
+                    .clip(ModalWindowStyle.buttonShape)
+                    .border(BorderStroke(1.dp, brush = colors.maincolor), ModalWindowStyle.buttonShape)
                     .background(colors.white)
                     .clickable { onDismiss() },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "취소하기",
-                    style = TextStyle(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        brush = colors.maincolor,  // 그라데이션 Brush 사용
+                    style = ConfirmationModalStyle.boldButtonLabel.copy(
+                        brush = colors.maincolor,
                         fontFamily = font
                     ),
                     modifier = Modifier
@@ -90,15 +89,15 @@ fun DeleteLinkModal(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .height(ConfirmationModalStyle.buttonHeight)
+                    .clip(ModalWindowStyle.buttonShape)
                     .background(brush = colors.maincolor)
                     .clickable { onConfirm() },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "삭제하기",
-                    style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = font),
+                    style = ConfirmationModalStyle.boldButtonLabel.copy(fontFamily = font),
                     color = colors.white
                 )
             }

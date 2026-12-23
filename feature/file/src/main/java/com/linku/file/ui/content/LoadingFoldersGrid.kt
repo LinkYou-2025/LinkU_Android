@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.linku.file.ui.item.items.SkeletonFolderItem
-import com.linku.file.ui.theme.LinkU_AndroidTheme
+import com.linku.design.theme.LinkU_AndroidTheme
 
 /**
  * 폴더 카드 사이의 세로 간격 기준값입니다.

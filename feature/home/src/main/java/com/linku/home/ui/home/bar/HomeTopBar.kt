@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -45,8 +44,8 @@ import com.linku.core.model.Situation
 import com.linku.core.model.SituationOptions
 import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.LinkuLogoStyle
 import com.linku.design.theme.LocalFontTheme
-import com.linku.design.theme.font.Taebaek
 import com.linku.design.theme.linkuColors
 import com.linku.feature.alarm.AlarmButton
 import com.linku.feature.component.SkeletonBox
@@ -106,14 +105,7 @@ fun HomeTopBar(
         ) {
             Text(
                 text = buildAnnotatedString {
-                    withStyle(
-                        SpanStyle(
-                            fontSize = 24.sp,
-                            fontFamily = Taebaek.font,
-                            fontWeight = FontWeight.Normal,
-                            brush = colors.maincolor,
-                        )
-                    ) {
+                    withStyle(LinkuLogoStyle.span(colors.maincolor)) {
                         append("링큐")
                     }
                 }

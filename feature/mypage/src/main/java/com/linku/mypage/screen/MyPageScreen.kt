@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,6 +33,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.zIndex
 import com.linku.core.model.auth.LoginType
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.OverlayScrim
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.linkuColors
 import com.linku.mypage.component.LogoutModal
@@ -269,7 +269,7 @@ fun MyPageScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.5f))
+                    .background(OverlayScrim)
                     .noRippleClickable(enabled = false) {},
                 contentAlignment = Alignment.Center
             ) {

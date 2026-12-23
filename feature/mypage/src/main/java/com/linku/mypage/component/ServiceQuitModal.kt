@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,16 +21,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.design.R
+import com.linku.design.component.ModalWindowStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LocalFontTheme
-import com.linku.design.theme.color.Basic
+import com.linku.design.preset.ConfirmationModalStyle
 import com.linku.design.theme.linkuColors
 
 @Composable
@@ -44,7 +43,7 @@ fun ServiceQuitModal(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(ModalWindowStyle.shape)
             .background(colors.white),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -89,19 +88,17 @@ fun ServiceQuitModal(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(BorderStroke(1.dp, brush = Basic.maincolor), RoundedCornerShape(14.dp))
+                    .height(ConfirmationModalStyle.buttonHeight)
+                    .clip(ModalWindowStyle.buttonShape)
+                    .border(BorderStroke(1.dp, brush = colors.maincolor), ModalWindowStyle.buttonShape)
                     .background(colors.white)
                     .noRippleClickable { onDismiss() },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "취소하기",
-                    style = TextStyle(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        brush = Basic.maincolor,  // 그라데이션 Brush 사용
+                    style = ConfirmationModalStyle.buttonLabel.copy(
+                        brush = colors.maincolor,
                         fontFamily = LocalFontTheme.current.font
                     ),
                     modifier = Modifier
@@ -114,19 +111,15 @@ fun ServiceQuitModal(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(brush = Basic.maincolor)
+                    .height(ConfirmationModalStyle.buttonHeight)
+                    .clip(ModalWindowStyle.buttonShape)
+                    .background(brush = colors.maincolor)
                     .noRippleClickable { onConfirm() },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "탈퇴하기",
-                    style = TextStyle(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFamily = LocalFontTheme.current.font
-                    ),
+                    style = ConfirmationModalStyle.buttonLabel.copy(fontFamily = LocalFontTheme.current.font),
                     color = colors.white
                 )
             }

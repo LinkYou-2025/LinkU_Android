@@ -15,8 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import com.linku.design.theme.LinkuPreview
-import com.linku.design.theme.font.Paperlogy
 import com.linku.design.theme.linkuColors
+import com.linku.design.theme.linkuFont
 import com.linku.design.util.scaler
 
 //회원가입 로직에서 사용하는 체크박스(그 네모 박스에 체크 아이콘 있는거)
@@ -41,7 +41,7 @@ internal fun WrongRuleItem(
             text = text,
             fontSize = 13.sp,
             fontWeight = FontWeight(400),
-            fontFamily = Paperlogy.font,
+            fontFamily = MaterialTheme.linkuFont.font,
             color = colorTheme.negative
         )
     }

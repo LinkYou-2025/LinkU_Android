@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -37,7 +35,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.design.R
+import com.linku.design.component.GradientButtonStyle
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.ChangePasswordStyle
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
@@ -118,11 +118,11 @@ fun ChangePasswordScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(ChangePasswordStyle.fieldShape)
                     .border(
                         width = 1.dp,
                         color = colors.gray[200],
-                        shape = RoundedCornerShape(18.dp)
+                        shape = ChangePasswordStyle.fieldShape
                     )
                     .background(colors.gray[100])
                     .padding(horizontal = 22.dp, vertical = 10.dp),
@@ -159,11 +159,11 @@ fun ChangePasswordScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(ChangePasswordStyle.fieldShape)
                     .border(
                         width = 1.dp,
                         color = colors.gray[200],
-                        shape = RoundedCornerShape(18.dp)
+                        shape = ChangePasswordStyle.fieldShape
                     )
                     .background(colors.white)
                     .padding(horizontal = 22.dp, vertical = 10.dp),
@@ -192,19 +192,7 @@ fun ChangePasswordScreen(
                             value = password,
                             onValueChange = { password = it },
                             singleLine = true,
-                            textStyle = if (isPasswordVisible) {
-                                TextStyle(
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    color = colors.black
-                                )
-                            } else {
-                                TextStyle(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    color = colors.black
-                                )
-                            },
+                            textStyle = ChangePasswordStyle.text(isPasswordVisible, colors),
                             visualTransformation = if (isPasswordVisible) {
                                 VisualTransformation.None
                             } else {
@@ -287,11 +275,11 @@ fun ChangePasswordScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(ChangePasswordStyle.fieldShape)
                     .border(
                         width = 1.dp,
                         color = colors.gray[200],
-                        shape = RoundedCornerShape(18.dp)
+                        shape = ChangePasswordStyle.fieldShape
                     )
                     .background(colors.white)
                     .padding(horizontal = 22.dp, vertical = 10.dp),
@@ -320,19 +308,7 @@ fun ChangePasswordScreen(
                             value = confirmPassword,
                             onValueChange = { confirmPassword = it },
                             singleLine = true,
-                            textStyle = if (isConfirmPasswordVisible) {
-                                TextStyle(
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    color = colors.black
-                                )
-                            } else {
-                                TextStyle(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    color = colors.black
-                                )
-                            },
+                            textStyle = ChangePasswordStyle.text(isConfirmPasswordVisible, colors),
                             visualTransformation = if (isConfirmPasswordVisible) {
                                 VisualTransformation.None
                             } else {
@@ -402,17 +378,17 @@ fun ChangePasswordScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 10.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(GradientButtonStyle.shape)
                 .then(
                     if (isChangePasswordEnabled) {
                         Modifier.background(
                             brush = colors.maincolor,
-                            shape = RoundedCornerShape(18.dp)
+                            shape = GradientButtonStyle.shape
                         )
                     } else {
                         Modifier.background(
                             color = colors.gray[300],
-                            shape = RoundedCornerShape(18.dp)
+                            shape = GradientButtonStyle.shape
                         )
                     }
                 )

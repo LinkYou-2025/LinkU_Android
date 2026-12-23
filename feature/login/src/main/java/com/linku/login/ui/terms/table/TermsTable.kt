@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -23,7 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.design.theme.LocalColorTheme
-import com.linku.design.theme.font.Paperlogy
+import com.linku.design.theme.linkuFont
 
 @Composable
 fun TermsTable(
@@ -88,7 +89,7 @@ fun RowScope.TableCell(
         Text(
             text = text,
             fontSize = 13.sp,
-            fontFamily = Paperlogy.font,
+            fontFamily = MaterialTheme.linkuFont.font,
             fontWeight = if (isHeader) FontWeight.Medium else FontWeight.Normal,
             color = colorTheme.black,
             textAlign = TextAlign.Start,
