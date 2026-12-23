@@ -41,6 +41,21 @@ object FileSheetStyle {
         alpha = 0.3f,
     )
 
+    /** 링크 분류 시트의 정사각형 썸네일은 선택 행의 높이를 채웁니다. */
+    val categorizationThumbnailSize = 60.dp
+
+    /** 썸네일 바깥의 그림자와 이미지 클립이 공유하는 외곽입니다. */
+    val categorizationThumbnailShape = RoundedCornerShape(12.dp)
+
+    /** 분류 썸네일에는 테마와 관계없이 검정 그림자를 3%로 적용합니다. */
+    val categorizationThumbnailShadow = Shadow(
+        radius = 15.dp,
+        spread = 0.dp,
+        offset = DpOffset(x = 0.dp, y = 4.dp),
+        color = Color.Black,
+        alpha = 0.03f,
+    )
+
     /** 링크 생성 중이거나 실패한 자리에 표시할 가로 그라데이션입니다. */
     fun linkPlaceholder(colors: ThemeColorScheme) =
         Brush.horizontalGradient(listOf(colors.gray[200], colors.gray[300]))
