@@ -26,10 +26,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.core.model.EmotionType
+import com.linku.design.icon.borderlessIconPainter
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
-import com.linku.link.util.imgResNoBorder
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -95,7 +95,7 @@ private fun EmotionBadgeImage(
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Image(
-            painter = emotion.imgResNoBorder,
+            painter = emotion.borderlessIconPainter,
             contentDescription = emotion.tagName,
             modifier = Modifier.size(20.dp)
         )

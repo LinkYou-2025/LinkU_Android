@@ -38,7 +38,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
@@ -54,6 +53,7 @@ import com.linku.core.model.FolderSimpleInfo
 import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.color.CategoryColorStyle
+import com.linku.design.theme.file.MyListMenuStyle
 import com.linku.design.theme.linkuColors
 import com.linku.file.FileViewModel
 import com.linku.file.viewmodel.folder.state.FileNavigationState
@@ -67,8 +67,6 @@ fun MyListMenu(
     parentFolderAnchorWidth: Dp = 0.dp,
     onChangeFolder: () -> Unit
 ){
-    val colors = MaterialTheme.linkuColors
-
     val isLinks = folderStateViewModel.navigationState is FileNavigationState.PersonalLinks
     val parentFolders = fileViewModel.parentFolders.collectAsStateWithLifecycle().value
     val subFolders = fileViewModel.subFolders.collectAsStateWithLifecycle().value
@@ -110,28 +108,8 @@ fun MyListMenu(
     )
 }
 
-// 전체 메뉴 : 스크롤 바 = 205 : 4
-// private const val BOTTOM_FOLDER_LIST_MENU_WIDTH = 205f
-// private const val BOTTOM_FOLDER_LIST_MENU_HEIGHT = 264F
-
-private val subFolderMenuShape = RoundedCornerShape(18.dp)
-private val subFolderMenuShadow = Shadow(
-    radius = 15.dp,
-    spread = 0.dp,
-    offset = DpOffset(x = 0.dp, y = 4.dp),
-    color = Color(0xFF7C7C7C),
-    alpha = 0.25f,
-)
-
-private const val SUB_FOLDER_MENU_WIDTH = 168
-private const val SUB_FOLDER_MENU_MAX_HEIGHT = 234
-private const val SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING = 15
-private const val SUB_FOLDER_MENU_SHADOW_TOP_PADDING = 11
-private const val SUB_FOLDER_MENU_SHADOW_BOTTOM_PADDING = 19
 private const val SUB_FOLDER_MENU_ROW_HEIGHT = 34
 
-private const val PARENT_FOLDER_MENU_WIDTH = 205
-private const val PARENT_FOLDER_MENU_HEIGHT = 264
 private const val PARENT_FOLDER_MENU_CONTENT_VERTICAL_PADDING = 20
 private const val PARENT_FOLDER_MENU_ROW_START_PADDING = 18
 private const val PARENT_FOLDER_MENU_ROW_END_PADDING = 12
@@ -159,8 +137,8 @@ private fun MyListMenuLayout(
     val colors = MaterialTheme.linkuColors
 
     // ----------------------------스크롤 바 추후 수정----------------------------
-    val menuHeight = PARENT_FOLDER_MENU_HEIGHT.toFloat()
-    val menuWidth = PARENT_FOLDER_MENU_WIDTH.toFloat()
+    val menuHeight = MyListMenuStyle.parentHeight.value
+    val menuWidth = MyListMenuStyle.parentWidth.value
 
     // 스크롤 바 너비비 = 스크롤 바 너비 / 메뉴 너비
     val scrollBarWidthWeight = 4f / menuWidth
@@ -267,28 +245,21 @@ private fun MyListMenuLayout(
     // ----------------------------스크롤 바 추후 수정----------------------------
 
     val parentFolderMenuOffsetX = if (parentFolderAnchorWidth > 0.dp) {
-        (
-            parentFolderAnchorWidth -
-                (PARENT_FOLDER_MENU_WIDTH + SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING * 2).dp
-        ) / 2f
+        (parentFolderAnchorWidth - MyListMenuStyle.parentPopupWidth) / 2f
     } else {
-        (-SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING).dp
+        -MyListMenuStyle.shadowHorizontalPadding
     }
 
     DropdownMenu(
         modifier = if (isLinks) {
-            modifier.width(
-                (SUB_FOLDER_MENU_WIDTH + SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING * 2).dp
-            )
+            modifier.width(MyListMenuStyle.subPopupWidth)
         } else {
-            modifier.width(
-                (PARENT_FOLDER_MENU_WIDTH + SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING * 2).dp
-            )
+            modifier.width(MyListMenuStyle.parentPopupWidth)
         },
         shape = RectangleShape,
         offset = if (isLinks) {
             DpOffset(
-                x = (-SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING).dp,
+                x = -MyListMenuStyle.shadowHorizontalPadding,
                 // DropdownMenu의 기본 상단 패딩 8dp와 그림자 상단 영역 11dp를 보정합니다.
                 y = (-9).dp,
             )
@@ -317,18 +288,18 @@ private fun MyListMenuLayout(
                     Surface(
                         modifier = Modifier
                             .padding(
-                                start = SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING.dp,
-                                top = SUB_FOLDER_MENU_SHADOW_TOP_PADDING.dp,
-                                end = SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING.dp,
-                                bottom = SUB_FOLDER_MENU_SHADOW_BOTTOM_PADDING.dp,
+                                start = MyListMenuStyle.shadowHorizontalPadding,
+                                top = MyListMenuStyle.shadowTopPadding,
+                                end = MyListMenuStyle.shadowHorizontalPadding,
+                                bottom = MyListMenuStyle.shadowBottomPadding,
                             )
-                            .width(PARENT_FOLDER_MENU_WIDTH.dp)
-                            .height(PARENT_FOLDER_MENU_HEIGHT.dp)
+                            .width(MyListMenuStyle.parentWidth)
+                            .height(MyListMenuStyle.parentHeight)
                             .dropShadow(
-                                shape = subFolderMenuShape,
-                                shadow = subFolderMenuShadow,
+                                shape = MyListMenuStyle.shape,
+                                shadow = MyListMenuStyle.shadow,
                             ),
-                        shape = subFolderMenuShape,
+                        shape = MyListMenuStyle.shape,
                         color = colors.white,
                     ) {
                         Column(
@@ -362,28 +333,28 @@ private fun MyListMenuLayout(
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
                                 .fillMaxWidth()
-                                .height(SUB_FOLDER_MENU_SHADOW_TOP_PADDING.dp)
+                                .height(MyListMenuStyle.shadowTopPadding)
                                 .then(dismissAreaModifier)
                         )
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .height(SUB_FOLDER_MENU_SHADOW_BOTTOM_PADDING.dp)
+                                .height(MyListMenuStyle.shadowBottomPadding)
                                 .then(dismissAreaModifier)
                         )
                         Box(
                             modifier = Modifier
                                 .align(Alignment.CenterStart)
                                 .fillMaxHeight()
-                                .width(SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING.dp)
+                                .width(MyListMenuStyle.shadowHorizontalPadding)
                                 .then(dismissAreaModifier)
                         )
                         Box(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .fillMaxHeight()
-                                .width(SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING.dp)
+                                .width(MyListMenuStyle.shadowHorizontalPadding)
                                 .then(dismissAreaModifier)
                         )
                     }
@@ -397,23 +368,23 @@ private fun MyListMenuLayout(
                     Surface(
                         modifier = Modifier
                             .padding(
-                                start = SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING.dp,
-                                top = SUB_FOLDER_MENU_SHADOW_TOP_PADDING.dp,
-                                end = SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING.dp,
-                                bottom = SUB_FOLDER_MENU_SHADOW_BOTTOM_PADDING.dp,
+                                start = MyListMenuStyle.shadowHorizontalPadding,
+                                top = MyListMenuStyle.shadowTopPadding,
+                                end = MyListMenuStyle.shadowHorizontalPadding,
+                                bottom = MyListMenuStyle.shadowBottomPadding,
                             )
-                            .width(SUB_FOLDER_MENU_WIDTH.dp)
-                            .heightIn(max = SUB_FOLDER_MENU_MAX_HEIGHT.dp)
+                            .width(MyListMenuStyle.subWidth)
+                            .heightIn(max = MyListMenuStyle.subMaxHeight)
                             .dropShadow(
-                                shape = subFolderMenuShape,
-                                shadow = subFolderMenuShadow,
+                                shape = MyListMenuStyle.shape,
+                                shadow = MyListMenuStyle.shadow,
                             ),
-                        shape = subFolderMenuShape,
+                        shape = MyListMenuStyle.shape,
                         color = colors.white,
                     ) {
                         Column(
                             modifier = Modifier
-                                .heightIn(max = SUB_FOLDER_MENU_MAX_HEIGHT.dp)
+                                .heightIn(max = MyListMenuStyle.subMaxHeight)
                                 .verticalScroll(menuScrollState)
                                 .padding(vertical = 15.dp),
                         ) {
@@ -436,28 +407,28 @@ private fun MyListMenuLayout(
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
                                 .fillMaxWidth()
-                                .height(SUB_FOLDER_MENU_SHADOW_TOP_PADDING.dp)
+                                .height(MyListMenuStyle.shadowTopPadding)
                                 .then(dismissAreaModifier)
                         )
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .height(SUB_FOLDER_MENU_SHADOW_BOTTOM_PADDING.dp)
+                                .height(MyListMenuStyle.shadowBottomPadding)
                                 .then(dismissAreaModifier)
                         )
                         Box(
                             modifier = Modifier
                                 .align(Alignment.CenterStart)
                                 .fillMaxHeight()
-                                .width(SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING.dp)
+                                .width(MyListMenuStyle.shadowHorizontalPadding)
                                 .then(dismissAreaModifier)
                         )
                         Box(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .fillMaxHeight()
-                                .width(SUB_FOLDER_MENU_SHADOW_HORIZONTAL_PADDING.dp)
+                                .width(MyListMenuStyle.shadowHorizontalPadding)
                                 .then(dismissAreaModifier)
                         )
                     }

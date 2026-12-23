@@ -26,13 +26,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.design.theme.LinkuPreview
-import com.linku.design.theme.LocalColorTheme
-import com.linku.design.theme.font.Paperlogy
 import com.linku.core.model.alarm.AlarmSummary
 import com.linku.core.model.alarm.AlarmType
-import com.linku.design.util.scaler
-import com.linku.home.ui.alarm.util.iconRes
+import com.linku.design.icon.iconPainter
+import com.linku.design.theme.LinkuPreview
+import com.linku.design.theme.LocalColorTheme
 
 @Composable
 fun AlarmItem(
@@ -63,7 +61,7 @@ fun AlarmItem(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        painter = alarm.alarmType.iconRes,
+                        painter = alarm.alarmType.iconPainter,
                         contentDescription = null,
                         tint = Color.Unspecified
                     )

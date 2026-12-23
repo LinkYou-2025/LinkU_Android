@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.linku.curation.ui.item.CurationCheckOutButton
-import com.linku.curation.ui.mapper.resolveMonthlyCurationImage
 import com.linku.design.R
+import com.linku.design.mapping.curationCardImageResOrNull
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
@@ -68,10 +68,7 @@ internal fun CurationCardItem(
 ) {
     val colorTheme = MaterialTheme.linkuColors
 
-    // 0번(월간) 카드는 month가 큐레이션 메인 API 응답으로 내려오는데, 응답 도착 전에는
-    // month가 0이라 resolveMonthlyCurationImage(0)가 투명 이미지를 반환해 카드가 비어 보인다.
-    // API 응답 대기 중에는 카드 전체를 SkeletonBox(gray300)로 대체해
-    // 쉬머가 흐르며 로딩 중임을 보여준다.
+    // 로딩 중에는 월별 대체 이미지도 표시하지 않고 카드 전체를 스켈레톤으로 대체합니다.
     if (isLoading) {
         Box(
             modifier = modifier.clip(RoundedCornerShape(24.scaler))
@@ -86,14 +83,7 @@ internal fun CurationCardItem(
     }
     val resolvedImageUrl = imageUrl.takeIf { it.isNotBlank() && it != "null" }
 
-    // 1~3번째 카드는 API 이미지 대신 고정 이미지 사용 (imageUrl 파라미터는 추후 API 확장을 위해 유지)
-    // 0번(월간)은 서버가 내려주는 최신 큐레이션 월(month) 기준 고정 이미지
-    val fixedImagePainter = when (page) {
-        0 -> resolveMonthlyCurationImage(month)
-        1 -> painterResource(R.drawable.img_curation_keyword)
-        2 -> painterResource(R.drawable.img_curation_remind)
-        else -> null
-    }
+    val fixedImagePainter = curationCardImageResOrNull(page, month)?.let { painterResource(it) }
 
     Box(
         modifier = modifier

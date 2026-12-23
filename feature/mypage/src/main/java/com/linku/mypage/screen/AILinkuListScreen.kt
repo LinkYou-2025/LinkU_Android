@@ -72,9 +72,9 @@ import com.linku.core.error.AppError
 import com.linku.core.model.AiArticleLink
 import com.linku.core.model.CategoryType
 import com.linku.design.R as DesignR
+import com.linku.design.category.fixedColorStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
-import com.linku.design.theme.color.CategoryColorStyle
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.ReportScaffoldBackground
 import com.linku.feature.component.TimedCustomToastMessage
@@ -600,10 +600,7 @@ private fun AILinkuCategoryMenuItem(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.linkuColors
-    val categoryColor = CategoryColorStyle.categoryStyleList
-        .getOrNull(category.ordinal)
-        ?.color4
-        ?: colors.gray[300]
+    val categoryColor = category.fixedColorStyle?.color4 ?: colors.gray[300]
 
     Row(
         modifier = Modifier

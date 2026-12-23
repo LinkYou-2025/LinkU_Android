@@ -22,11 +22,13 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.linku.core.model.CategoryType
+import com.linku.core.model.EmotionType
 import com.linku.core.model.LinkItemInfo
 import com.linku.core.navigation.LinkuRoute
 import com.linku.core.util.logging.LinkuLog
 import com.linku.core.util.logging.e
 import com.linku.core.util.toImageUrl
+import com.linku.design.category.fixedColorStyle
 import com.linku.design.category.toCategoryColorStyleMap
 import com.linku.design.theme.color.CategoryColorStyle
 import com.linku.link.component.LinkCategoryOption
@@ -176,18 +178,6 @@ fun NavGraphBuilder.linkGraph(
             linkViewModel.loadLinkEditCategories()
         }
 
-        fun emotionNameOf(id: Long?): String {
-            return when (id) {
-                1L -> "즐거움"
-                2L -> "평온"
-                3L -> "설렘"
-                4L -> "슬픔"
-                5L -> "짜증"
-                6L -> "분노"
-                else -> "감정"
-            }
-        }
-
         val linkEditCategories = linkUiState.linkEditCategories
         val fallbackCategoryColorStyle = CategoryColorStyle.DEFAULT
 
@@ -198,7 +188,8 @@ fun NavGraphBuilder.linkGraph(
             }.getOrDefault(emptyMap())
         }
 
-        // 원본 목록 순서와 실제 ID를 유지하면서 이름과 색상 스타일을 UI 항목으로 묶습니다.
+        // 실제 ID와 표현을 함께 쓰는 LinkCategoryOption은 core로 옮기면 design과 순환합니다.
+        // domain 분리 시 데이터와 표현의 경계를 다시 검토합니다. 원본 목록 순서와 ID는 유지합니다.
         val categoryOptions = remember(
             linkEditCategories,
             categoryColorMap,
@@ -244,7 +235,7 @@ fun NavGraphBuilder.linkGraph(
                     userLinkuId = userLinkuId,
                     linkTitle = linkDetail.title,
                     categoryId = linkDetail.categoryId,
-                    emotion = emotionNameOf(linkDetail.emotionId),
+                    emotion = EmotionType.fromValue(linkDetail.emotionId)?.tagName ?: "감정",
                     situationId = linkDetail.situationId,
                     jobId = detailJobId,
                     linkUrl = linkDetail.linku,
@@ -370,9 +361,7 @@ fun NavGraphBuilder.linkGraph(
                 imageUrl = sharedLink.linkuImageUrl,
                 tags = sharedLink.tags,
                 categoryName = sharedLinkCategoryType?.tagName ?: "카테고리",
-                categoryColorStyle = sharedLinkCategoryType?.let { categoryType ->
-                    CategoryColorStyle.categoryStyleList.getOrNull(categoryType.ordinal)
-                } ?: CategoryColorStyle.DEFAULT,
+                categoryColorStyle = sharedLinkCategoryType?.fixedColorStyle ?: CategoryColorStyle.DEFAULT,
                 onBack = { navigator.popBackStack() },
             )
         }

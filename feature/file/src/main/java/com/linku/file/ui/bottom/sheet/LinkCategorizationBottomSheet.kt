@@ -60,12 +60,11 @@ import com.linku.design.R as DesignR
 import com.linku.design.component.CheckIndicatorStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
+import com.linku.design.theme.domain.fileDomainDisplayOrNull
 import com.linku.design.theme.linkuColors
 import com.linku.feature.component.CheckIndicator
 import com.linku.file.FileViewModel
 import com.linku.file.R
-import com.linku.file.ui.theme.domainLogoPainterOrNull
-import com.linku.file.ui.theme.extractDomainHost
 import com.linku.file.viewmodel.folder.state.FolderStateViewModel
 import kotlinx.coroutines.launch
 private val LinkCategorizationThumbnailShape = RoundedCornerShape(12.dp)
@@ -170,16 +169,17 @@ private fun LinkCategorizationLinkList(
     }
 }
 
+/** 분류 시트에서 표시 호스트와 선택 상태를 보여 주는 한 행입니다. */
 @Composable
-private fun LinkCategorizationLinkItem(
+internal fun LinkCategorizationLinkItem(
     link: LinkItemInfo,
     selected: Boolean,
     onSelectionChange: (Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.linkuColors
     val context = LocalContext.current
-    val domain = extractDomainHost(link.url)
-    val domainIcon = domain?.let { domainLogoPainterOrNull(it) }
+    val domain = fileDomainDisplayOrNull(link.url)
+    val domainIcon = domain?.logoResId?.let { painterResource(it) }
     val thumbnailRequest = remember(context, link.linkuImageUrl) {
         ImageRequest.Builder(context)
             .data(link.linkuImageUrl)
@@ -274,7 +274,7 @@ private fun LinkCategorizationLinkItem(
 
                 Text(
                     modifier = Modifier.weight(1f),
-                    text = domain
+                    text = domain?.host
                         ?: stringResource(R.string.link_categorization_domain_placeholder),
                     fontSize = 12.sp,
                     lineHeight = 14.sp,

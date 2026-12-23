@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.mapping.CurationEmotionRank
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 data class EmotionItem(

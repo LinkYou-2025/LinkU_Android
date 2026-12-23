@@ -32,6 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.design.R
+import com.linku.design.mapping.profileLoginLogoResOrNull
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.font.Taebaek
@@ -152,11 +153,7 @@ fun MypageTopBar(
                             modifier = Modifier.padding(bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val iconRes = when (socialLoginType.lowercase()) {
-                                "kakao" -> R.drawable.ic_kakao_logo
-                                "google" -> R.drawable.ic_google_logo  // TODO: 구글 로고 리소스 수정 필요 (다현이에게 svg 파일로 받기)
-                                else -> null
-                            }
+                            val iconRes = profileLoginLogoResOrNull(socialLoginType)
 
                             if (iconRes != null) {
                                 Image(
