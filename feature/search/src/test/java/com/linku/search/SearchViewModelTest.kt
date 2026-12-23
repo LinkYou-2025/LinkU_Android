@@ -11,15 +11,16 @@ import com.linku.core.model.TempImageFile
 import com.linku.core.model.link.LinkCheckResult
 import com.linku.core.model.search.LinkuSearchInfo
 import com.linku.core.model.search.RecentQuery
+import com.linku.core.model.search.ui.RecentSearchItem
+import com.linku.core.model.search.ui.SearchResultItem
+import com.linku.core.model.search.ui.state.SearchBarUiState
 import com.linku.core.repository.LinkuRepository
 import com.linku.core.repository.RecentSearchRepository
-import com.linku.design.top.search.RecentSearchItem
-import com.linku.design.top.search.SearchBarUiState
-import com.linku.design.top.search.SearchResultItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -33,6 +34,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -156,6 +158,40 @@ class SearchViewModelTest {
         }
 
     @Test
+    fun `two character query shares cached results until dismissal`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            linkuRepository.searchHandler = {
+                flowOf(PagingData.from(listOf(searchLink(userLinkuId = 42L, title = "검색 결과"))))
+            }
+            viewModel.openSearch()
+            val firstCollector = backgroundScope.launch {
+                viewModel.searchResults.collectLatest {}
+            }
+            runCurrent()
+            viewModel.search("  검색  ")
+            runCurrent()
+            firstCollector.cancel()
+
+            // 같은 질의를 다시 전달하고 수집자를 교체해도 저장소 요청은 한 번뿐입니다.
+            viewModel.search("검색")
+            val differ = searchResultDiffer()
+            backgroundScope.launch {
+                viewModel.searchResults.collectLatest { differ.submitData(it) }
+            }
+            runCurrent()
+            assertEquals(listOf("검색"), linkuRepository.requestedKeywords)
+            assertEquals(
+                listOf(SearchResultItem(id = 42L, title = "검색 결과", domainImageUrl = null)),
+                differ.snapshot().items,
+            )
+
+            viewModel.dismissSearch()
+            runCurrent()
+            assertTrue(differ.snapshot().items.isEmpty())
+            assertEquals(listOf("검색"), linkuRepository.requestedKeywords)
+        }
+
+    @Test
     fun `search maps user linku id and drops invalid id or missing title`() =
         runTest(mainDispatcherRule.testDispatcher) {
             val validItem = searchLink(
@@ -164,9 +200,12 @@ class SearchViewModelTest {
                 domainImageUrl = "https://example.com/domain.png",
             )
             val invalidId = searchLink(userLinkuId = 0L, title = "invalid id")
+            val negativeId = searchLink(userLinkuId = -1L, title = "음수 ID")
             val missingTitle = searchLink(userLinkuId = 3L, title = null)
+            val emptyTitle = searchLink(userLinkuId = 4L, title = "")
             linkuRepository.searchHandler = {
-                flowOf(PagingData.from(listOf(validItem, invalidId, missingTitle)))
+                val items = listOf(validItem, invalidId, negativeId, missingTitle, emptyTitle)
+                flowOf(PagingData.from(items))
             }
             val differ = searchResultDiffer()
 
@@ -187,7 +226,9 @@ class SearchViewModelTest {
                         id = 2L,
                         title = "latest",
                         domainImageUrl = "https://example.com/domain.png",
-                    )
+                    ),
+                    // 제목 필터는 null만 제외합니다.
+                    SearchResultItem(id = 4L, title = "", domainImageUrl = null),
                 ),
                 differ.snapshot().items,
             )
@@ -364,6 +405,84 @@ class SearchViewModelTest {
 
             assertTrue(viewModel.uiState.value.recentQueries.isEmpty())
             assertFalse(viewModel.uiState.value.isHistoryLoading)
+        }
+
+    @Test
+    fun `dismissal keeps pending deletion and the next load clears its error`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val deletion = CompletableDeferred<Result<Unit>>()
+            recentSearchRepository.removeHandler = { deletion.await() }
+            recentSearchRepository.getResult = Result.success(
+                listOf(RecentQuery(searchHistoryId = 10L, keyword = "검색"))
+            )
+            viewModel.openSearch()
+            runCurrent()
+            val loaded = SearchBarUiState(
+                recentQueries = listOf(RecentSearchItem(searchHistoryId = 10L, keyword = "검색"))
+            )
+            assertTrue(viewModel.visible.value)
+            assertEquals(loaded, viewModel.uiState.value)
+
+            viewModel.removeRecentQuery(10L)
+            runCurrent()
+            viewModel.dismissSearch()
+            assertFalse(viewModel.visible.value)
+            assertEquals(loaded.copy(isHistoryLoading = true), viewModel.uiState.value)
+
+            deletion.complete(Result.failure(IllegalStateException("삭제 실패")))
+            runCurrent()
+            assertEquals(loaded.copy(errorMessage = "삭제 실패"), viewModel.uiState.value)
+
+            viewModel.openSearch()
+            runCurrent()
+            assertEquals(loaded, viewModel.uiState.value)
+        }
+
+    @Test
+    fun `reset ignores late deletion failure and preserves loading in the new generation`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val finishOldDeletion = CompletableDeferred<Unit>()
+            val newHistory = CompletableDeferred<List<RecentQuery>>()
+            var deletionCancelled = false
+            recentSearchRepository.getResult = Result.success(
+                listOf(RecentQuery(searchHistoryId = 10L, keyword = "이전 기록"))
+            )
+            recentSearchRepository.removeHandler = {
+                try {
+                    awaitCancellation()
+                } catch (_: CancellationException) {
+                    // 취소 뒤에도 저장소가 뒤늦게 실패를 반환하는 상황을 재현합니다.
+                    deletionCancelled = true
+                    withContext(NonCancellable) { finishOldDeletion.await() }
+                    Result.failure(IllegalStateException("이전 사용자 삭제 실패"))
+                }
+            }
+            viewModel.openSearch()
+            runCurrent()
+            viewModel.removeRecentQuery(10L)
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isHistoryLoading)
+
+            viewModel.reset()
+            assertFalse(viewModel.visible.value)
+            assertEquals(SearchBarUiState(), viewModel.uiState.value)
+
+            recentSearchRepository.getHandler = { Result.success(newHistory.await()) }
+            viewModel.openSearch()
+            runCurrent()
+            finishOldDeletion.complete(Unit)
+            runCurrent()
+            assertTrue(deletionCancelled)
+            assertEquals(SearchBarUiState(isHistoryLoading = true), viewModel.uiState.value)
+
+            newHistory.complete(listOf(RecentQuery(searchHistoryId = 20L, keyword = "새 기록")))
+            runCurrent()
+            assertEquals(
+                SearchBarUiState(
+                    recentQueries = listOf(RecentSearchItem(searchHistoryId = 20L, keyword = "새 기록"))
+                ),
+                viewModel.uiState.value,
+            )
         }
 
     @Test

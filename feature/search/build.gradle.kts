@@ -81,9 +81,8 @@ dependencies {
     implementation(libs.androidx.hilt.navigation)
     implementation(libs.androidx.hilt.navigation.compose)
 
-    // Coil
-    implementation(libs.coil3.coil.compose)
-    implementation(libs.coil.svg)
+    // 검색 결과의 도메인 로고는 Coil 2의 AsyncImage로 표시합니다.
+    implementation(libs.coil.compose)
 
     implementation(libs.accompanist.systemuicontroller)
 
