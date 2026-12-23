@@ -40,10 +40,10 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.model.LinkItemInfo
-import com.linku.design.modal.ModalWindow
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
+import com.linku.feature.component.ModalWindow
 import com.linku.file.R
 import com.linku.file.ui.item.LinkItemLayout
 import com.linku.file.ui.item.items.EmptyLinkItemLayout

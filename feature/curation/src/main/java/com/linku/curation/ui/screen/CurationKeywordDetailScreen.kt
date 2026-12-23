@@ -23,10 +23,10 @@ import com.linku.curation.ui.util.CurationCircleProgressBar
 import com.linku.curation.ui.util.CurationGradientCircleBackground
 import com.linku.curation.viewModel.CurationKeywordViewModel
 import com.linku.curation.viewModel.sideeffect.CurationKeyWordSideEffect
-import com.linku.design.component.BottomGradientButton
-import com.linku.design.component.TimedCustomToastMessage
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.util.scaler
+import com.linku.feature.component.BottomGradientButton
+import com.linku.feature.component.TimedCustomToastMessage
 
 // TODO: 백엔드 topTags 응답으로 교체 (랭킹 순서 그대로, 최대 9개) -> ui 확인용 임.
 private val sampleKeywords = listOf(

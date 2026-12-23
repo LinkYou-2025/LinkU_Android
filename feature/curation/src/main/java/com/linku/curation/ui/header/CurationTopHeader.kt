@@ -23,11 +23,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.curation.R
-import com.linku.design.component.SkeletonBox
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
+import com.linku.feature.component.SkeletonBox
 
 /**
  * 월별 큐레이션 계열 화면(모아보기 #41-1, 상세 #42-1 등)에서 공통으로 쓰는 상단 헤더.

@@ -1,0 +1,309 @@
+package com.linku.feature.card
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.linku.design.R
+import com.linku.design.component.LinkCardStyle
+import com.linku.design.modifier.noRippleClickable
+import com.linku.design.theme.ThemeProvider
+import com.linku.design.theme.linkuColors
+
+
+/**
+ * 저장 링크의 썸네일, 분류 태그, 도메인 정보와 선택 가능한 메뉴를 카드로 표시합니다.
+ *
+ * [onCardClick]이 `null`이면 카드 본문에 클릭 modifier를 부착하지 않습니다. 더보기 버튼과
+ * 삭제 메뉴의 표시 상태와 실제 링크 ID는 호출 화면이 관리합니다. 빈 람다도 클릭 영역을 만들므로
+ * 비활성 카드에는 명시적으로 `null`을 전달합니다. 외부 링크 여부는 아이콘만 바꿉니다.
+ *
+ * 태그와 도메인 이름, 두 이미지 주소의 기본값은 비어 있습니다. 로딩 중이거나 요청이 실패하면
+ * 썸네일과 도메인에 각각 전용 기본 이미지를 표시합니다.
+ *
+ * @param hasAiSummary AI 요약이 존재해 북마크를 표시할지 여부
+ * @param linkTitle 카드에 표시할 링크 제목
+ * @param modifier 카드 외부 레이아웃에 적용할 modifier
+ * @param tags 카드에 표시할 분류 태그 목록
+ * @param domainName 링크의 도메인 이름
+ * @param isExternalLink 외부 링크 아이콘을 표시할지 여부
+ * @param linkImageUrl 링크 대표 이미지 URL
+ * @param domainImageUrl 도메인 이미지 URL
+ * @param isMoreVisible 우측 더보기 버튼을 표시할지 여부. 기본값은 true
+ * @param isDeleteMenuVisible 카드 위에 삭제 메뉴를 표시할지 여부. 기본값은 false이며 더보기와 독립적
+ * @param onMoreClick 더보기 버튼을 눌렀을 때 호출되는 콜백. 기본 동작 없음
+ * @param onCardClick 카드 본문을 눌렀을 때 호출되는 콜백. `null`이면 카드 본문은 클릭할 수 없음
+ * @param onDeleteClick 삭제 메뉴를 눌렀을 때 호출되는 콜백. 기본 동작 없음
+ */
+@Composable
+fun LinkCardItem(
+    hasAiSummary: Boolean,
+    linkTitle: String,
+    modifier: Modifier = Modifier,
+    tags: List<String> = emptyList(),
+    domainName: String = "",
+    isExternalLink: Boolean,
+    linkImageUrl: String = "",
+    domainImageUrl: String = "",
+    isMoreVisible: Boolean = true,
+    isDeleteMenuVisible: Boolean = false,
+    onMoreClick: () -> Unit = { },
+    onCardClick: (() -> Unit)? = null,
+    onDeleteClick: () -> Unit = {},
+) {
+    val colors = MaterialTheme.linkuColors
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(LinkCardStyle.shape)
+            .background(colors.white)
+            .then(
+                onCardClick?.let { cardClick ->
+                    Modifier.noRippleClickable(onClick = cardClick)
+                } ?: Modifier
+            )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(LinkCardStyle.contentPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AsyncImage(
+                model = linkImageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                placeholder = painterResource(R.drawable.img_link_default),
+                error = painterResource(R.drawable.img_link_default),
+                modifier = Modifier
+                    .size(LinkCardStyle.thumbnailSize)
+                    .clip(LinkCardStyle.thumbnailShape)
+            )
+
+            Spacer(modifier = Modifier.width(LinkCardStyle.thumbnailSpacing))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.Start
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // 최소 높이만 20dp로 맞추고, 폰트 크게 설정 등으로 더 필요하면 늘어나게 둠(글자 짤림 방지)
+                        .heightIn(min = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (isExternalLink) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_out_link),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+
+                    Text(
+                        text = linkTitle,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.black,
+                        lineHeight = 22.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        // 폰트 기본 여백 때문에 아이콘이랑 세로 중앙이 안 맞아서 제거함
+                        style = LocalTextStyle.current.copy(
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .widthIn(min = 1.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(5.dp))
+
+                val tagChipModifier = Modifier
+                    .background(
+                        color = colors.gray[100],
+                        shape = LinkCardStyle.tagShape
+                    )
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+
+                Row(
+                    // 태그가 없어도 도메인 행 위치가 밀리지 않도록 최소 높이만 20dp로 고정
+                    modifier = Modifier.heightIn(min = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    tags.forEach { tag ->
+                        Text(
+                            text = tag,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.gray[600],
+                            lineHeight = 14.sp,
+                            modifier = tagChipModifier
+                        )
+
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(9.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AsyncImage(
+                        model = domainImageUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        placeholder = painterResource(R.drawable.ic_domain_default),
+                        error = painterResource(R.drawable.ic_domain_default),
+                        modifier = Modifier
+                            .size(LinkCardStyle.domainIconSize)
+                            .clip(CircleShape)
+                    )
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    Text(
+                        text = domainName,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.gray[800],
+                        lineHeight = 14.sp,
+                    )
+                }
+            }
+
+            if (isMoreVisible) {
+                Box(
+                    modifier = Modifier
+                        .height(85.dp)
+                        .width(22.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .padding(top = 8.dp, end = 5.dp)
+                            .noRippleClickable(onClick = onMoreClick),
+                        contentAlignment = Alignment.TopEnd
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_more),
+                            contentDescription = stringResource(
+                                R.string.link_card_more_content_description,
+                            ),
+                            tint = colors.gray[400],
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (hasAiSummary) {
+            Image(
+                painter = painterResource(R.drawable.ic_ai_bookmark),
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(start = 18.dp)
+                    .size(20.dp, 26.dp)
+            )
+        }
+
+        if (isDeleteMenuVisible) {
+            DeleteLinkItemModal(
+                onDeleteClick = onDeleteClick,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 49.dp, end = 15.dp),
+            )
+        }
+    }
+}
+
+/** AI 요약 북마크와 기본 이미지를 함께 표시하는 카드입니다. */
+@Preview(showBackground = false)
+@Composable
+fun PreviewLinkCardItem_HasAiSummary() {
+    ThemeProvider {
+        LinkCardItem(
+            hasAiSummary = true,
+            linkTitle = "요즘 대학생들이 진짜 쓰는 앱 TOP10",
+            tags = listOf("생산성·툴", "평온"),
+            isExternalLink = false,
+            linkImageUrl = "",
+            domainImageUrl = "",
+            domainName = "BLOG",
+            onDeleteClick = { }
+        )
+    }
+}
+
+/** 북마크가 없는 기본 카드의 배치를 확인합니다. */
+@Preview(showBackground = false)
+@Composable
+fun PreviewLinkCardItem_NoAiSummary() {
+    ThemeProvider {
+        LinkCardItem(
+            hasAiSummary = false,
+            linkTitle = "요즘 대학생들이 진짜 쓰는 앱 TOP10",
+            tags = listOf("생산성·툴", "평온"),
+            isExternalLink = false,
+            linkImageUrl = "",
+            domainImageUrl = "",
+            domainName = "BLOG",
+            onDeleteClick = { }
+        )
+    }
+}
+
+/** 외부 링크 표시와 AI 요약 북마크가 함께 있는 카드입니다. */
+@Preview(showBackground = false)
+@Composable
+fun PreviewLinkCardItem_HasOutLink() {
+    ThemeProvider {
+        LinkCardItem(
+            hasAiSummary = true,
+            linkTitle = "요즘 대학생들이 진짜 쓰는 앱 TOP10",
+            tags = listOf("생산성·툴", "평온"),
+            isExternalLink = true,
+            linkImageUrl = "",
+            domainImageUrl = "",
+            domainName = "BLOG",
+            onCardClick = { },
+            onDeleteClick = { }
+        )
+    }
+}

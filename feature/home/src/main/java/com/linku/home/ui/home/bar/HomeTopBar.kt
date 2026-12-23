@@ -43,12 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.core.model.Situation
 import com.linku.core.model.SituationOptions
-import com.linku.design.component.SkeletonBox
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.font.Taebaek
 import com.linku.design.theme.linkuColors
-import com.linku.design.top.bar.AlarmButton
+import com.linku.feature.alarm.AlarmButton
+import com.linku.feature.component.SkeletonBox
 import com.linku.home.R
 import com.linku.home.ui.home.bar.component.EmotionIconSelector
 import com.linku.home.ui.home.bar.component.HomeSearchBar

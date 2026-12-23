@@ -5,8 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.linku.core.model.AiArticleLink
 import com.linku.core.util.toImageUrl
-import com.linku.design.component.LinkCardItem
 import com.linku.design.theme.ThemeProvider
+import com.linku.feature.card.LinkCardItem
 
 /**
  * AI 요약이 생성된 저장 링크를 공용 링크 카드 디자인으로 표시합니다.

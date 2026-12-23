@@ -34,11 +34,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.error.SameNameException
-import com.linku.design.component.TimedCustomToastMessage
-import com.linku.design.modal.ModalWindow
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.color.CategoryColorStyle
 import com.linku.design.theme.linkuColors
+import com.linku.feature.component.ModalWindow
+import com.linku.feature.component.TimedCustomToastMessage
 import com.linku.file.ui.FileFab
 import com.linku.file.ui.FileFabItem
 import com.linku.file.ui.bottom.sheet.CategoryEditBottomSheet

@@ -43,12 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.model.auth.LoginState
-import com.linku.design.component.GradientButtonCore
-import com.linku.design.modal.ModalWindow
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
+import com.linku.feature.component.GradientButtonCore
+import com.linku.feature.component.ModalWindow
 import com.linku.login.R
 import com.linku.login.ui.item.LoginTextField
 import com.linku.login.ui.item.PasswordLoginTextField

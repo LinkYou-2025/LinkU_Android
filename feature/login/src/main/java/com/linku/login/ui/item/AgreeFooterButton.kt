@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.linku.design.component.GradientButtonCore
+import com.linku.feature.component.GradientButtonCore
 
 /**
  * 서비스 내 모든 약관 동의 화면에서 공통으로 사용하는 하단 버튼

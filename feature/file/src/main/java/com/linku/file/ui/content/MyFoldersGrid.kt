@@ -38,11 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.core.model.FolderSimpleInfo
 import com.linku.core.model.LinkItemInfo
-import com.linku.design.modal.ModalWindow
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.color.CategoryColorStyle
 import com.linku.design.theme.linkuColors
+import com.linku.feature.component.ModalWindow
 import com.linku.file.R
 import com.linku.file.ui.item.LinkItemLayout
 import com.linku.file.ui.item.items.EmptyFolderItemLayout

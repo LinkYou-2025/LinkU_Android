@@ -53,11 +53,11 @@ import com.kakao.sdk.common.model.ClientError
 import com.kakao.sdk.common.model.ClientErrorCause
 import com.kakao.sdk.user.UserApiClient
 import com.linku.core.model.auth.LoginType
-import com.linku.design.component.TimedCustomToastMessage
-import com.linku.design.modal.ModalWindow
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
+import com.linku.feature.component.ModalWindow
+import com.linku.feature.component.TimedCustomToastMessage
 import com.linku.login.auth.GoogleAuthHelper
 import com.linku.login.auth.findActivity
 import com.linku.login.ui.item.SocialLoginButton

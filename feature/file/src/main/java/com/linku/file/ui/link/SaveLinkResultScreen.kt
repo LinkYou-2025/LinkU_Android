@@ -54,12 +54,12 @@ import androidx.compose.ui.zIndex
 import coil3.compose.rememberAsyncImagePainter
 import com.linku.core.model.AiArticle
 import com.linku.core.model.LinkResultInfo
-import com.linku.design.BrushText
 import com.linku.design.R
 import com.linku.design.theme.color.CategoryColorStyle
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
 import java.time.OffsetDateTime
+import com.linku.feature.component.BrushText
 
 private fun emotionDisplayName(id: Long?): String? = when (id) {
     1L -> "즐거움"

@@ -71,12 +71,12 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.error.AppError
 import com.linku.core.model.AiArticleLink
 import com.linku.core.model.CategoryType
-import com.linku.design.component.TimedCustomToastMessage
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.color.CategoryColorStyle
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.ReportScaffoldBackground
+import com.linku.feature.component.TimedCustomToastMessage
 import com.linku.mypage.AILinkuListViewModel
 import com.linku.mypage.R
 import com.linku.mypage.component.AILinkuItem

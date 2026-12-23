@@ -25,10 +25,10 @@ import com.linku.curation.ui.monthly.MonthlyCurationGrid
 import com.linku.curation.viewModel.CurationHistoryViewModel
 import com.linku.curation.viewModel.intent.CurationHistoryIntent
 import com.linku.curation.viewModel.sideeffect.CurationHistorySideEffect
-import com.linku.design.component.TimedCustomToastMessage
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
+import com.linku.feature.component.TimedCustomToastMessage
 
 /**
  * 월별 큐레이션 모아보기(#41-1) 화면.

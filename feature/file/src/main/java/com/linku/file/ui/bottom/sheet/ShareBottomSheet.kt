@@ -70,12 +70,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.core.model.FolderSimpleInfo
 import com.linku.design.R as DesignR
-import com.linku.design.component.TimedCustomToastMessage
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.color.ThemeColorScheme
 import com.linku.design.theme.linkuColors
-import com.linku.design.util.OuterShadowResourceImage
+import com.linku.feature.component.OuterShadowResourceImage
+import com.linku.feature.component.TimedCustomToastMessage
 import com.linku.file.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch

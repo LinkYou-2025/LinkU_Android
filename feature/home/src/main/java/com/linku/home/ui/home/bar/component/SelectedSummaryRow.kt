@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.sp
 import com.linku.core.model.EmotionType
 import com.linku.core.model.Situation
 import com.linku.core.model.SituationOptions
-import com.linku.design.BrushText
 import com.linku.design.theme.linkuColors
+import com.linku.feature.component.BrushText
 import com.linku.home.util.imgRes
 
 @Composable

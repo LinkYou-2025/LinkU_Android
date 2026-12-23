@@ -36,14 +36,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.model.alarm.AlarmSetting
-import com.linku.design.AlarmAllowDialog
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.modifier.skeleton
 import com.linku.design.theme.LocalColorTheme
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider
-import com.linku.design.util.OnResumeEffect
 import com.linku.design.util.ReportScaffoldBackground
+import com.linku.feature.alarm.AlarmAllowDialog
 import com.linku.mypage.AlarmSettingUiState
 import com.linku.mypage.NotificationEffect
 import com.linku.mypage.NotificationViewModel
@@ -59,6 +58,7 @@ import com.linku.mypage.intent.ToggleCuration
 import com.linku.mypage.intent.ToggleFolder
 import com.linku.mypage.intent.ToggleLink
 import com.linku.mypage.intent.ToggleNotice
+import com.linku.mypage.util.OnResumeEffect
 
 @Composable
 fun AlarmSettingScreen(

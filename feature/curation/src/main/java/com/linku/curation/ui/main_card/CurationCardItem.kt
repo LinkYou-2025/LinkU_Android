@@ -33,10 +33,10 @@ import coil3.compose.SubcomposeAsyncImage
 import com.linku.curation.R
 import com.linku.curation.ui.item.CurationCheckOutButton
 import com.linku.curation.ui.mapper.resolveMonthlyCurationImage
-import com.linku.design.component.SkeletonBox
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
+import com.linku.feature.component.SkeletonBox
 
 /**
  * 큐레이션 메인 카드 아이템 (이미지 + 타이틀 + 설명 + 페이지 인디케이터 + 체크아웃 버튼)

@@ -28,10 +28,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.core.model.curation.LinkType
 import com.linku.core.model.curation.RecommendLink
-import com.linku.design.component.LinkCardItem
+import com.linku.design.component.LinkCardStyle
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
+import com.linku.feature.card.LinkCardItem
 
 //인디케이터 도트는 최대 이 개수만큼만 보여줌
 private const val MAX_INDICATOR_DOTS = 9
@@ -190,7 +191,7 @@ private fun RecommendedLinkCardItem(
         domainImageUrl = link.domainImageUrl,
         onCardClick = { onClick(link) },
         modifier = Modifier.dropShadow(
-            shape = RoundedCornerShape(18.dp),
+            shape = LinkCardStyle.shape,
             color = Color(0x08000000), // rgba(0,0,0,0.03)
             blur = 15.dp,
             offsetY = 4.dp,

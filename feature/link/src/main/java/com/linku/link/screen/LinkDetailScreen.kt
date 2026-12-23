@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import com.linku.core.util.toImageUrl
+import com.linku.feature.component.TimedCustomToastMessage
 import com.linku.link.R
 import com.linku.core.model.EmotionType
 import com.linku.core.model.JobType
@@ -82,7 +83,6 @@ import com.linku.core.util.caller.getCaller
 import com.linku.core.util.logging.LinkuLog
 import com.linku.core.util.logging.d
 import com.linku.core.util.logging.e
-import com.linku.design.component.TimedCustomToastMessage
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.color.CategoryColorStyle

@@ -56,11 +56,11 @@ import coil3.request.error
 import coil3.request.fallback
 import coil3.request.placeholder
 import com.linku.core.model.LinkItemInfo
-import com.linku.design.component.CheckIndicator
 import com.linku.design.component.CheckIndicatorStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
+import com.linku.feature.component.CheckIndicator
 import com.linku.file.FileViewModel
 import com.linku.file.R
 import com.linku.file.ui.theme.domainLogoPainterOrNull

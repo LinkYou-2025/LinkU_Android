@@ -45,10 +45,10 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.linku.core.model.ParentFolderSort
-import com.linku.design.BrushText
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
+import com.linku.feature.component.BrushText
 import com.linku.file.R
 
 private val parentFolderSortMenuShape = RoundedCornerShape(18.dp)
