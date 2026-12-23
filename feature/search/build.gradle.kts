@@ -60,7 +60,6 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.media3.common.ktx)
     implementation(libs.androidx.compose.foundation)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -84,12 +83,7 @@ dependencies {
     // 검색 결과의 도메인 로고는 Coil 2의 AsyncImage로 표시합니다.
     implementation(libs.coil.compose)
 
-    implementation(libs.accompanist.systemuicontroller)
-
     // paging
     implementation(libs.paging.runtime)
     implementation(libs.paging.compose)
-
-    // ConstraintLayout for Compose
-    implementation(libs.androidx.constraintlayout.compose)
 }

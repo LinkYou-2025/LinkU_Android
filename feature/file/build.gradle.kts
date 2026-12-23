@@ -112,7 +112,7 @@ dependencies {
 
     // Coil
     implementation(libs.coil3.coil.compose)
-    implementation(libs.coil.svg)
+    runtimeOnly(libs.coil.svg)
 
     // lazy grid
     implementation(libs.grid)

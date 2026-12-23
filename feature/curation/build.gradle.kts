@@ -60,7 +60,6 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.media3.common.ktx)
     implementation(libs.androidx.compose.foundation)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
@@ -82,13 +81,7 @@ dependencies {
 
     // Coil
     implementation(libs.coil3.coil.compose)
-    implementation(libs.coil.svg)
-
-    implementation(libs.accompanist.systemuicontroller)
-
-    // paging
-    implementation(libs.paging.runtime)
-    implementation(libs.paging.compose)
+    runtimeOnly(libs.coil.svg)
 
     // ConstraintLayout for Compose
     implementation(libs.androidx.constraintlayout.compose)

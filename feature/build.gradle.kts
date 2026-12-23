@@ -42,7 +42,6 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.ui.tooling.preview)
-    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.coil.compose)
     debugImplementation(libs.androidx.ui.tooling)
 

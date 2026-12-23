@@ -53,8 +53,9 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    // MainActivity의 XML 테마가 Theme.Material3.Light.NoActionBar를 상속합니다.
+    implementation(libs.material)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.compose.material.icons.extended)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.androidx.ui.tooling)
@@ -87,15 +88,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.kotlinx.coroutines.android)
 
-    // 앱 시작 화면(Splash) 애니메이션과 이미지
-    implementation(libs.lottie)
-    implementation(libs.coil.compose)
-    implementation(libs.coil3.coil.compose)
-    implementation(libs.coil.network.okhttp)
-    implementation(libs.coil.svg)
-    implementation(libs.accompanist.systemuicontroller)
-
-    // paging
-    implementation(libs.paging.runtime)
-    implementation(libs.paging.compose)
+    // 통합 앱의 파일·큐레이션 이미지 요청이 다른 기능의 Coil 3 로더에 의존하지 않도록 합니다.
+    runtimeOnly(libs.coil.network.okhttp)
 }
