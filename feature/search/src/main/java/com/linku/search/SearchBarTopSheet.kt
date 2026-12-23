@@ -1,4 +1,4 @@
-package com.linku.design.top.search
+package com.linku.search
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -27,9 +27,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,15 +58,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil.compose.AsyncImage
+import com.linku.core.model.search.ui.RecentSearchItem
+import com.linku.core.model.search.ui.SearchResultItem
+import com.linku.core.model.search.ui.state.SearchBarUiState
 import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
-import com.linku.design.theme.LocalColorTheme
-import com.linku.design.theme.LocalFontTheme
-import com.linku.design.theme.color.Basic
+import com.linku.design.theme.LinkuPreview
+import com.linku.design.theme.linkuColors
+import com.linku.design.theme.linkuFont
 import com.linku.design.util.LocalStatusBarDarkIcons
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -76,33 +82,20 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlin.time.Duration.Companion.milliseconds
 
+/** 입력창에는 공백을 포함한 원문을 이 길이까지 유지합니다. */
 private const val MAX_SEARCH_QUERY_LENGTH = 20
-
-data class SearchResultItem(
-    val id: Long,
-    val title: String,
-    val domainImageUrl: String?,
-)
-
-data class RecentSearchItem(
-    val searchHistoryId: Long,
-    val keyword: String,
-)
-
-data class SearchBarUiState(
-    val recentQueries: List<RecentSearchItem> = emptyList(),
-    val isHistoryLoading: Boolean = false,
-    val errorMessage: String? = null,
-)
 
 /**
  * 상단에서 내려오는 형태의 빠른 링크 검색 탑 시트 컴포넌트입니다.
- * 사용자가 검색어를 입력하여 링크를 빠르게 찾거나, 최근 검색 기록을 관리할 수 있는 기능을 제공합니다.
+ * 입력 원문과 편집 상태는 시트에서 관리하며 [visible]과 관계없이 페이징 결과를 수집합니다.
+ * 호스트가 공급한 [LocalStatusBarDarkIcons]는 시트가 열려 있는 동안만 어두운 아이콘으로 바꿉니다.
  *
  * @param visible 탑 시트의 표시 여부. true일 때 상단에서 아래로 애니메이션과 함께 나타납니다.
- * @param onDismiss 탑 시트를 닫아야 할 때 호출되는 콜백 (배경 클릭, 뒤로가기 버튼 등).
- * @param onQueryChange 검색어가 변경될 때 호출되는 콜백. 데바운스(800ms) 처리 후 실행됩니다.
- * @param onQuerySave 현재 검색어를 별도로 저장해야 할 때 호출되는 선택적 콜백.
+ * @param onDismiss 닫기 요청과 [visible]이 false인 초기 진입 및 전환 시 호출하므로 반복 호출을 허용해야 합니다.
+ * @param onQueryChange 양끝 공백을 제거한 검색어를 800ms 디바운스 후 전달합니다.
+ * IME 완료 시에는 두 글자 이상이면 디바운스와 별개로 즉시 전달합니다.
+ * @param onQuerySave IME 완료 시 두 글자 이상인 검색어를 [onQueryChange] 다음에 전달합니다.
+ * 기본값은 아무 동작도 하지 않습니다.
  * @param onQueryDelete 최근 검색 기록에서 특정 검색어 ID를 삭제할 때 호출되는 콜백.
  * @param onQueryClear 최근 검색 기록의 모든 항목을 삭제할 때 호출되는 콜백.
  * @param onLinkClick 검색 결과 중 특정 링크 아이템을 클릭했을 때 호출되는 콜백. 선택된 아이템의 고유 ID를 전달합니다.
@@ -123,8 +116,8 @@ fun SearchBarTopSheet(
     uiState: SearchBarUiState = SearchBarUiState(),
 ) {
     // 테마 및 리소스
-    val colors = LocalColorTheme.current
-    val paperlogyFont = LocalFontTheme.current.font
+    val colors = MaterialTheme.linkuColors
+    val font = MaterialTheme.linkuFont.font
     val keyboardController = LocalSoftwareKeyboardController.current
     val lazySearchResults = searchResults.collectAsLazyPagingItems()
     val recentQueries = uiState.recentQueries
@@ -147,10 +140,7 @@ fun SearchBarTopSheet(
         }
     }
 
-    /**
-     * 공통 초기화 + 닫기 처리
-     * (뒤로가기 / 딤 클릭 / 닫기 버튼에서 중복 제거)
-     */
+    /** 시트의 뒤로가기 처리와 외부에서 닫힌 경우에 입력 상태를 비우고 키보드를 숨깁니다. */
     fun resetAndDismiss() {
         text = ""
         isEditMode = false
@@ -227,7 +217,7 @@ fun SearchBarTopSheet(
                 text = item.keyword,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
-                fontFamily = paperlogyFont,
+                fontFamily = font,
                 fontWeight = FontWeight.Normal,
                 color = colors.gray[800],
                 textAlign = TextAlign.Center,
@@ -252,7 +242,7 @@ fun SearchBarTopSheet(
      * 검색어와 일치하는 텍스트 부분을 굵게(Bold) 강조하여 표시하는 컴포저블 함수입니다.
      *
      * 전체 문자열([fullText]) 내에서 사용자가 입력한 검색어([searchTerm])를 찾아
-     * 해당 부분에만 [FontWeight.Bold] 스타일을 적용한 [AnnotatedString]을 생성하여 출력합니다.
+     * 해당 부분에만 [FontWeight.Bold] 스타일을 적용한 문자열을 생성하여 출력합니다.
      * 정규식을 사용하여 대소문자 구분 없이 일치하는 모든 구간을 처리하며,
      * 텍스트가 길어질 경우 끝부분을 생략(...) 처리합니다.
      *
@@ -305,7 +295,7 @@ fun SearchBarTopSheet(
             text = highlightedResult,
             fontSize = 15.sp,
             lineHeight = 22.sp,
-            fontFamily = paperlogyFont,
+            fontFamily = font,
             fontWeight = FontWeight.Normal,
             color = colors.black,
             maxLines = 1, // 최대 1줄
@@ -371,7 +361,7 @@ fun SearchBarTopSheet(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    // 뒷 배경 딤 효과
+                    // 딤은 테마의 본문 검정과 색상 값이 다른 순수 검정을 사용합니다.
                     .background(Color.Black.copy(alpha = 0.3f))
 
                     // 뒷 배경 클릭 시 닫힘 및 검색어, 수정 모드 초기화
@@ -488,7 +478,7 @@ fun SearchBarTopSheet(
                                     textStyle = TextStyle(
                                         fontSize = 15.sp,
                                         lineHeight = 22.sp,
-                                        fontFamily = paperlogyFont,
+                                        fontFamily = font,
                                         fontWeight = FontWeight.Normal,
                                         color = colors.black,
                                     ),
@@ -513,7 +503,7 @@ fun SearchBarTopSheet(
                                                     text = "빠른 링크 검색",
                                                     fontSize = 15.sp,
                                                     lineHeight = 22.sp,
-                                                    fontFamily = paperlogyFont,
+                                                    fontFamily = font,
                                                     fontWeight = FontWeight.Normal,
                                                     color = colors.black.copy(alpha = 0.4f) // placeholder는 살짝 연하게
                                                 )
@@ -553,7 +543,7 @@ fun SearchBarTopSheet(
                             text = if (text.isEmpty()) "최근 검색" else "검색 결과",
                             fontSize = 14.sp,
                             lineHeight = 16.sp,
-                            fontFamily = paperlogyFont,
+                            fontFamily = font,
                             fontWeight = FontWeight.Medium,
                             color = colors.gray[700]
                         )
@@ -579,7 +569,7 @@ fun SearchBarTopSheet(
                                         text = "모두 지우기",
                                         fontSize = 14.sp,
                                         lineHeight = 20.sp,
-                                        fontFamily = paperlogyFont,
+                                        fontFamily = font,
                                         fontWeight = FontWeight.Normal,
                                         color = colors.gray[400]
                                     )
@@ -594,7 +584,7 @@ fun SearchBarTopSheet(
                                         text = "완료",
                                         fontSize = 14.sp,
                                         lineHeight = 20.sp,
-                                        fontFamily = paperlogyFont,
+                                        fontFamily = font,
                                         fontWeight = FontWeight.Normal,
                                         color = colors.black
                                     )
@@ -611,7 +601,7 @@ fun SearchBarTopSheet(
                                     text = "수정",
                                     fontSize = 14.sp,
                                     lineHeight = 20.sp,
-                                    fontFamily = paperlogyFont,
+                                    fontFamily = font,
                                     fontWeight = FontWeight.Normal,
                                     color = colors.gray[400]
                                 )
@@ -652,7 +642,7 @@ fun SearchBarTopSheet(
                                         .padding(bottom = 22.dp),
                                     text = errorMessage,
                                     fontSize = 13.sp,
-                                    color = Basic.negative,
+                                    color = colors.negative,
                                 )
                             }
                         }
@@ -684,14 +674,14 @@ fun SearchBarTopSheet(
                                         contentDescription = stringResource(
                                             R.string.search_results_load_error_icon_description
                                         ),
-                                        tint = Basic.negative,
+                                        tint = colors.negative,
                                     )
                                     Text(
                                         text = stringResource(
                                             R.string.search_results_load_error_retry
                                         ),
                                         fontSize = 13.sp,
-                                        color = Basic.negative,
+                                        color = colors.negative,
                                     )
                                 }
                             }
@@ -713,14 +703,14 @@ fun SearchBarTopSheet(
                                             contentDescription = stringResource(
                                                 R.string.search_results_empty_icon_description
                                             ),
-                                            tint = Basic.negative
+                                            tint = colors.negative
                                         )
 
                                         // "찾으시는 검색어 결과가 없어요!" 텍스트
                                         Text(
                                             text = stringResource(R.string.search_results_empty),
                                             fontSize = 13.sp,
-                                            color = Basic.negative
+                                            color = colors.negative
                                         )
                                     }
                                 } else {
@@ -775,7 +765,7 @@ fun SearchBarTopSheet(
                                                                 R.string.search_results_append_error_retry
                                                             ),
                                                             fontSize = 13.sp,
-                                                            color = Basic.negative,
+                                                            color = colors.negative,
                                                         )
                                                     }
                                                 }
@@ -794,40 +784,49 @@ fun SearchBarTopSheet(
     }
 }
 
-
-
 @Preview(showBackground = true)
 @Composable
-private fun SearchBarTopSheetTest(){
+private fun SearchBarTopSheetPreview() {
     val previewSearchResults = remember {
+        // 미리보기에서 최근 검색어를 눌렀을 때도 예시 결과가 표시되도록 로딩 완료 상태를 공급합니다.
+        val notLoading = LoadState.NotLoading(endOfPaginationReached = false)
         flowOf(
             PagingData.from(
-                listOf(
+                data = listOf(
                     SearchResultItem(
                         id = 1L,
                         title = "검색 결과 링크",
                         domainImageUrl = null,
                     )
-                )
+                ),
+                sourceLoadStates = LoadStates(
+                    refresh = notLoading,
+                    prepend = notLoading,
+                    append = notLoading,
+                ),
             )
         )
     }
 
-    SearchBarTopSheet(
-        visible = true,
-        onDismiss = {},
-        onQueryChange = {},
-        onQuerySave = {},
-        onQueryDelete = {},
-        onQueryClear = {},
-        onLinkClick = {},
-        searchResults = previewSearchResults,
-        uiState = SearchBarUiState(
-            recentQueries = listOf(
-                RecentSearchItem(searchHistoryId = 1L, keyword = "최근 검색 1"),
-                RecentSearchItem(searchHistoryId = 2L, keyword = "최근 검색 2"),
-                RecentSearchItem(searchHistoryId = 3L, keyword = "최근 검색 3")
+    val darkIcons = remember { mutableStateOf(false) }
+    LinkuPreview {
+        CompositionLocalProvider(LocalStatusBarDarkIcons provides darkIcons) {
+            SearchBarTopSheet(
+                visible = true,
+                onDismiss = {},
+                onQueryChange = {},
+                onQueryDelete = {},
+                onQueryClear = {},
+                onLinkClick = {},
+                searchResults = previewSearchResults,
+                uiState = SearchBarUiState(
+                    recentQueries = listOf(
+                        RecentSearchItem(searchHistoryId = 1L, keyword = "최근 검색 1"),
+                        RecentSearchItem(searchHistoryId = 2L, keyword = "최근 검색 2"),
+                        RecentSearchItem(searchHistoryId = 3L, keyword = "최근 검색 3"),
+                    )
+                ),
             )
-        ),
-    )
+        }
+    }
 }

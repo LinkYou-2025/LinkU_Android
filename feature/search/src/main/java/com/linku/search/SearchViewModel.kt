@@ -6,11 +6,11 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import androidx.paging.map
+import com.linku.core.model.search.ui.RecentSearchItem
+import com.linku.core.model.search.ui.SearchResultItem
+import com.linku.core.model.search.ui.state.SearchBarUiState
 import com.linku.core.repository.LinkuRepository
 import com.linku.core.repository.RecentSearchRepository
-import com.linku.design.top.search.RecentSearchItem
-import com.linku.design.top.search.SearchBarUiState
-import com.linku.design.top.search.SearchResultItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -33,6 +33,12 @@ private const val MIN_SEARCH_LENGTH = 2
 /** 검색어 입력 및 API 요청에 허용하는 최대 길이입니다. */
 private const val MAX_SEARCH_LENGTH = 20
 
+/**
+ * 호스트에서 공유하는 검색 시트의 가시성, 검색 결과와 최근 검색 기록을 관리합니다.
+ *
+ * 기록 조회는 최신 요청만 반영하고, 삭제는 각각 독립적으로 완료합니다.
+ * [dismissSearch]는 진행 중인 기록 작업을 유지하고 [reset]은 이전 세대의 반영을 차단합니다.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
@@ -41,14 +47,21 @@ class SearchViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SearchBarUiState())
+
+    /** 최근 검색 기록과 조회·삭제 요청의 진행 및 오류 상태입니다. */
     val uiState: StateFlow<SearchBarUiState> = _uiState.asStateFlow()
 
-    // 검색 탑 시트 가시성. Home/File 등 화면은 이 상태를 직접 갖지 않고 openSearch()/dismissSearch()로만
-    // 열고 닫으며, 실제 렌더링은 app 모듈(MainScreen)에서 한 곳으로 통일해서 처리함.
     private val _visible = MutableStateFlow(false)
+
+    /** 호스트의 검색 오버레이와 뒤로가기 처리가 함께 관찰하는 표시 여부입니다. */
     val visible: StateFlow<Boolean> = _visible.asStateFlow()
 
     private val searchQuery = MutableStateFlow("")
+
+    /**
+     * 최신 질의에 해당하는 결과를 ViewModel 범위에서 공유합니다. 두 글자 미만이면 빈 결과로
+     * 전환하고, 상세 이동에 필요한 양수 ID와 null이 아닌 제목이 있는 항목만 전달합니다.
+     */
     val searchResults: Flow<PagingData<SearchResultItem>> =
         searchQuery
             .map(String::trim)
@@ -88,21 +101,25 @@ class SearchViewModel @Inject constructor(
     /** 화면 초기화 전에 시작한 작업의 UI 반영을 차단하기 위한 세대 값입니다. */
     private var historyGeneration: Long = 0L
 
+    /** 시트를 열고 이전 검색 결과를 비운 뒤 최근 기록을 다시 조회합니다. */
     fun openSearch() {
         _visible.value = true
         resetSearchResults()
         loadRecentQueries()
     }
 
+    /** 시트를 닫고 검색 질의만 비웁니다. 최근 기록과 진행 중인 기록 요청은 유지합니다. */
     fun dismissSearch() {
         _visible.value = false
         resetSearchResults()
     }
 
+    /** [rawKeyword]의 양끝 공백을 제거한 뒤 최대 20자까지 검색 질의에 반영합니다. */
     fun search(rawKeyword: String) {
         searchQuery.value = rawKeyword.trim().take(MAX_SEARCH_LENGTH)
     }
 
+    /** 이전 조회를 취소하고 마지막으로 요청한 기록 목록만 반영합니다. */
     fun loadRecentQueries() {
         cancelHistoryLoad()
         val requestId = historyLoadRequestId
@@ -122,6 +139,7 @@ class SearchViewModel @Inject constructor(
         )
     }
 
+    /** 삭제가 성공하면 현재 목록에서 [searchHistoryId]에 해당하는 기록만 제거합니다. */
     fun removeRecentQuery(searchHistoryId: Long) {
         cancelHistoryLoad()
         runHistoryAction(
@@ -136,6 +154,7 @@ class SearchViewModel @Inject constructor(
         ).trackHistoryMutation()
     }
 
+    /** 전체 삭제 요청이 성공하면 최근 검색 기록 목록을 비웁니다. */
     fun clearRecentQueries() {
         cancelHistoryLoad()
         runHistoryAction(
@@ -144,10 +163,12 @@ class SearchViewModel @Inject constructor(
         ).trackHistoryMutation()
     }
 
+    /** 최근 기록을 유지한 채 검색 질의를 비워 빈 결과로 전환합니다. */
     fun resetSearchResults() {
         searchQuery.value = ""
     }
 
+    /** 로그아웃·탈퇴 시 세대를 먼저 바꿔 취소된 작업의 응답과 종료 처리가 새 상태에 섞이지 않게 합니다. */
     fun reset() {
         historyGeneration++
         cancelHistoryLoad()

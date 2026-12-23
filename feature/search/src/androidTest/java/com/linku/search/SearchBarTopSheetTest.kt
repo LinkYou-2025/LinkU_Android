@@ -1,0 +1,150 @@
+package com.linku.search
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.linku.core.model.search.ui.RecentSearchItem
+import com.linku.core.model.search.ui.SearchResultItem
+import com.linku.core.model.search.ui.state.SearchBarUiState
+import com.linku.design.R
+import com.linku.design.theme.ThemeProvider
+import com.linku.design.util.LocalStatusBarDarkIcons
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** 실제 시트의 입력 이벤트와 페이징 표시, 호스트가 공급한 상태의 복원을 검사합니다. */
+@RunWith(AndroidJUnit4::class)
+class SearchBarTopSheetTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val darkIcons = mutableStateOf(false)
+
+    /** 원문 길이를 먼저 제한하고, 완료 콜백과 디바운스에는 공백을 제거한 질의를 전달합니다. */
+    @Test
+    fun rawInputAndImeDoneKeepSeparateDebouncedAndImmediateCallbacks() {
+        val events = mutableListOf<String>()
+        val results = flowOf(PagingData.empty<SearchResultItem>())
+        setSheetContent {
+            SearchBarTopSheet(
+                visible = true,
+                onDismiss = {},
+                onQueryChange = { events += "검색 $it" },
+                onQuerySave = { events += "저장 $it" },
+                onQueryDelete = {},
+                onQueryClear = {},
+                onLinkClick = {},
+                searchResults = results,
+            )
+        }
+
+        val input = compose.onNode(hasSetTextAction())
+        input.performClick()
+        compose.runOnIdle { events.clear() }
+        compose.mainClock.autoAdvance = false
+        try {
+            input.performTextReplacement(" 가 ")
+            compose.mainClock.advanceTimeBy(64)
+            input.performImeAction()
+            compose.runOnIdle { assertTrue(events.isEmpty()) }
+
+            val query = "123456789012345678"
+            val raw = " $query "
+            input.performTextReplacement("${raw}초과")
+            compose.mainClock.advanceTimeBy(64)
+            input.assertTextEquals(raw)
+            input.performImeAction()
+            val immediate = listOf("검색 $query", "저장 $query")
+            compose.runOnIdle { assertEquals(immediate, events) }
+
+            // IME 완료는 입력 변경의 800ms 디바운스를 취소하지 않습니다.
+            compose.mainClock.advanceTimeBy(704)
+            compose.runOnIdle { assertEquals(immediate, events) }
+            compose.mainClock.advanceTimeBy(128)
+            compose.runOnIdle { assertEquals(immediate + "검색 $query", events) }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    /** 추가 로드 실패 중에도 기존 결과를 선택할 수 있고 닫으면 호스트의 아이콘 설정이 복원됩니다. */
+    @Test
+    fun historySelectionShowsExistingResultAndRetryThenClosingRestoresHostIcons() {
+        val visible = mutableStateOf(true)
+        val clicks = mutableListOf<Long>()
+        val history = SearchBarUiState(
+            recentQueries = listOf(RecentSearchItem(searchHistoryId = 10L, keyword = "검색")),
+            errorMessage = "기록 삭제 실패",
+        )
+        val notLoading = LoadState.NotLoading(endOfPaginationReached = false)
+        val results = flowOf(
+            PagingData.from(
+                data = listOf(SearchResultItem(id = 42L, title = "검색 링크", domainImageUrl = null)),
+                sourceLoadStates = LoadStates(
+                    refresh = notLoading,
+                    prepend = notLoading,
+                    append = LoadState.Error(IllegalStateException("추가 로드 실패")),
+                ),
+            )
+        )
+        setSheetContent {
+            SearchBarTopSheet(
+                visible = visible.value,
+                onDismiss = {},
+                onQueryChange = {},
+                onQueryDelete = {},
+                onQueryClear = {},
+                onLinkClick = { clicks += it },
+                searchResults = results,
+                uiState = history,
+            )
+        }
+
+        compose.runOnIdle { assertTrue(darkIcons.value) }
+        compose.onNodeWithText("기록 삭제 실패").assertIsDisplayed()
+        compose.onNodeWithText("검색").performClick()
+        compose.onNodeWithText("기록 삭제 실패").assertDoesNotExist()
+        val retry = InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(R.string.search_results_append_error_retry)
+        compose.onNodeWithText(retry).assertIsDisplayed().assertHasClickAction()
+        compose.onNodeWithText("검색 링크").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(42L), clicks)
+            visible.value = false
+        }
+        compose.runOnIdle {
+            assertFalse(darkIcons.value)
+            visible.value = true
+        }
+        compose.onNodeWithText("최근 검색").assertIsDisplayed()
+    }
+
+    private fun setSheetContent(content: @Composable () -> Unit) {
+        compose.setContent {
+            ThemeProvider {
+                CompositionLocalProvider(LocalStatusBarDarkIcons provides darkIcons) {
+                    content()
+                }
+            }
+        }
+    }
+}

@@ -4,13 +4,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.linku.design.top.search.SearchBarTopSheet
 
 /**
  * 하단 내비게이션 바까지 덮으며 화면 전체 위에 뜨는 검색 탑 시트를 그립니다.
  *
  * 홈과 파일 같은 화면은 시트의 상태를 직접 갖지 않고 [SearchViewModel.openSearch]로 열기만 요청하며,
- * 가시성과 검색어, 결과는 모두 [viewModel]이 전담합니다.
+ * [viewModel]은 가시성, 검색 요청과 이력을 관리합니다. [SearchBarTopSheet]가 입력 원문과
+ * 편집 상태를 유지하고 결과를 수집합니다. IME 완료 시 별도 저장 콜백은 연결하지 않습니다.
  *
  * @param viewModel 검색 상태와 결과를 제공하는 [SearchViewModel]
  * @param onLinkClick 검색 결과의 링크를 눌렀을 때 호출하는 함수. 시트는 먼저 닫힙니다.
