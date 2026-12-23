@@ -1,27 +1,33 @@
 package com.linku.design
 
 import androidx.compose.ui.graphics.Color
+import com.linku.design.theme.color.DefaultPalette
 
 //@Deprecated("Use LocalColorTheme instead.") val Color.Companion.MainColor get() = Basic.maincolor
 
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Blue50 get() = Color(0xFFE5EDFF)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Blue100 get() = Color(0xFF95B6FF)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Blue200 get() = Color(0xFF2C6FFF)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Blue300 get() = Color(0xFF1451D5)
+private const val USE_THEME_COLORS = "Compose UI에서는 MaterialTheme.linkuColors를 사용하세요."
 
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Purple50 get() = Color(0xFFFBEEFF)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Purple100 get() = Color(0xFFE5ACF4)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Purple200 get() = Color(0xFFCB59EB)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Purple300 get() = Color(0xFF9A3AB5)
+/** 기존 Color 확장은 테마 교체와 무관한 고정값입니다. 현재 색상은 `MaterialTheme.linkuColors`에서 읽습니다. */
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Blue50 get() = DefaultPalette.blue[50]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Blue100 get() = DefaultPalette.blue[100]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Blue200 get() = DefaultPalette.blue[200]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Blue300 get() = DefaultPalette.blue[300]
 
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Gray100 get() = Color(0xFFF5F6F9)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Gray200 get() = Color(0xFFE9EAEE)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Gray300 get() = Color(0xFFD7D9DF)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Gray400 get() = Color(0xFFB7B9BF)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Gray500 get() = Color(0xFFA1A3A9)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Gray600 get() = Color(0xFF87898F)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Gray700 get() = Color(0xFF5F6167)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Gray800 get() = Color(0xFF43454B)
+/** 과거의 #FBEEFF를 유지합니다. 현재 `purple[50]`은 #FBEFFF로 값이 다릅니다. */
+@Deprecated("현재 purple[50]과 값이 다릅니다. 사용 목적을 확인한 뒤 색상을 선택하세요.")
+val Color.Companion.Purple50 get() = Color(0xFFFBEEFF)
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Purple100 get() = DefaultPalette.purple[100]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Purple200 get() = DefaultPalette.purple[200]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Purple300 get() = DefaultPalette.purple[300]
 
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Positive get() = Color(0xFF35DF79)
-@Deprecated("Use LocalColorTheme instead.") val Color.Companion.Negative get() = Color(0xFFFF5E5E)
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Gray100 get() = DefaultPalette.gray[100]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Gray200 get() = DefaultPalette.gray[200]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Gray300 get() = DefaultPalette.gray[300]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Gray400 get() = DefaultPalette.gray[400]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Gray500 get() = DefaultPalette.gray[500]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Gray600 get() = DefaultPalette.gray[600]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Gray700 get() = DefaultPalette.gray[700]
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Gray800 get() = DefaultPalette.gray[800]
+
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Positive get() = DefaultPalette.positive
+@Deprecated(USE_THEME_COLORS) val Color.Companion.Negative get() = DefaultPalette.negative

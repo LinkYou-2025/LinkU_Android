@@ -27,12 +27,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 /**
  * 시스템 바 배경에 별도 색을 칠하지 않고 각 화면의 콘텐츠가 상태바/내비게이션 바 뒤까지
  * 자연스럽게 이어져 보이게(edge-to-edge) 두는 기본 프리셋. 아이콘 밝기와 표시 여부만 맞춤.
- * 이 프로젝트의 "일반 화면(스플래시/로그인 그라데이션 제외)" 기본값으로 사용됨.
+ * 호스트가 화면별 정책을 결정해 Window별 한 곳에서 호출합니다. 최초 진입과 네 인자 중 하나가
+ * 바뀔 때 적용하고, Window 포커스를 다시 얻으면 같은 설정을 재적용합니다. 해제 시 리스너를
+ * 제거하며 다음 화면의 표시 정책은 호스트가 결정합니다. Preview에서는 Window에 적용하지 않습니다.
  *
  * @param statusBarDarkIcons 상태바 아이콘을 어둡게 표시할지 여부
  * @param navigationBarDarkIcons 내비게이션 바 아이콘을 어둡게 표시할지 여부
  * @param hidden true면 상태바를 완전히 숨김(스플래시, 로그인 그라데이션 화면 등 몰입형 화면
- * 전용). 예전엔 별도의 [com.linku.core.system.SystemBarController]로 숨김/복원을 처리했는데,
+ * 전용). 예전엔 별도의 `SystemBarController`로 숨김/복원을 처리했는데,
  * 같은 Window를 두 체계가 각자 다른 타이밍에 건드리면서 경합이 생겨(로그아웃/탈퇴 직후 Toast로
  * 윈도우 포커스가 흔들리는 시점 등) 시스템 바가 다시 보이는 채로 남는 문제가 있었음. 이
  * 파라미터로 흡수해서 시스템 바 제어를 이 한 곳으로 통일함.

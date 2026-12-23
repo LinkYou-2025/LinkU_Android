@@ -29,11 +29,11 @@ internal fun Context.findActivityOrNull(): Activity? {
 }
 
 /**
- * Design module – Android System Bars controller
+ * 배경색과 두 바의 공통 아이콘 밝기, 몰입 여부를 지정하는 기존 시스템 바 도구입니다.
+ * 기본값은 흰색 배경과 어두운 아이콘이며 두 바를 표시합니다.
  *
- * - StatusBar / NavigationBar 색상 제어
- * - 아이콘 밝기 제어
- * - edge-to-edge 환경 공통 처리
+ * 화면별로 두 바를 따로 제어하고 포커스 복귀 시 다시 적용하는 호스트는 [EdgeToEdgeSystemBars]를
+ * 사용합니다. 같은 Window에서 두 도구를 동시에 적용하면 마지막 설정이 앞선 설정을 덮습니다.
  */
 // statusBarColor/navigationBarColor/isStatusBarContrastEnforced/isNavigationBarContrastEnforced는
 // Android 15(API 35)부터 deprecated(edge-to-edge 강제로 no-op)이지만, 이 화면들(Login 계열,

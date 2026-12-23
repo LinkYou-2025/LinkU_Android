@@ -7,57 +7,52 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/*
-* 피그마 레이아웃 기준으로 반응형 ui를 작업할 수 있는 공통 유틸 파일입니다.
-* 유지민 팀장 확인 받음.
-* */
-
-private const val FIGMA_WIDTH = 412f // private 분리
+private const val FIGMA_WIDTH = 412f
 private const val FIGMA_HEIGHT = 917f
 
-
-// 계산한 스케일 함수 담음.
+/** 화면 기준 변환 함수입니다. 공급자가 없으면 입력값을 그대로 dp로 사용합니다. */
 val LocalFigmaDimens = staticCompositionLocalOf<(Float) -> Dp> {
-    { it.dp } // 기본값
+    { it.dp }
 }
 
-// 확장
+/** 현재 [LocalFigmaDimens]로 정수 시안 치수를 dp로 변환합니다. */
 val Int.scaler: Dp @Composable get() = LocalFigmaDimens.current(this.toFloat())
+
+/** 현재 [LocalFigmaDimens]로 소수 시안 치수를 반올림 없이 dp로 변환합니다. */
 val Float.scaler: Dp @Composable get() = LocalFigmaDimens.current(this)
 
+/**
+ * 412×917 시안을 화면에 맞추는 공통 배율입니다. [LocalConfiguration]의 너비나 높이(dp)가
+ * 바뀌면 짧은 변을 412, 긴 변을 917과 비교해 두 비율 중 작은 값을 사용합니다.
+ * 가로 모드에서도 같은 기준을 쓰며, 부모가 할당한 영역에 맞출 때는 [PixelScaler]를 사용합니다.
+ */
 @Composable
 fun rememberFigmaDimens(): (Float) -> Dp {
     val config = LocalConfiguration.current
 
     return remember(config.screenWidthDp, config.screenHeightDp) {
-
-
-        // 어떤 방향이든 짧은 쪽을 너비, 긴 쪽을 높이로 간주
-        val actualWidth = config.screenWidthDp.toFloat() //현재 기기
-        val actualHeight = config.screenHeightDp.toFloat() //현재 기기
-
-        // 가로 모드를 세로처럼 취급
-        val portraitWidth = minOf(actualWidth, actualHeight) //minOf가 type 더 안전.
+        val actualWidth = config.screenWidthDp.toFloat()
+        val actualHeight = config.screenHeightDp.toFloat()
+        val portraitWidth = minOf(actualWidth, actualHeight)
         val portraitHeight = maxOf(actualWidth, actualHeight)
 
-        // 가로 세로 스케일 중 더 작은 값을 공통 스케일로 사용함.
         val scale = minOf(
             portraitWidth / FIGMA_WIDTH,
             portraitHeight / FIGMA_HEIGHT
         )
 
-        // 단일 스케일 함수 반환
         return@remember { px: Float -> (px * scale).dp }
     }
 }
 
-
-//가로 세로 따로 스케일링
+/**
+ * 화면 너비와 높이(dp)가 바뀔 때 실제 축을 유지해 각각 다시 계산합니다.
+ * 첫 함수는 너비/412, 두 번째 함수는 높이/917을 곱합니다. 가로 모드에서도 축을 바꾸지 않습니다.
+ */
 @Composable
 fun rememberFigmaDimensSeparate(): Pair<(Float) -> Dp, (Float) -> Dp> {
     val config = LocalConfiguration.current
 
-    // 화면 크기가 바뀔 때, 다시 계산
     return remember(config.screenWidthDp, config.screenHeightDp) {
         val screenWidth = config.screenWidthDp.toFloat()
         val screenHeight = config.screenHeightDp.toFloat()

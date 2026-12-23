@@ -16,6 +16,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/**
+ * Compose 고도 그림자 규격입니다. 기본 형상은 사각형이고 생성 시 [elevation]이 양수이면
+ * 기본적으로 콘텐츠를 [shape]에 맞춰 자릅니다. 주변광과 직사광에는 [DefaultShadowColor]를 씁니다.
+ */
 @Immutable
 data class ShadowStyle(
     val elevation: Dp,
@@ -25,6 +29,7 @@ data class ShadowStyle(
     val spotColor: Color = DefaultShadowColor
 )
 
+/** [style]의 형상과 클리핑을 포함해 현재 Modifier 위치에 고도 그림자를 적용합니다. */
 fun Modifier.shadow(
     style: ShadowStyle
 ): Modifier = shadow(
@@ -37,6 +42,8 @@ fun Modifier.shadow(
 
 /**
  * Figma의 drop-shadow 필터를 Compose에서 재현하는 modifier.
+ * 그리는 시점의 크기·레이아웃 방향·밀도로 외곽선과 오프셋을 계산해 콘텐츠 뒤에 그립니다.
+ * [offsetX]와 [offsetY]는 기본 0.dp이며 [blur]가 양수인 경우에만 블러를 적용합니다.
  *
  * CSS/Figma: filter: drop-shadow(offsetX offsetY blur color)
  *
