@@ -53,7 +53,9 @@ object FileSheetStyle {
 /** 파일 상단 메뉴의 외곽·선택 표시와 공유 범위 배지입니다. */
 object FolderMenuStyle {
     val shape = RoundedCornerShape(18.dp)
-    val sortShadow = Shadow(
+
+    /** 폴더 선택과 정렬 팝업이 공유하는 그림자입니다. 두 메뉴 모두 [shape]에 맞춰 그립니다. */
+    val popupShadow = Shadow(
         radius = 15.dp,
         spread = 0.dp,
         offset = DpOffset(x = 0.dp, y = 4.dp),

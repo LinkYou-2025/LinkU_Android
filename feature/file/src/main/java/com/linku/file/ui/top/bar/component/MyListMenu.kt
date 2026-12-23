@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.model.FolderSimpleInfo
 import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.FolderMenuStyle
 import com.linku.design.theme.color.CategoryColorStyle
 import com.linku.design.theme.file.MyListMenuStyle
 import com.linku.design.theme.linkuColors
@@ -296,10 +297,10 @@ private fun MyListMenuLayout(
                             .width(MyListMenuStyle.parentWidth)
                             .height(MyListMenuStyle.parentHeight)
                             .dropShadow(
-                                shape = MyListMenuStyle.shape,
-                                shadow = MyListMenuStyle.shadow,
+                                shape = FolderMenuStyle.shape,
+                                shadow = FolderMenuStyle.popupShadow,
                             ),
-                        shape = MyListMenuStyle.shape,
+                        shape = FolderMenuStyle.shape,
                         color = colors.white,
                     ) {
                         Column(
@@ -376,10 +377,10 @@ private fun MyListMenuLayout(
                             .width(MyListMenuStyle.subWidth)
                             .heightIn(max = MyListMenuStyle.subMaxHeight)
                             .dropShadow(
-                                shape = MyListMenuStyle.shape,
-                                shadow = MyListMenuStyle.shadow,
+                                shape = FolderMenuStyle.shape,
+                                shadow = FolderMenuStyle.popupShadow,
                             ),
-                        shape = MyListMenuStyle.shape,
+                        shape = FolderMenuStyle.shape,
                         color = colors.white,
                     ) {
                         Column(

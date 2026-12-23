@@ -186,7 +186,7 @@ private fun ParentFolderSortPopupContent(
                 .size(width = 180.dp, height = 94.dp)
                 .dropShadow(
                     shape = FolderMenuStyle.shape,
-                    shadow = FolderMenuStyle.sortShadow,
+                    shadow = FolderMenuStyle.popupShadow,
                 ),
             shape = FolderMenuStyle.shape,
             color = colors.white,
