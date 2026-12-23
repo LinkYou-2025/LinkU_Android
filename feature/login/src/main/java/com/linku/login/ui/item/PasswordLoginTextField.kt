@@ -34,7 +34,7 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
-import com.linku.design.R
+import com.linku.design.icon.passwordVisibilityIconRes
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.preset.LoginFieldStyle
 import com.linku.design.preset.loginFieldBorder
@@ -136,12 +136,7 @@ internal fun PasswordLoginTextField(
 
             // 👁 눈 아이콘
             Image(
-                painter = painterResource(
-                    if (isPasswordVisible)
-                        R.drawable.ic_password_visibility_on
-                    else
-                        R.drawable.ic_password_visibility_off
-                ),
+                painter = painterResource(passwordVisibilityIconRes(isPasswordVisible)),
                 contentDescription = if (isPasswordVisible) "비밀번호 숨기기" else "비밀번호 보기", //직관적으로 수정.
                 modifier = Modifier
                     .align(Alignment.CenterEnd)

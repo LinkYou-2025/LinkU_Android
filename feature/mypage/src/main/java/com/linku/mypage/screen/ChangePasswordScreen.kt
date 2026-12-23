@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.design.R
 import com.linku.design.component.GradientButtonStyle
+import com.linku.design.icon.passwordVisibilityIconRes
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.preset.ChangePasswordStyle
 import com.linku.design.theme.LocalFontTheme
@@ -203,10 +204,7 @@ fun ChangePasswordScreen(
                     }
 
                     Icon(
-                        painter = painterResource(
-                            if (isPasswordVisible) R.drawable.ic_password_visibility_on
-                            else R.drawable.ic_password_visibility_off
-                        ),
+                        painter = painterResource(passwordVisibilityIconRes(isPasswordVisible)),
                         contentDescription = null,
                         tint = Color.Unspecified,
                         modifier = Modifier
@@ -319,10 +317,7 @@ fun ChangePasswordScreen(
                     }
 
                     Icon(
-                        painter = painterResource(
-                            if (isConfirmPasswordVisible) R.drawable.ic_password_visibility_on
-                            else R.drawable.ic_password_visibility_off
-                        ),
+                        painter = painterResource(passwordVisibilityIconRes(isConfirmPasswordVisible)),
                         contentDescription = null,
                         tint = Color.Unspecified,
                         modifier = Modifier
