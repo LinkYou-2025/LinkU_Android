@@ -29,9 +29,8 @@ import androidx.compose.ui.graphics.graphicsLayer
  * [androidx.compose.foundation.shape.RoundedCornerShape]로 clip된 Surface에 적용하면 둥근 사각형
  * 스켈레톤이 되고, 원형 Surface에 적용하면 원형 스켈레톤이 됩니다.
  *
- * [isLoading]이 `false`이면 추가 draw 단계와 무한 애니메이션을 만들지 않고 기존 [Modifier]
- * 체인을 그대로 반환합니다. 로딩이 끝난 뒤 실제 UI를 보여줄 때도 같은 modifier 체인을 유지할 수
- * 있도록 하기 위한 동작이며, 로딩 여부에 따라 호출부의 modifier 구성을 분기하지 않아도 됩니다.
+ * 기본값은 연회색(알파 0.3)과 흰색(알파 0.6)을 사용해 1초에 한 번 이동합니다.
+ * [isLoading]이 `false`이면 [composed] 안에서 추가 그리기 단계와 무한 애니메이션을 만들지 않습니다.
  *
  * 내부에서는 [CompositingStrategy.Offscreen]으로 별도 버퍼에 대상 컴포저블을 먼저 렌더링한 뒤,
  * [BlendMode.SrcIn]을 사용해 실제로 그려진 픽셀 영역에만 [Brush.linearGradient]를 합성합니다.

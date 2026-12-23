@@ -4,34 +4,26 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
-/*
-* 프로토타입 화면의 비율과 실제 레이아웃의 비율이 다를 때,
-* 프로토타입 화면의 픽셀 값에 오차를 곱하여 dp와 sp를
-* 기기의 비율에 맞게 스케일링 할 수 있는 클래스.
-* 확장 함수는 이 클래스가 정의된 스코프 내에서만 사용할 수 있음.
-* */
+/**
+ * 부모가 허용한 [maxWidth]·[maxHeight]와 시안의 [baseWidth]·[baseHeight]를 축별로 비교합니다.
+ * 각 변의 방향을 유지하고 생성 시 배율을 결정하므로 부모 제약이나 시안 크기가 바뀌면
+ * 해당 위치에서 새로 생성합니다. 화면 기준 배율인 [rememberFigmaDimens]와 구분합니다.
+ */
 class PixelScaler(
-    /*
-    * baseWidth, baseHeight: 프로토타입 화면 크기 (ex: 피그마에 보이는 숫자)
-    * maxWidth, maxHeight: 레이아웃이 갖는 크기
-    * */
     val maxWidth: Dp,
     val maxHeight: Dp,
     val baseWidth: Dp,
     val baseHeight: Dp
-){
-    // 화면의 가로 길이 오차
+) {
     private val scaleW = maxWidth / baseWidth
-
-    // 화면의 세로 길이 오차
     private val scaleH = maxHeight / baseHeight
 
-    // 더 적은 오차로 스케일링
+    /** 두 축 모두 부모 영역에 들어가도록 작은 비율을 선택합니다. */
     val scale = minOf(scaleW, scaleH)
 
-    // dp 단위 스케일링 확장 함수
+    /** 시안의 dp 값에 [scale]을 적용합니다. */
     fun Dp.scaled() = this * scale
 
-    // sp 단위 스케일링 확장 함수
+    /** 입력의 숫자에 [scale]을 곱해 항상 sp로 반환합니다. */
     fun TextUnit.scaled() = (this.value * scale).sp
 }
