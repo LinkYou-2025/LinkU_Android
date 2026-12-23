@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -74,6 +73,7 @@ import com.linku.core.model.CategoryType
 import com.linku.design.R as DesignR
 import com.linku.design.category.fixedColorStyle
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.AILinkuFilterStyle
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.ReportScaffoldBackground
@@ -407,29 +407,31 @@ private fun AILinkuFilterChip(
     Box(
         modifier = Modifier
             .background(
-                color = if (selected) colors.black else colors.white,
-                shape = RoundedCornerShape(10.dp),
+                color = AILinkuFilterStyle.chipBackground(selected, colors),
+                shape = AILinkuFilterStyle.chipShape,
             )
             .noRippleClickable(onClick = onClick)
-            .padding(horizontal = 15.dp, vertical = 8.dp),
+            .padding(
+                horizontal = AILinkuFilterStyle.chipHorizontalPadding,
+                vertical = AILinkuFilterStyle.chipVerticalPadding,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = if (selected) colors.white else colors.gray[800],
+            fontSize = AILinkuFilterStyle.chipLabelSize,
+            fontWeight = AILinkuFilterStyle.chipLabelWeight,
+            color = AILinkuFilterStyle.chipLabelColor(selected, colors),
             maxLines = 1,
         )
     }
 }
 
 /**
- * 카테고리 칩과 180dp × 228dp 크기의 스크롤 가능한 메뉴를 표시합니다.
+ * 카테고리 칩과 스크롤 가능한 메뉴를 표시합니다.
  *
  * 메뉴는 칩 시작점에 정렬하고 칩 아래로 11dp 이동합니다.
- * 메뉴의 상하좌우 18dp 여백은 고정하고, 여백 안쪽의 카테고리 목록만 스크롤합니다.
- * 그림자는 디자인 명세에 따라 X 0dp, Y 3dp, blur 15dp, spread 0dp로 표시합니다.
+ * [AILinkuFilterStyle]의 내부 여백은 고정하고 안쪽의 카테고리 목록만 스크롤합니다.
  */
 @Composable
 private fun AILinkuCategoryDropdownChip(
@@ -442,10 +444,9 @@ private fun AILinkuCategoryDropdownChip(
     val colors = MaterialTheme.linkuColors
     val menuScrollState = rememberScrollState()
     val density = LocalDensity.current
-    val menuShape = RoundedCornerShape(18.dp)
-    val horizontalShadowPadding = 15.dp
-    val topShadowPadding = 12.dp
-    val bottomShadowPadding = 18.dp
+    val horizontalShadowPadding = AILinkuFilterStyle.horizontalShadowPadding
+    val topShadowPadding = AILinkuFilterStyle.topShadowPadding
+    val bottomShadowPadding = AILinkuFilterStyle.bottomShadowPadding
     val popupPositionProvider = remember(density) {
         AILinkuDropdownPositionProvider(
             contentOffset = DpOffset(x = 0.dp, y = 11.dp),
@@ -463,23 +464,26 @@ private fun AILinkuCategoryDropdownChip(
         Row(
             modifier = Modifier
                 .wrapContentWidth(Alignment.Start)
-                .clip(RoundedCornerShape(10.dp))
-                .background(colors.white)
+                .clip(AILinkuFilterStyle.chipShape)
+                .background(AILinkuFilterStyle.chipBackground(highlighted = false, colors = colors))
                 .border(
                     width = 1.dp,
                     color = colors.gray[200],
-                    shape = RoundedCornerShape(10.dp),
+                    shape = AILinkuFilterStyle.chipShape,
                 )
                 .noRippleClickable(onClick = onClick)
-                .padding(horizontal = 15.dp, vertical = 8.dp),
+                .padding(
+                    horizontal = AILinkuFilterStyle.chipHorizontalPadding,
+                    vertical = AILinkuFilterStyle.chipVerticalPadding,
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start,
         ) {
             Text(
                 text = text,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = colors.gray[800],
+                fontSize = AILinkuFilterStyle.chipLabelSize,
+                fontWeight = AILinkuFilterStyle.chipLabelWeight,
+                color = AILinkuFilterStyle.chipLabelColor(highlighted = false, colors = colors),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 140.dp),
@@ -513,20 +517,15 @@ private fun AILinkuCategoryDropdownChip(
                 ) {
                     Column(
                         modifier = Modifier
-                            .width(180.dp)
-                            .height(228.dp)
+                            .width(AILinkuFilterStyle.menuSize.width)
+                            .height(AILinkuFilterStyle.menuSize.height)
                             .dropShadow(
-                                shape = menuShape,
-                                shadow = Shadow(
-                                    radius = 15.dp,
-                                    spread = 0.dp,
-                                    color = colors.shadowColor.copy(alpha = 0.3f),
-                                    offset = DpOffset(x = 0.dp, y = 3.dp),
-                                ),
-                             )
-                             .clip(menuShape)
-                             .background(colors.white)
-                            .padding(18.dp)
+                                shape = AILinkuFilterStyle.menuShape,
+                                shadow = AILinkuFilterStyle.menuShadow(colors),
+                            )
+                            .clip(AILinkuFilterStyle.menuShape)
+                            .background(colors.white)
+                            .padding(AILinkuFilterStyle.menuContentPadding)
                             .verticalScroll(menuScrollState),
                     ) {
                         CategoryType.entries.forEach { category ->
