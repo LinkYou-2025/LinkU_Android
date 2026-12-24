@@ -29,9 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
-import com.linku.login.R
 
 /**
  * 회원가입 목적·관심사 항목의 아이콘과 선택 상태를 카드 형태로 표시합니다.
@@ -132,14 +132,14 @@ fun SelectionCardItemComparePreview() {
             SelectionCardItem(
                 text = "프로젝트\n& 창업",
                 isSelected = false,
-                iconPainter = painterResource(com.linku.design.R.drawable.ic_purpose_side_project),
+                iconPainter = painterResource(R.drawable.ic_purpose_side_project),
                 onClick = {},
                 modifier = Modifier.size(130.dp)
             )
             SelectionCardItem(
                 text = "글쓰기\n&콘텐츠",
                 isSelected = true,
-                iconPainter = painterResource(com.linku.design.R.drawable.ic_purpose_insights),
+                iconPainter = painterResource(R.drawable.ic_purpose_insights),
                 onClick = {},
                 modifier = Modifier.size(130.dp)
             )

@@ -38,10 +38,10 @@ import com.linku.curation.ui.util.CurationFixedGradientBackground
 import com.linku.curation.viewModel.CurationDetailViewModel
 import com.linku.curation.viewModel.intent.CurationDetailedIntent
 import com.linku.curation.viewModel.sideeffect.CurationDetailedSideEffect
-import com.linku.design.component.BottomGradientButton
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
+import com.linku.feature.component.BottomGradientButton
 
 @Composable
 fun CurationMonthlyDetailScreen(

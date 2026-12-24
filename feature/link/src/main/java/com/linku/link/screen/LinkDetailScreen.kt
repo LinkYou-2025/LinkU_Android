@@ -48,8 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -73,7 +71,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import com.linku.core.util.toImageUrl
-import com.linku.link.R
+import com.linku.design.R
+import com.linku.feature.component.TimedCustomToastMessage
 import com.linku.core.model.EmotionType
 import com.linku.core.model.JobType
 import com.linku.core.model.Situation
@@ -82,10 +81,11 @@ import com.linku.core.util.caller.getCaller
 import com.linku.core.util.logging.LinkuLog
 import com.linku.core.util.logging.d
 import com.linku.core.util.logging.e
-import com.linku.design.component.TimedCustomToastMessage
+import com.linku.design.component.GradientButtonStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.color.CategoryColorStyle
+import com.linku.design.theme.link.LinkEditStyle
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
 import com.linku.link.component.AIArticleModal
@@ -550,14 +550,9 @@ fun LinkDetailScreen(
         }
 
     // AI 결과는 수정 대상이 아니므로 편집 중에는 비활성 스타일로 일관되게 표시합니다.
-    val aiSectionContentColor = if (isEditMode) colors.gray[400] else colors.black
-    val aiSectionBorderBrush = if (isEditMode) {
-        SolidColor(colors.gray[200])
-    } else {
-        colors.linkuInactiveGradient
-    }
-    val aiSectionSparkleRes =
-        if (isEditMode) R.drawable.ic_sparkle_gray else R.drawable.ic_sparkles_colored
+    val readOnlyContentColor = LinkEditStyle.readOnlyContentColor(colors, dimmed = isEditMode)
+    val aiSectionBorderBrush = LinkEditStyle.aiBorder(colors, dimmed = isEditMode)
+    val aiSectionSparkleRes = LinkEditStyle.aiIcon(dimmed = isEditMode)
 
     LaunchedEffect(linkTitle, categoryId, emotion, situationId, memo, isEditMode) {
         if (!isEditMode) {
@@ -770,12 +765,12 @@ fun LinkDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(LinkEditStyle.fieldShape)
                             .alpha(if (isEditMode) 0.6f else 1f)
                             .border(
                                 width = 1.dp,
                                 color = colors.gray[200],
-                                shape = RoundedCornerShape(18.dp)
+                                shape = LinkEditStyle.fieldShape
                             )
                     )
 
@@ -822,11 +817,11 @@ fun LinkDetailScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(LinkEditStyle.fieldShape)
                         .border(
                             width = 1.dp,
                             color = colors.gray[200],
-                            shape = RoundedCornerShape(18.dp)
+                            shape = LinkEditStyle.fieldShape
                         )
                         .background(colors.white)
                         .padding(top = 7.5.dp, start = 22.dp, end = 8.5.dp, bottom = 7.5.dp)
@@ -841,7 +836,7 @@ fun LinkDetailScreen(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Normal,
                             lineHeight = 24.sp,
-                            color = if (isEditMode) colors.gray[400] else colors.black,
+                            color = readOnlyContentColor,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
@@ -904,7 +899,7 @@ fun LinkDetailScreen(
                                 text = "AI 태그",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = aiSectionContentColor
+                                color = readOnlyContentColor
                             )
                         }
 
@@ -919,11 +914,11 @@ fun LinkDetailScreen(
                                         text = tag,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Normal,
-                                        color = aiSectionContentColor,
+                                        color = readOnlyContentColor,
                                         lineHeight = 20.sp,
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(20.dp))
-                                            .border(1.dp, aiSectionBorderBrush, RoundedCornerShape(20.dp))
+                                            .clip(LinkEditStyle.aiTagShape)
+                                            .border(1.dp, aiSectionBorderBrush, LinkEditStyle.aiTagShape)
                                             .background(colors.white)
                                             .padding(horizontal = 15.dp, vertical = 9.dp)
                                     )
@@ -953,7 +948,7 @@ fun LinkDetailScreen(
                                 text = "AI 링크 요약",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = aiSectionContentColor
+                                color = readOnlyContentColor
                             )
                         }
 
@@ -961,12 +956,12 @@ fun LinkDetailScreen(
                             text = aiSummary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Normal,
-                            color = aiSectionContentColor,
+                            color = readOnlyContentColor,
                             lineHeight = 20.sp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
-                                .border(1.dp, aiSectionBorderBrush, RoundedCornerShape(18.dp))
+                                .clip(LinkEditStyle.fieldShape)
+                                .border(1.dp, aiSectionBorderBrush, LinkEditStyle.fieldShape)
                                 .background(colors.white)
                                 .padding(horizontal = 22.dp, vertical = 16.dp)
                         )
@@ -1012,7 +1007,7 @@ fun LinkDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .onFocusChanged { isMemoFocused = it.isFocused }
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(LinkEditStyle.fieldShape)
                                     .background(colors.gray[100])
                                     .padding(horizontal = 22.dp, vertical = 15.5.dp),
                                 decorationBox = { innerTextField ->
@@ -1043,7 +1038,7 @@ fun LinkDetailScreen(
                                 color = colors.black,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(LinkEditStyle.fieldShape)
                                     .background(colors.gray[100])
                                     .padding(horizontal = 22.dp, vertical = 15.5.dp)
                             )
@@ -1123,7 +1118,7 @@ fun LinkDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0x66000000))
+                    .background(LinkEditStyle.modalScrim)
                     .zIndex(1f)
                     .noRippleClickable(enabled = false) {},
                 contentAlignment = Alignment.Center
@@ -1158,7 +1153,7 @@ fun LinkDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0x66000000))
+                    .background(LinkEditStyle.modalScrim)
                     .zIndex(2f)
                     .noRippleClickable(enabled = false) {},
                 contentAlignment = Alignment.Center
@@ -1254,13 +1249,12 @@ fun LinkDetailScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .align(Alignment.BottomCenter)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(GradientButtonStyle.shape)
                     .background(
-                        if (isEditMode && !isSaveButtonEnabled) {
-                            colors.inactiveColor
-                        } else {
-                            colors.maincolor
-                        }
+                        GradientButtonStyle.brush(
+                            enabled = !isEditMode || isSaveButtonEnabled,
+                            colors = colors,
+                        )
                     )
                     .padding(vertical = 15.dp)
                     .noRippleClickable(enabled = isSaveButtonEnabled) {
@@ -1341,7 +1335,7 @@ fun LinkDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0x66000000))
+                    .background(LinkEditStyle.modalScrim)
                     .zIndex(4f)
                     .noRippleClickable {
                         // 딤 배경은 계속 수정하기와 동일하게 초안을 유지하고 모달만 닫습니다.

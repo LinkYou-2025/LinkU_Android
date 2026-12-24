@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalTextStyle
@@ -22,11 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
@@ -37,14 +33,15 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.icon.passwordVisibilityIconRes
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.LoginFieldStyle
+import com.linku.design.preset.loginFieldBorder
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
-import com.linku.login.R
 
 @Composable
 internal fun PasswordLoginTextField(
@@ -56,8 +53,8 @@ internal fun PasswordLoginTextField(
     onFocusChanged: (Boolean) -> Unit = {},
 ) {
     val colorTheme = MaterialTheme.linkuColors
-    val shape = RoundedCornerShape(16.dp)
-    val strokeWidth = 1.dp   // LoginTextField와 동일
+    val shape = LoginFieldStyle.passwordShape
+    val strokeWidth = LoginFieldStyle.strokeWidth
     val strokeWidthPx = with(LocalDensity.current) { strokeWidth.toPx() }
     var isPasswordVisible by remember { mutableStateOf(false) }
     // value 파라미터와 동기화된 TextFieldValue 관리
@@ -75,20 +72,8 @@ internal fun PasswordLoginTextField(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = (372.scaler)) // 너비 반응형 적용
-            .drawBehind {
-                val inset = strokeWidthPx / 2
-                drawRoundRect(
-                    brush = colorTheme.maincolor,
-                    topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
-                    size = androidx.compose.ui.geometry.Size(
-                        width = size.width - strokeWidthPx,
-                        height = size.height - strokeWidthPx
-                    ),
-                    cornerRadius = CornerRadius(16.dp.toPx()),
-                    style = Stroke(width = strokeWidth.toPx())
-                )
-            }
+            .widthIn(max = LoginFieldStyle.maxWidth)
+            .loginFieldBorder(colorTheme.maincolor, strokeWidthPx)
             .padding(strokeWidth) //  stroke 공간 확보
             .background(colorTheme.white, shape)
     ) {
@@ -125,24 +110,11 @@ internal fun PasswordLoginTextField(
                         }
                     },
 
-                    textStyle =
-                        if (isPasswordVisible) {
-                            LocalTextStyle.current.copy(
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight(500),
-                                color = colorTheme.black,
-                                letterSpacing = 0.sp
-                            )
-                        } else {
-                            LocalTextStyle.current.copy(
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight(500),
-                                letterSpacing = 2.sp,
-                                color = colorTheme.black
-                            )
-                        },
+                    textStyle = LoginFieldStyle.text(
+                        base = LocalTextStyle.current,
+                        colors = colorTheme,
+                        letterSpacing = if (isPasswordVisible) 0.sp else 2.sp,
+                    ),
 
                     singleLine = true,
                     enabled = enabled,
@@ -164,12 +136,7 @@ internal fun PasswordLoginTextField(
 
             // 👁 눈 아이콘
             Image(
-                painter = painterResource(
-                    if (isPasswordVisible)
-                        R.drawable.ic_password_visibility_on
-                    else
-                        R.drawable.ic_password_visibility_off
-                ),
+                painter = painterResource(passwordVisibilityIconRes(isPasswordVisible)),
                 contentDescription = if (isPasswordVisible) "비밀번호 숨기기" else "비밀번호 보기", //직관적으로 수정.
                 modifier = Modifier
                     .align(Alignment.CenterEnd)

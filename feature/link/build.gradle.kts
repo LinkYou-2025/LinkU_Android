@@ -62,7 +62,6 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.navigation.runtime.ktx)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.media3.common.ktx)
     implementation(libs.androidx.compose.foundation)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
@@ -73,9 +72,7 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     // 의존성 정의
-    implementation(project(":core"))
-    implementation(project(":core:ui"))
-    implementation(project(":design"))
+    implementation(project(":feature"))
 
     // Hilt
     implementation(libs.hilt.android)
@@ -86,15 +83,7 @@ dependencies {
 
     // Coil
     implementation(libs.coil3.coil.compose)
-    implementation(libs.coil.network.okhttp)
-    implementation(libs.coil.svg)
-
-    implementation(libs.accompanist.systemuicontroller)
-
-    // paging
-    implementation(libs.paging.runtime)
-    implementation(libs.paging.compose)
-
-    // ConstraintLayout for Compose
-    implementation(libs.androidx.constraintlayout.compose)
+    // 기본 ImageLoader가 ServiceLoader를 통해 요청 시점에 로드합니다.
+    runtimeOnly(libs.coil.network.okhttp)
+    runtimeOnly(libs.coil.svg)
 }

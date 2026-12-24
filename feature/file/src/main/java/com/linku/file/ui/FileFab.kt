@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,31 +40,29 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.linku.design.R as DesignR
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.FileFabStyle
+import com.linku.design.preset.fileFabBackground
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
@@ -132,7 +129,7 @@ internal fun FileFab(
         if (expanded) {
             // Dialog가 나타나는 동안 원래 버튼은 그리지 않고 배치와 anchor 좌표만 유지합니다.
             Spacer(
-                modifier = positionModifier.size(FloatingButtonSize),
+                modifier = positionModifier.size(FileFabStyle.buttonSize),
             )
         } else {
             ShareFloatingActionButton(
@@ -168,9 +165,9 @@ private fun ShareMenuDialog(
     val density = LocalDensity.current
     val closeDescription = stringResource(R.string.file_floating_menu_close_description)
     val itemSpacingCount = (items.size - 1).coerceAtLeast(0)
-    val naturalMenuHeight = MenuVerticalPadding * 2 +
-        MenuItemHeight * items.size +
-        MenuItemSpacing * itemSpacingCount
+    val naturalMenuHeight = FileFabStyle.verticalPadding * 2 +
+        FileFabStyle.itemHeight * items.size +
+        FileFabStyle.itemSpacing * itemSpacingCount
     var dialogOriginOnScreen by remember { mutableStateOf<Offset?>(null) }
 
     Dialog(
@@ -231,7 +228,7 @@ private fun ShareMenuDialog(
                         items = items,
                         onItemClick = onItemClick,
                         modifier = Modifier.absoluteOffset(
-                            x = buttonRight - MenuWidth,
+                            x = buttonRight - FileFabStyle.menuWidth,
                             y = buttonTop - MenuButtonGap - menuHeight,
                         ),
                         height = menuHeight,
@@ -259,29 +256,23 @@ private fun ShareMenuPanel(
     height: Dp,
 ) {
     val colors = MaterialTheme.linkuColors
-    val menuShadow = Shadow(
-        radius = 7.5.dp,
-        spread = 0.dp,
-        color = colorResource(R.color.file_floating_menu_shadow),
-        alpha = 0.1f,
-        offset = DpOffset(x = 0.dp, y = 4.dp),
-    )
+    val menuShadow = FileFabStyle.menuShadow()
 
     LazyColumn(
         modifier = modifier
-            .width(MenuWidth)
+            .width(FileFabStyle.menuWidth)
             .height(height)
             .dropShadow(
-                shape = MenuShape,
+                shape = FileFabStyle.menuShape,
                 shadow = menuShadow,
             )
-            .clip(MenuShape)
+            .clip(FileFabStyle.menuShape)
             .background(colors.white),
         contentPadding = PaddingValues(
-            horizontal = MenuHorizontalPadding,
-            vertical = MenuVerticalPadding,
+            horizontal = FileFabStyle.horizontalPadding,
+            vertical = FileFabStyle.verticalPadding,
         ),
-        verticalArrangement = Arrangement.spacedBy(MenuItemSpacing),
+        verticalArrangement = Arrangement.spacedBy(FileFabStyle.itemSpacing),
     ) {
         items(
             items = items,
@@ -302,12 +293,12 @@ private fun ShareMenuRow(
 ) {
     val colors = MaterialTheme.linkuColors
     val label = stringResource(item.labelRes)
-    val contentColor = if (item.enabled) colors.gray[800] else colors.gray[500]
+    val contentColor = FileFabStyle.contentColor(item.enabled, colors)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(MenuItemHeight)
+            .height(FileFabStyle.itemHeight)
             .noRippleClickable(
                 enabled = item.enabled,
                 onClickLabel = label,
@@ -318,8 +309,8 @@ private fun ShareMenuRow(
     ) {
         Box(
             modifier = Modifier.size(
-                width = MenuIconSlotSize.width,
-                height = MenuIconSlotSize.height,
+                width = FileFabStyle.iconSlotSize.width,
+                height = FileFabStyle.iconSlotSize.height,
             ),
             contentAlignment = Alignment.CenterStart,
         ) {
@@ -336,15 +327,15 @@ private fun ShareMenuRow(
             )
         }
 
-        Spacer(modifier = Modifier.width(MenuIconLabelGap))
+        Spacer(modifier = Modifier.width(FileFabStyle.iconLabelGap))
 
         Text(
             text = label,
             color = contentColor,
             fontFamily = MaterialTheme.linkuFont.font,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Normal,
-            lineHeight = 22.sp,
+            fontSize = FileFabStyle.labelSize,
+            fontWeight = FileFabStyle.labelWeight,
+            lineHeight = FileFabStyle.labelLineHeight,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -365,28 +356,12 @@ private fun ShareFloatingActionButton(
             R.string.file_floating_menu_open_description
         },
     )
-    val backgroundModifier = if (expanded) {
-        Modifier.background(
-            color = colors.white,
-            shape = CircleShape,
-        )
-    } else {
-        Modifier.background(
-            brush = colors.maincolor,
-            shape = CircleShape,
-        )
-    }
-    val floatingButtonShadow = Shadow(
-        radius = 10.dp,
-        spread = 0.dp,
-        color = colorResource(R.color.file_floating_button_shadow),
-        alpha = 0.3f,
-        offset = DpOffset(x = 0.dp, y = 4.dp),
-    )
+    val backgroundModifier = Modifier.fileFabBackground(expanded, colors)
+    val floatingButtonShadow = FileFabStyle.buttonShadow()
 
     Box(
         modifier = modifier
-            .size(FloatingButtonSize)
+            .size(FileFabStyle.buttonSize)
             .dropShadow(
                 shape = CircleShape,
                 shadow = floatingButtonShadow,
@@ -399,16 +374,10 @@ private fun ShareFloatingActionButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(
-                if (expanded) {
-                    R.drawable.ic_file_floating_menu_close
-                } else {
-                    R.drawable.ic_file_floating_menu_add
-                },
-            ),
+            painter = painterResource(FileFabStyle.buttonIcon(expanded)),
             contentDescription = description,
             tint = Color.Unspecified,
-            modifier = Modifier.size(FloatingButtonSize),
+            modifier = Modifier.size(FileFabStyle.buttonSize),
         )
     }
 }
@@ -441,17 +410,8 @@ private fun configureShareMenuDialogWindow(
     }
 }
 
-private val FloatingButtonSize = 60.dp
-private val MenuWidth = 208.dp
-private val MenuItemHeight = 21.dp
-private val MenuItemSpacing = 15.dp
-private val MenuHorizontalPadding = 24.dp
-private val MenuVerticalPadding = 20.dp
-private val MenuIconSlotSize = DpSize(width = 19.dp, height = 21.dp)
-private val MenuIconLabelGap = 13.dp
 private val MenuButtonGap = 12.dp
 private val MenuTopSafetyMargin = 16.dp
-private val MenuShape = RoundedCornerShape(22.dp)
 private const val ScrimAlpha = 0.5f
 
 @Preview(
@@ -504,7 +464,7 @@ private fun FileFabPreview(
                 FileFabItem(
                     id = "edit",
                     labelRes = R.string.file_floating_menu_edit_folder,
-                    iconRes = R.drawable.ic_file_floating_menu_edit,
+                    iconRes = DesignR.drawable.ic_file_floating_menu_edit,
                     iconSize = DpSize(18.001.dp, 18.001.dp),
                 ),
             )
@@ -512,7 +472,7 @@ private fun FileFabPreview(
                 FileFabItem(
                     id = "share",
                     labelRes = R.string.file_floating_menu_share_folder,
-                    iconRes = R.drawable.ic_file_floating_menu_share,
+                    iconRes = DesignR.drawable.ic_file_floating_menu_share,
                     iconSize = DpSize(19.dp, 19.dp),
                     rotationDegrees = -90f,
                 ),
@@ -522,7 +482,7 @@ private fun FileFabPreview(
                     FileFabItem(
                         id = "delete",
                         labelRes = R.string.file_floating_menu_delete_folder,
-                        iconRes = R.drawable.ic_file_floating_menu_delete,
+                        iconRes = DesignR.drawable.ic_file_floating_menu_delete,
                         iconSize = DpSize(17.5.dp, 21.dp),
                     ),
                 )

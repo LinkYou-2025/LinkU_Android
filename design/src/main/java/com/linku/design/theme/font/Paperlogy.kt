@@ -6,6 +6,12 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.linku.design.R
 
+/**
+ * 기본 서체로 Paperlogy 1.001을 사용합니다.
+ *
+ * 숫자로 굵기를 구분한 1.000 파일은 지원 문자와 일부 글자의 폭이 달라 별도로 보관합니다.
+ * Thin과 ExtraLight는 두 버전 모두 내부 굵기 값이 250이므로 Compose의 굵기를 직접 지정합니다.
+ */
 data object Paperlogy: ThemeFontScheme(
     font = FontFamily(
 //        Font(R.font.paperlogy_bold, FontWeight.Bold),

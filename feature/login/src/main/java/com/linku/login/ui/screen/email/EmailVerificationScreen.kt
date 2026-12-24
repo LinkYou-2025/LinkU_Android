@@ -49,13 +49,13 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.model.auth.LoginType
-import com.linku.design.component.BottomGradientButton
-import com.linku.design.modal.ModalWindow
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
 import com.linku.design.util.scaler
+import com.linku.feature.component.BottomGradientButton
+import com.linku.feature.component.ModalWindow
 import com.linku.login.ui.item.LoginTextField
 import com.linku.login.ui.item.StepIndicator
 import com.linku.login.ui.item.WrongRuleItem

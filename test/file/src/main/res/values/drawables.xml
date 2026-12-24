@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 카드와 공유 폴더의 더보기, 저장 결과의 링크 이동, 공유 폴더의 벡터 로고를 유지합니다. -->
+    <item type="drawable" name="ic_more_app_home_link_common_menu">@drawable/ic_more_design_mypage_common_menu</item>
+    <item type="drawable" name="ic_link_go_app_home_link_open_link">@drawable/ic_link_go_design_save_link_result</item>
+    <item type="drawable" name="ic_logo_color_login_email">@drawable/ic_logo_color_design_shared_folder</item>
+</resources>

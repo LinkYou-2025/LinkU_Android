@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -41,10 +39,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.modifier.shadow
+import com.linku.design.preset.noticeAndFaqCardShadow
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
-import com.linku.mypage.R
 
 /**
  * 정적 공지 한 건을 접고 펼칠 수 있는 카드로 표시합니다.
@@ -85,18 +85,13 @@ fun NoticeItem(
         label = "notice_arrow_rotation"
     )
 
-    val cardShape = RoundedCornerShape(18.dp)
+    val cardShadow = noticeAndFaqCardShadow(colors)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 1.dp,
-                shape = cardShape,
-                ambientColor = colors.black.copy(alpha = 0.02f),
-                spotColor = colors.black.copy(alpha = 0.02f)
-            )
-            .clip(cardShape)
+            .shadow(cardShadow)
+            .clip(cardShadow.shape)
             .background(colors.white)
             .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -109,7 +104,7 @@ fun NoticeItem(
         ) {
             Image(
                 painter = painterResource(
-                    if (hasBeenRead) R.drawable.ic_notice_gray else R.drawable.ic_notice
+                    if (hasBeenRead) R.drawable.ic_notice_gray else R.drawable.ic_notice_home_alarm
                 ),
                 contentDescription = null,
                 modifier = Modifier

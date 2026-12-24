@@ -45,11 +45,11 @@ import com.linku.core.model.auth.Gender
 import com.linku.core.model.auth.Job
 import com.linku.core.model.auth.LoginType
 import com.linku.core.model.auth.NicknameCheckState
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
-import com.linku.mypage.R
 
 @Composable
 fun EditProfileScreen(
@@ -138,7 +138,7 @@ fun EditProfileScreen(
                 .height(24.dp)
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_back),
+                painter = painterResource(R.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation),
                 contentDescription = null,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -189,7 +189,7 @@ fun EditProfileScreen(
 //                        }
 //                ) {
 //                    Image(
-//                        painter = painterResource(R.drawable.ic_plus),
+//                        painter = painterResource(R.drawable.ic_plus_mypage_edit_profile),
 //                        contentDescription = null
 //                    )
 //                }

@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -42,11 +41,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import com.linku.design.R
+import com.linku.design.component.GradientButtonStyle
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.OverlayScrim
 import com.linku.design.theme.ThemeProvider
-import com.linku.design.theme.color.Basic
 import com.linku.design.theme.linkuColors
-import com.linku.mypage.R
 import com.linku.mypage.component.QuitReasonItem
 import com.linku.mypage.component.ServiceQuitModal
 
@@ -102,7 +102,7 @@ fun ServiceQuitScreen(
                     .height(24.dp)
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_back),
+                    painter = painterResource(R.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation),
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.CenterStart)
@@ -300,9 +300,9 @@ fun ServiceQuitScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(GradientButtonStyle.shape)
                     .then(
-                        if (isQuitEnabled) Modifier.background(Basic.maincolor)
+                        if (isQuitEnabled) Modifier.background(colors.maincolor)
                         else Modifier.background(colors.gray[300])
                     )
                     .noRippleClickable(enabled = isQuitEnabled) { showDialog = true }
@@ -334,7 +334,7 @@ fun ServiceQuitScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.5f)) // MainScreen과 동일한 50% 딤 처리
+                    .background(OverlayScrim) // MainScreen과 동일한 50% 딤 처리
                     .noRippleClickable(enabled = false) {}, // 외부 클릭 막기
                 contentAlignment = Alignment.Center
             ) {

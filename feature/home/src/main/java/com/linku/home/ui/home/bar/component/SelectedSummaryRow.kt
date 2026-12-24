@@ -24,9 +24,9 @@ import androidx.compose.ui.unit.sp
 import com.linku.core.model.EmotionType
 import com.linku.core.model.Situation
 import com.linku.core.model.SituationOptions
-import com.linku.design.BrushText
+import com.linku.design.icon.iconPainter
 import com.linku.design.theme.linkuColors
-import com.linku.home.util.imgRes
+import com.linku.feature.component.BrushText
 
 @Composable
 fun SelectedSummaryRow(
@@ -70,7 +70,7 @@ fun SelectedSummaryRow(
             contentAlignment = Alignment.Center
         ) {
             Image(
-                painter = selectedEmotion.imgRes,
+                painter = selectedEmotion.iconPainter,
                 contentDescription = null,
                 modifier = Modifier.size(22.86.dp)
             )

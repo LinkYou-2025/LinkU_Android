@@ -20,7 +20,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.design.theme.LocalColorTheme
-import com.linku.home.R
 import com.linku.design.R as Res
 
 @Composable
@@ -43,7 +42,7 @@ fun AlarmSettingTab(
             verticalAlignment = Alignment.Top
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_info),
+                painter = painterResource(Res.drawable.ic_info),
                 contentDescription = null,
                 modifier = Modifier
                     .size(20.dp)

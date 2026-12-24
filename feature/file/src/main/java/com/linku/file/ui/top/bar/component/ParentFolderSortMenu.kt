@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,7 +32,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -45,20 +42,13 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.linku.core.model.ParentFolderSort
-import com.linku.design.BrushText
+import com.linku.design.R as DesignR
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.FolderMenuStyle
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
+import com.linku.feature.component.BrushText
 import com.linku.file.R
-
-private val parentFolderSortMenuShape = RoundedCornerShape(18.dp)
-private val parentFolderSortMenuShadow = Shadow(
-    radius = 15.dp,
-    spread = 0.dp,
-    offset = DpOffset(x = 0.dp, y = 4.dp),
-    color = Color(0xFF7C7C7C),
-    alpha = 0.25f,
-)
 
 /** 앵커 우측과 메뉴 본체를 맞추면서 그림자 영역까지 화면 안에 배치합니다. */
 private class ParentFolderSortPopupPositionProvider(
@@ -153,7 +143,7 @@ fun ParentFolderSortMenu(
             // Figma의 그룹 레이아웃 폭은 11.289dp이고 실제 벡터는 경계 밖까지 그려집니다.
             Box(modifier = Modifier.size(width = 11.289.dp, height = 6.dp)) {
                 Icon(
-                    painter = painterResource(R.drawable.check_img),
+                    painter = painterResource(DesignR.drawable.check_img),
                     contentDescription = null,
                     tint = colors.gray[100],
                     modifier = Modifier
@@ -195,10 +185,10 @@ private fun ParentFolderSortPopupContent(
                 .offset(x = 15.dp, y = 11.dp)
                 .size(width = 180.dp, height = 94.dp)
                 .dropShadow(
-                    shape = parentFolderSortMenuShape,
-                    shadow = parentFolderSortMenuShadow,
+                    shape = FolderMenuStyle.shape,
+                    shadow = FolderMenuStyle.popupShadow,
                 ),
-            shape = parentFolderSortMenuShape,
+            shape = FolderMenuStyle.shape,
             color = colors.white,
         ) {
             ParentFolderSortOptions(
@@ -261,7 +251,7 @@ private fun ParentFolderSortOption(
         ) {
             if (selected) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_top_folders_menu),
+                    painter = painterResource(DesignR.drawable.ic_checked),
                     contentDescription = null,
                     tint = Color.Unspecified,
                     modifier = Modifier.size(width = 15.dp, height = 12.dp),

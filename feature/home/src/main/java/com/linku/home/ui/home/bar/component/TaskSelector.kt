@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,18 +18,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.linku.core.model.Situation
 import com.linku.core.model.SituationOptions
-import com.linku.design.BrushText
 import com.linku.design.modifier.noRippleClickable
-import com.linku.design.theme.LocalFontTheme
-import com.linku.design.theme.color.Basic
+import com.linku.design.preset.TaskChipStyle
 import com.linku.design.theme.linkuColors
+import com.linku.design.theme.linkuFont
+import com.linku.feature.component.BrushText
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -78,25 +74,17 @@ private fun TaskChip(
         selected = selected,
         onClick = onClick
     ) {
+        val label = TaskChipStyle.label(selected, colors, MaterialTheme.linkuFont.font)
         if (selected) {
             BrushText(
                 text = text,
                 brush = colors.maincolor,
-                style = TextStyle(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Normal,
-                    fontFamily = LocalFontTheme.current.font
-                ),
+                style = label,
             )
         } else {
             Text(
                 text = text,
-                style = TextStyle(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = colors.gray[800],
-                    fontFamily = LocalFontTheme.current.font
-                )
+                style = label
             )
         }
     }
@@ -112,23 +100,23 @@ private fun BoxChip(
 
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(TaskChipStyle.shape)
             .then(
                 if (selected) {
-                    Modifier.background(brush = colors.backgroundmaincolor, shape = RoundedCornerShape(10.dp))
+                    Modifier.background(brush = colors.backgroundmaincolor, shape = TaskChipStyle.shape)
                 } else {
-                    Modifier.background(color = colors.gray[100], shape = RoundedCornerShape(10.dp))
+                    Modifier.background(color = colors.gray[100], shape = TaskChipStyle.shape)
                 }
             )
             .then(
                 if (selected) Modifier.border(
                     width = 1.dp,
-                    brush = Basic.maincolor,
-                    shape = RoundedCornerShape(10.dp)
+                    brush = colors.maincolor,
+                    shape = TaskChipStyle.shape
                 ) else Modifier
             )
             .noRippleClickable(onClick = onClick)
-            .padding(horizontal = 15.dp, vertical = 8.dp)
+            .padding(horizontal = TaskChipStyle.horizontalPadding, vertical = TaskChipStyle.verticalPadding)
     ) {
         content()
     }

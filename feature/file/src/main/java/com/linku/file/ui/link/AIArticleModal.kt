@@ -18,12 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.component.ModalWindowStyle
+import com.linku.design.preset.ConfirmationModalStyle
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
 
@@ -39,7 +39,7 @@ fun AIArticleModal(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(ModalWindowStyle.shape)
             .background(colors.white),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -87,7 +87,7 @@ fun AIArticleModal(
             ) {
                 Text(
                     text = "그만두기",
-                    style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = font),
+                    style = ConfirmationModalStyle.boldButtonLabel.copy(fontFamily = font),
                     color = colors.white
                 )
             }
@@ -119,7 +119,7 @@ fun SimpleProgressBar(progress: Float, modifier: Modifier = Modifier) {
                 .fillMaxHeight()
                 .fillMaxWidth(fraction = animated)
                 .clip(RoundedCornerShape(4.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xFFD4E1FF), Color(0xFFF2CCFF))))
+                .background(colors.linkuInactiveGradient)
         )
     }
 }

@@ -17,26 +17,22 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.linku.navigation.LinkuNavigationItem
-import com.linku.design.modifier.gradientTint
 import com.linku.design.modifier.noRippleClickable
-import com.linku.design.theme.LocalFontTheme
+import com.linku.design.preset.NavigationBarStyle
+import com.linku.design.preset.navigationIconGradient
 import com.linku.design.theme.ThemeProvider
-import com.linku.design.theme.color.Basic
-
-// val centerButtonSize = DpSize(19.2.dp, 19.2.dp)
-val iconHeight = 24.dp
+import com.linku.design.theme.linkuColors
+import com.linku.design.theme.linkuFont
+import com.linku.navigation.LinkuNavigationItem
 
 /*
 * 링큐의 바텀 내비게이션 바
@@ -67,7 +63,7 @@ fun LinkuNavigationBar(
             .fillMaxWidth()
 
             // 흰색 배경색
-            .background(Color.White)
+            .background(MaterialTheme.linkuColors.white)
 
             // Row의 양 옆에 여백을 줌
             .padding(horizontal = 8.dp)
@@ -127,10 +123,10 @@ private fun RowScope.NavItem(
     onClick: () -> Unit,
 ) {
 
-    // CURATION만 약간의 시각 보정
-    val topPadding = if (item == LinkuNavigationItem.CURATION) 20.dp else 14.dp //다인언니랑 상의 끝에 이걸로 결정!
-    //val topPadding = if (item == LinkuNavigationItem.CURATION) 27.56.dp else 21.dp
-    val iconYOffset = if (item == LinkuNavigationItem.CURATION) (-2).dp else 0.dp
+    val colors = MaterialTheme.linkuColors
+    val isCuration = item == LinkuNavigationItem.CURATION
+    val topPadding = NavigationBarStyle.topPadding(isCuration)
+    val iconYOffset = NavigationBarStyle.iconOffsetY(isCuration)
 
     // 내비게이션 바 내 아이템 레이아웃
 
@@ -155,11 +151,7 @@ private fun RowScope.NavItem(
         // 아이콘 이름이 위 아래 딱 붙게 배치
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // 아이콘 가로 길이
-        val width = iconHeight * item.size.width / item.size.height * item.magnification
-
-        // 아이콘 세로 길이
-        val height = iconHeight * item.magnification
+        val size = NavigationBarStyle.displaySize(item.size, item.magnification)
 
         // 아이콘
         Icon(
@@ -170,19 +162,14 @@ private fun RowScope.NavItem(
 
             modifier = Modifier
                 // 길이 지정
-                .width(width)
-                .height(height)
+                .width(size.width)
+                .height(size.height)
 
                 // 큐레이션 로고 보정
                 .offset(y = iconYOffset)
 
                 // 선택된 아이템은 메인 그라데이션 색
-                .run{
-                    if(selected)
-                        gradientTint(brush = Basic.maincolor)
-                    else
-                        this
-                },
+                .navigationIconGradient(selected, colors),
 
             // 선택되지 않은 아이템은 기본 색
             tint = Color.Unspecified,
@@ -192,21 +179,8 @@ private fun RowScope.NavItem(
         Text(
             text = item.title,
 
-            fontSize = 12.sp,   //10dp로 되어있더라고요..??????? 그래서 수정했습니다!
-
-            lineHeight = 14.sp,
-            // 폰트 굵기 = 400 (레귤러 사이즈)
-            fontWeight = FontWeight.W400,
-
-            // 사용할 폰트 (paperlogy)
-            fontFamily = LocalFontTheme.current.font,
-
-            // 선택된 아이템이면 그라데이션, 아니면 회색
-            style = if (selected) TextStyle(brush = Basic.maincolor)
-                    else TextStyle(color = Color(0xFFCACACA)),
-
-            // 상단 패딩 11dp
-            modifier = Modifier.padding(top = 6.dp) //다인언니가 올려달라고 함!
+            style = NavigationBarStyle.label(selected, colors, MaterialTheme.linkuFont.font),
+            modifier = Modifier.padding(top = 6.dp)
         )
     }
 }

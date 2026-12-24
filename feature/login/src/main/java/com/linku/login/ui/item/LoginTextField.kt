@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalTextStyle
@@ -20,17 +19,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.preset.LoginFieldStyle
+import com.linku.design.preset.loginFieldBorder
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.LocalColorTheme
 import com.linku.design.theme.linkuColors
@@ -49,30 +46,15 @@ internal fun LoginTextField(
 ) {
 
     val colorTheme = MaterialTheme.linkuColors
-    val shape = RoundedCornerShape(18.dp)
-    val strokeWidth = 1.dp
+    val shape = LoginFieldStyle.textShape
+    val strokeWidth = LoginFieldStyle.strokeWidth
     val strokeWidthPx = with(LocalDensity.current) { strokeWidth.toPx() }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = (372.scaler)) // 너비 반응형 적용
-            .drawBehind {
-                // 선의 절반 두께만큼 안쪽으로 좌표를 오프셋 시킴(좌우 테두리 잘림 방지)
-                val inset = strokeWidthPx / 2
-                drawRoundRect(
-                    brush = colorTheme.maincolor,
-                    // 시작점 보정
-                    topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
-                    // 크기 보정 (양쪽 inset만큼 줄여야 함)
-                    size = androidx.compose.ui.geometry.Size(
-                        width = size.width - strokeWidthPx,
-                        height = size.height - strokeWidthPx
-                    ),
-                    cornerRadius = CornerRadius(16.dp.toPx()),
-                    style = Stroke(width = strokeWidth.toPx())
-                )
-            }
+            .widthIn(max = LoginFieldStyle.maxWidth)
+            .loginFieldBorder(colorTheme.maincolor, strokeWidthPx)
             .padding(strokeWidth) // stroke 공간 확보
             .background(colorTheme.white, shape)
             // 텍스트 자체에 패딩을 줘서 높이가 콘텐츠에 맞춰 보장되도록 함 (고정 height 제거)
@@ -92,12 +74,7 @@ internal fun LoginTextField(
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            textStyle = LocalTextStyle.current.copy(
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight(500),
-                color = colorTheme.black
-            ),
+            textStyle = LoginFieldStyle.text(LocalTextStyle.current, colorTheme),
             singleLine = true,
             enabled = enabled,
             cursorBrush = SolidColor(colorTheme.black),

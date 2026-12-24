@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,8 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -45,7 +42,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,25 +52,18 @@ import coil3.request.error
 import coil3.request.fallback
 import coil3.request.placeholder
 import com.linku.core.model.LinkItemInfo
-import com.linku.design.component.CheckIndicator
+import com.linku.design.R as DesignR
 import com.linku.design.component.CheckIndicatorStyle
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.FileSheetStyle
 import com.linku.design.theme.ThemeProvider
+import com.linku.design.theme.domain.fileDomainDisplayOrNull
 import com.linku.design.theme.linkuColors
+import com.linku.feature.component.CheckIndicator
 import com.linku.file.FileViewModel
 import com.linku.file.R
-import com.linku.file.ui.theme.domainLogoPainterOrNull
-import com.linku.file.ui.theme.extractDomainHost
 import com.linku.file.viewmodel.folder.state.FolderStateViewModel
 import kotlinx.coroutines.launch
-private val LinkCategorizationThumbnailShape = RoundedCornerShape(12.dp)
-private val LinkCategorizationThumbnailShadow = Shadow(
-    radius = 15.dp,
-    spread = 0.dp,
-    offset = DpOffset(x = 0.dp, y = 4.dp),
-    color = Color.Black,
-    alpha = 0.03f,
-)
 
 /**
  * 현재 폴더에 추가할 미분류 링크를 선택하고 순차적으로 분류하는 바텀시트입니다.
@@ -169,30 +158,31 @@ private fun LinkCategorizationLinkList(
     }
 }
 
+/** 분류 시트에서 표시 호스트와 선택 상태를 보여 주는 한 행입니다. */
 @Composable
-private fun LinkCategorizationLinkItem(
+internal fun LinkCategorizationLinkItem(
     link: LinkItemInfo,
     selected: Boolean,
     onSelectionChange: (Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.linkuColors
     val context = LocalContext.current
-    val domain = extractDomainHost(link.url)
-    val domainIcon = domain?.let { domainLogoPainterOrNull(it) }
+    val domain = fileDomainDisplayOrNull(link.url)
+    val domainIcon = domain?.logoResId?.let { painterResource(it) }
     val thumbnailRequest = remember(context, link.linkuImageUrl) {
         ImageRequest.Builder(context)
             .data(link.linkuImageUrl)
             .crossfade(true)
-            .placeholder(R.drawable.link_categorization_default)
-            .error(R.drawable.link_categorization_default)
-            .fallback(R.drawable.link_categorization_default)
+            .placeholder(DesignR.drawable.link_categorization_default)
+            .error(DesignR.drawable.link_categorization_default)
+            .fallback(DesignR.drawable.link_categorization_default)
             .build()
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(FileSheetStyle.categorizationThumbnailSize)
             .semantics {
                 toggleableState = ToggleableState(selected)
             }
@@ -210,12 +200,12 @@ private fun LinkCategorizationLinkItem(
 
         Box(
             modifier = Modifier
-                .size(60.dp)
+                .size(FileSheetStyle.categorizationThumbnailSize)
                 .dropShadow(
-                    shape = LinkCategorizationThumbnailShape,
-                    shadow = LinkCategorizationThumbnailShadow,
+                    shape = FileSheetStyle.categorizationThumbnailShape,
+                    shadow = FileSheetStyle.categorizationThumbnailShadow,
                 )
-                .clip(LinkCategorizationThumbnailShape)
+                .clip(FileSheetStyle.categorizationThumbnailShape)
                 .background(colors.gray[100]),
             contentAlignment = Alignment.Center,
         ) {
@@ -273,7 +263,7 @@ private fun LinkCategorizationLinkItem(
 
                 Text(
                     modifier = Modifier.weight(1f),
-                    text = domain
+                    text = domain?.host
                         ?: stringResource(R.string.link_categorization_domain_placeholder),
                     fontSize = 12.sp,
                     lineHeight = 14.sp,

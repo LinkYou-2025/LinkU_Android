@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,14 +25,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.linku.design.theme.LocalColorTheme
+import com.linku.design.R as DesignR
+import com.linku.design.preset.splashGradient
+import com.linku.design.theme.linkuColors
 import com.linku.design.util.PixelScaler
 import kotlinx.coroutines.delay
 
@@ -103,25 +103,11 @@ fun Splash(
 
     // 배경 색상 보간용 progress
     val progress = (rotationAnim.value / 180f).coerceIn(0f, 1f)
-    val startColor = lerpColor(Color(0xFF2C6FFF), Color(0xFFC800FF), progress)
-    val endColor = lerpColor(Color(0xFFC800FF), Color(0xFF2C6FFF), progress)
 
     BoxWithConstraints (
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                if (isGlowPhase) {
-                    //  Glow 단계: Figma와 동일하게 분홍 → 파랑 (좌상단 → 우하단). 로그인 화면과 같은 테마 그라데이션.
-                    LocalColorTheme.current.linearMainColor
-                } else {
-                    //  애니메이션 단계: 파랑 → 분홍 → 파랑 보간
-                    Brush.linearGradient(
-                        colors = listOf(startColor, endColor),
-                        start = Offset(0f, 0f),
-                        end = Offset.Infinite
-                    )
-                }
-            ),
+            .background(splashGradient(MaterialTheme.linkuColors, progress, isGlowPhase)),
         contentAlignment = Alignment.Center
     ) {
         val ps = PixelScaler(
@@ -134,7 +120,7 @@ fun Splash(
         with(ps){
 
             Image(
-                painter = painterResource(id = R.drawable.img_splash_logo),
+                painter = painterResource(id = DesignR.drawable.img_splash_logo),
                 contentDescription = "Splash Logo",
                 modifier = Modifier
                     .size(256.dp.scaled())
@@ -153,7 +139,7 @@ fun Splash(
                 if (isFirst) {
                     // Glow 로고 (더 크게!)
                     Image(
-                        painter = painterResource(id = R.drawable.img_splash_logo_glow),
+                        painter = painterResource(id = DesignR.drawable.img_splash_logo_glow),
                         contentDescription = "Splash Logo Glow",
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -168,16 +154,3 @@ fun Splash(
 
     }
 }
-
-// 색상 보간 함수
-fun lerpColor(start: Color, end: Color, fraction: Float): Color {
-    return Color(
-        red = start.red + (end.red - start.red) * fraction,
-        green = start.green + (end.green - start.green) * fraction,
-        blue = start.blue + (end.blue - start.blue) * fraction,
-        alpha = start.alpha + (end.alpha - start.alpha) * fraction,
-    )
-}
-
-
-

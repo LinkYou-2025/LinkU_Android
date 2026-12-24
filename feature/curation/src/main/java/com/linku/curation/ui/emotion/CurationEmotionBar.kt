@@ -9,10 +9,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.linku.design.mapping.CurationEmotionRank
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 
@@ -22,19 +22,10 @@ private val BAR_MIN_WIDTH = 22.dp // 프로그래스 바 최소 길기(0% 이어
 private val BAR_HEIGHT = 45.dp // 높이는 모두 동일함.
 
 /**
- * 큐레이션 감정 분석 항목의 순위
- *
- * 백엔드에서 리스트(예: topTags) 형태로 내려오는 응답을 순서대로 매핑해서 사용함.
- */
-internal enum class CurationEmotionRank {
-    FIRST, SECOND, THIRD
-}
-
-/**
  * 큐레이션 감정 분석 프로그레스 바
  *
  * @param progress 0.0(최소) ~ 1.0(최대) 비율. 백엔드에서 수신
- * @param rank 순위 (0 = 1위, 1 = 2위, 2 = 3위). 색상 자동 결정: blue[300] / blue[200] / blue[100]
+ * @param rank 화면에서 응답 순서에 따라 지정한 막대 순위
  * @param color 지정하면 [rank] 기반 기본 색상 대신 이 색을 사용함 (데이터 없는 플레이스홀더 바 등에서 사용)
  */
 @Composable
@@ -46,13 +37,7 @@ internal fun CurationEmotionBar(
 ) {
     val colorTheme = MaterialTheme.linkuColors
 
-    val barColor = color.takeOrElse {
-        when (rank) {
-            CurationEmotionRank.FIRST -> colorTheme.blue[300]
-            CurationEmotionRank.SECOND -> colorTheme.blue[200]
-            CurationEmotionRank.THIRD -> colorTheme.blue[100]
-        }
-    }
+    val barColor = rank.barColor(colorTheme, color)
 
     val barWidth = lerp(BAR_MIN_WIDTH, BAR_MAX_WIDTH, progress.coerceIn(0f, 1f))
 

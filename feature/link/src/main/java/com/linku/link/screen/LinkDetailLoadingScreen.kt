@@ -35,8 +35,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R as DesignR
+import com.linku.feature.component.SkeletonBox
 import com.linku.link.R
-import com.linku.design.component.SkeletonBox
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
@@ -173,7 +174,9 @@ fun LinkDetailLoadErrorScreen(
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_back),
+                painter = painterResource(
+                    DesignR.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation,
+                ),
                 contentDescription = stringResource(R.string.link_detail_back),
                 modifier = Modifier
                     .width(12.dp)
@@ -218,7 +221,7 @@ fun LinkDetailLoadErrorScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_refresh),
+                    painter = painterResource(DesignR.drawable.ic_refresh_app_link_retry),
                     contentDescription = null,
                     modifier = Modifier.size(13.dp),
                     tint = Color.Unspecified,
@@ -258,7 +261,7 @@ private fun LinkDetailLoadingHeader(
             .background(colors.blue[200]),
     ) {
         Image(
-            painter = painterResource(R.drawable.linku_logo_transparent),
+            painter = painterResource(DesignR.drawable.linku_logo_transparent),
             contentDescription = null,
             modifier = Modifier
                 .height(110.dp)
@@ -329,7 +332,7 @@ private fun LinkDetailNavigationRow(
             .padding(top = 59.dp, start = 20.dp, end = 24.dp),
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_back_white),
+            painter = painterResource(DesignR.drawable.ic_back_white),
             contentDescription = stringResource(R.string.link_detail_back),
             modifier = Modifier
                 .align(Alignment.CenterStart)

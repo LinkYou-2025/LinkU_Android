@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import com.linku.design.markdown.LinkUMarkdownText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -24,6 +23,7 @@ import com.linku.core.model.alarm.AlarmDetail
 import com.linku.design.theme.LocalColorTheme
 import com.linku.design.theme.LinkuPreview
 import com.linku.home.component.NoticeTitleSection
+import com.linku.home.component.markdown.LinkUMarkdownText
 import com.linku.home.model.NoticeUiState
 import com.linku.home.ui.alarm.component.AlarmTopBar
 import com.linku.home.viewmodel.NoticeViewModel

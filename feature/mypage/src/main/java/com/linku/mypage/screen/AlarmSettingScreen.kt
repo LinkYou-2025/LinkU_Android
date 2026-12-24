@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,8 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,18 +33,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.model.alarm.AlarmSetting
-import com.linku.design.AlarmAllowDialog
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.modifier.skeleton
 import com.linku.design.theme.LocalColorTheme
+import com.linku.design.preset.SettingsCardShape
+import com.linku.design.preset.settingsCardShadow
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider
-import com.linku.design.util.OnResumeEffect
 import com.linku.design.util.ReportScaffoldBackground
+import com.linku.feature.alarm.AlarmAllowDialog
 import com.linku.mypage.AlarmSettingUiState
 import com.linku.mypage.NotificationEffect
 import com.linku.mypage.NotificationViewModel
-import com.linku.mypage.R
 import com.linku.mypage.component.notification.NotificationSwitch
 import com.linku.mypage.component.notification.SubNotificationSwitch
 import com.linku.mypage.component.notification.SystemAlarmTab
@@ -59,6 +57,7 @@ import com.linku.mypage.intent.ToggleCuration
 import com.linku.mypage.intent.ToggleFolder
 import com.linku.mypage.intent.ToggleLink
 import com.linku.mypage.intent.ToggleNotice
+import com.linku.mypage.util.OnResumeEffect
 
 @Composable
 fun AlarmSettingScreen(
@@ -129,7 +128,7 @@ private fun AlarmSettingScreenContent(
                 .height(24.dp)
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_back),
+                painter = painterResource(R.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation),
                 contentDescription = null,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -171,12 +170,8 @@ private fun AlarmSettingScreenContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .graphicsLayer {
-                    shadowElevation = 12.dp.toPx()
-                    ambientShadowColor = Color.Black.copy(alpha = 0.02f)
-                    spotShadowColor = Color.Black.copy(alpha = 0.02f)
-                }
-                .clip(RoundedCornerShape(22.dp))
+                .settingsCardShadow()
+                .clip(SettingsCardShape)
                 .background(LocalColorTheme.current.white)
                 .padding(horizontal = 20.dp, vertical = 18.dp)
                 .skeleton(isLoading = state.isLoading)

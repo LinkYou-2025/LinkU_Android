@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -35,7 +34,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.linku.core.model.ParentFolderSort
 import com.linku.design.modifier.noRippleClickable
-import com.linku.design.theme.font.Taebaek
+import com.linku.design.preset.FolderMenuStyle
+import com.linku.design.preset.LinkuLogoStyle
 import com.linku.design.theme.linkuColors
 import com.linku.file.FileViewModel
 import com.linku.file.ui.top.bar.component.FileSearchBar
@@ -117,7 +117,7 @@ fun FileTopBar(
             // 아이콘 색상 (흰색)
             tint = colors.white,
             // 사용할 아이콘 이미지 리소스
-            painter = painterResource(id = com.linku.design.R.drawable.linku_logo),
+            painter = painterResource(id = com.linku.design.R.drawable.ic_logo_white),
             // 이미지 설명 ("링큐 투명 로고")
             contentDescription = "링큐 투명 로고"
         )
@@ -132,11 +132,11 @@ fun FileTopBar(
             // 텍스트 내용 ("링큐")
             text = "링큐",
             // 폰트 크기 (24sp)
-            fontSize = 24.sp,
+            fontSize = LinkuLogoStyle.fontSize,
             // 사용할 폰트
-            fontFamily = Taebaek.font,
+            fontFamily = LinkuLogoStyle.fontFamily,
             // 폰트 굵기 (Normal)
-            fontWeight = FontWeight(400),
+            fontWeight = LinkuLogoStyle.fontWeight,
             // 글자색 (흰색)
             color = colors.white,
         )
@@ -270,15 +270,15 @@ private fun SharedScopeListLayout(
 ) {
     Box(
         modifier = Modifier
-            .height(35.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFFFFE9F3))
-            .padding(horizontal = 15.dp),
+            .height(FolderMenuStyle.sharedBadgeHeight)
+            .clip(FolderMenuStyle.sharedBadgeShape)
+            .background(FolderMenuStyle.sharedBadgeBackground)
+            .padding(horizontal = FolderMenuStyle.sharedBadgePadding),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = Color(0xFFFF459C),
+            color = FolderMenuStyle.sharedBadgeText,
             fontSize = 16.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.Medium,

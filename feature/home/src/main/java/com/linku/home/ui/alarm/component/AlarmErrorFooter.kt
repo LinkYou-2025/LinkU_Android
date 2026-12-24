@@ -18,10 +18,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.LocalColorTheme
 import com.linku.design.theme.LocalFontTheme
-import com.linku.home.R
 
 @Composable
 fun AlarmErrorFooter(
@@ -55,7 +55,7 @@ fun AlarmErrorFooter(
             )
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_refresh),
+                painter = painterResource(R.drawable.ic_refresh_app_link_retry),
                 tint = Color.Unspecified,
                 contentDescription = null,
             )

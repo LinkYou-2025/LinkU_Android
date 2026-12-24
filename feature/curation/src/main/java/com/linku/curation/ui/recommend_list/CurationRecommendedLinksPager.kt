@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,18 +18,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
-import com.linku.design.modifier.dropShadow
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.linku.core.model.curation.LinkType
 import com.linku.core.model.curation.RecommendLink
-import com.linku.design.component.LinkCardItem
+import com.linku.design.preset.CurationStyle
+import com.linku.design.preset.recommendedLinkShadow
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
+import com.linku.feature.card.LinkCardItem
 
 //인디케이터 도트는 최대 이 개수만큼만 보여줌
 private const val MAX_INDICATOR_DOTS = 9
@@ -79,12 +75,7 @@ fun CurationRecommendedLinksPager(
     ) {
         Text(
             text = "추천 링크",
-            style = LocalTextStyle.current.copy(
-                brush = colorTheme.emotionTitleGradient,
-                fontSize = 18.sp,
-                lineHeight = 25.sp,
-                fontWeight = FontWeight(600),
-            ),
+            style = CurationStyle.sectionTitle(colorTheme),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -160,11 +151,11 @@ private fun CurationLinksPagerIndicator(
             val isSelected = index == currentPage
             Box(
                 modifier = Modifier
-                    .width(if (isSelected) 32.dp else 6.dp)
-                    .height(6.dp)
+                    .width(CurationStyle.dotWidth(isSelected))
+                    .height(CurationStyle.dotHeight)
                     .background(
-                        color = if (isSelected) colorTheme.blue[200] else colorTheme.gray[400],
-                        shape = RoundedCornerShape(if (isSelected) 3.5.dp else 6.dp)
+                        color = CurationStyle.dotColor(isSelected, colorTheme),
+                        shape = CurationStyle.dotShape(isSelected)
                     )
             )
         }
@@ -189,12 +180,7 @@ private fun RecommendedLinkCardItem(
         linkImageUrl = link.imageUrl,
         domainImageUrl = link.domainImageUrl,
         onCardClick = { onClick(link) },
-        modifier = Modifier.dropShadow(
-            shape = RoundedCornerShape(18.dp),
-            color = Color(0x08000000), // rgba(0,0,0,0.03)
-            blur = 15.dp,
-            offsetY = 4.dp,
-        ),
+        modifier = Modifier.recommendedLinkShadow(),
     )
 }
 

@@ -59,11 +59,10 @@ import coil3.request.error
 import coil3.request.fallback
 import coil3.request.placeholder
 import com.linku.core.model.LinkItemInfo
+import com.linku.design.R
+import com.linku.design.theme.domain.fileDomainDisplayOrNull
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
-import com.linku.file.R
-import com.linku.file.ui.theme.domainLogoPainterOrNull
-import com.linku.file.ui.theme.extractDomainHost
 
 /**
  * 링크 정보를 카드 형태로 표시합니다.
@@ -100,11 +99,8 @@ fun LinkItemLayout(
     /** 링크가 없을 때는 태그 영역을 비워 placeholder 카드로 사용할 수 있게 합니다. */
     val tags = link?.tags ?: emptyList()
 
-    /** 링크 URL에서 하단에 표시할 도메인을 추출합니다. */
-    val domain = link?.url?.let(::extractDomainHost)
-
-    /** 추출한 도메인에 대응하는 로컬 도메인 로고 painter를 찾습니다. */
-    val domainIcon = domain?.let { domainLogoPainterOrNull(it) }
+    val domain = link?.url?.let(::fileDomainDisplayOrNull)
+    val domainIcon = domain?.logoResId?.let { painterResource(it) }
 
     /** 실제 링크 카드와 링크 추가용 placeholder 카드를 구분하는 플래그입니다. */
     val isNotAdder = link != null
@@ -243,7 +239,7 @@ fun LinkItemLayout(
                         /** 링크 추가 placeholder 상태에서는 기본 로고 아이콘을 표시합니다. */
                         Icon(
                             modifier = Modifier.fillMaxWidth(90f / 157f),
-                            painter = painterResource(com.linku.design.R.drawable.logo_whiteback),
+                            painter = painterResource(R.drawable.logo_whiteback),
                             tint = colors.gray[400],
                             contentDescription = null
                         )
@@ -315,7 +311,7 @@ fun LinkItemLayout(
                     /** 추출한 도메인 또는 placeholder 텍스트입니다. 긴 도메인은 말줄임 처리합니다. */
                     Text(
                         modifier = Modifier.weight(1f),
-                        text = domain ?: "도메인",
+                        text = domain?.host ?: "도메인",
                         fontSize = ssp(12.sp),
                         lineHeight = ssp(12.sp),
                         fontWeight = FontWeight.Bold,

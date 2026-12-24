@@ -1,6 +1,5 @@
 package com.linku.login.ui.item
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,18 +22,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.linku.core.model.auth.LoginType
+import com.linku.design.mapping.SocialLoginButtonStyle
+import com.linku.design.mapping.buttonStyleOrNull
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
-import com.linku.login.R
 
 @Composable
 internal fun SocialLoginButton(
@@ -43,49 +37,21 @@ internal fun SocialLoginButton(
     type: LoginType,
     onClick: () -> Unit = {}
 ) {
-
-    if (type == LoginType.NONE) return //None일 땐 ui가 없음.
-
-    val colorTheme = MaterialTheme.linkuColors
-
-    val backgroundColor = when (type) {
-        LoginType.KAKAO -> Color(0xFFFEE500)
-        LoginType.GOOGLE -> colorTheme.white
-        LoginType.EMAIL -> Color.Transparent
-    }
     val text = when (type) {
         LoginType.KAKAO -> "카카오로 시작하기"
         LoginType.GOOGLE -> "Google로 시작하기"
         LoginType.EMAIL -> "이메일로 시작하기"
+        LoginType.NONE -> return
     }
-    val textColor = when (type) {
-        LoginType.KAKAO -> colorTheme.black
-        LoginType.GOOGLE -> colorTheme.googleLoginColor
-        LoginType.EMAIL -> colorTheme.white
-    }
-    val borderColor = when (type) {
-        LoginType.KAKAO -> null
-        LoginType.GOOGLE -> colorTheme.googleLoginBorderColor
-        LoginType.EMAIL -> colorTheme.white
-    }
-    val iconRes = when (type) {
-        LoginType.KAKAO -> R.drawable.icon_login_kakao
-        LoginType.GOOGLE -> R.drawable.icon_login_google
-        LoginType.EMAIL -> null
-    }
-    val iconSize = when (type) {
-        LoginType.KAKAO -> Modifier.size(width = 22.scaler, height = 20.scaler)
-        LoginType.GOOGLE -> Modifier.size(20.scaler)
-        LoginType.EMAIL -> Modifier  // null이라 어차피 안 쓰임
-    }
+    val style = type.buttonStyleOrNull(MaterialTheme.linkuColors) ?: return
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = (372.scaler)), // 너비 반응형 적용
-        color = backgroundColor,
-        shape = RoundedCornerShape(18.dp),
-        border = borderColor?.let { BorderStroke(1.dp, it) }
+            .widthIn(max = SocialLoginButtonStyle.maxWidth),
+        color = style.backgroundColor,
+        shape = SocialLoginButtonStyle.shape,
+        border = style.border
     ) {
         Row(
             modifier = Modifier
@@ -96,29 +62,25 @@ internal fun SocialLoginButton(
                     onClick = onClick
                 )
                 // 높이를 고정하지 않고 텍스트 위아래 패딩으로 보장 (글씨 크기 반응형)
-                .padding(horizontal = (18.scaler), vertical = (19.scaler)),
+                .padding(SocialLoginButtonStyle.padding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
 
-            //  아이콘
-            if (iconRes != null) {
+            style.iconRes?.let { iconRes ->
                 Image(
                     painter = painterResource(iconRes),
                     contentDescription = null,
-                    modifier = iconSize
+                    modifier = Modifier.size(style.iconSize)
                 )
 
-                Spacer(modifier = Modifier.width((8.scaler)))
+                Spacer(modifier = Modifier.width(SocialLoginButtonStyle.iconSpacing))
             }
 
             Text(
                 text = text,
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.Medium,
-                color = textColor,
-                fontFamily = FontFamily.Default // 안드로이드 기본 폰트 roboto 사용함.
+                color = style.textColor,
+                style = SocialLoginButtonStyle.labelStyle
             )
         }
     }

@@ -4,15 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.linku.design.theme.LinkuPreview
+import com.linku.design.theme.linkuColors
 import com.linku.login.ui.content.TermsAgreementContent
 import com.linku.login.ui.model.TermsAgreementEvent
 import com.linku.login.ui.model.TermsAgreementState
@@ -52,7 +53,7 @@ fun TermsAgreementSheetPreview() {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFFF5F6F9))
+                    .background(MaterialTheme.linkuColors.gray[100])
             )
 
             NoAnimBottomSheet(onDismissRequest = { }) {

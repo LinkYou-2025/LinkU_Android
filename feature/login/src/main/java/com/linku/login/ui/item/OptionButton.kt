@@ -9,23 +9,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.design.component.CheckIndicator
+import com.linku.design.preset.SignUpOptionStyle
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
+import com.linku.feature.component.CheckIndicator
 
 
 //젠더, 직업 선택 버튼
@@ -38,13 +36,7 @@ internal fun OptionButton(
 ) {
 
     val colorTheme = MaterialTheme.linkuColors
-    val shape = RoundedCornerShape(18.dp)
-
-    // 배경용 연한 그라데이션
-    val selectedBackground = listOf(
-        colorTheme.blue[200].copy(alpha = 0.18f),
-        colorTheme.purple[200].copy(alpha = 0.16f)
-    )
+    val shape = SignUpOptionStyle.shape
 
     Box(
         modifier = modifier
@@ -53,7 +45,7 @@ internal fun OptionButton(
             .then(
                 if (selected) {
                     Modifier.background(
-                        brush = Brush.horizontalGradient(selectedBackground),
+                        brush = SignUpOptionStyle.selectedBackground(colorTheme),
                         shape = shape
                     )
                 } else {
@@ -65,9 +57,7 @@ internal fun OptionButton(
             )
             .border(
                 width = 1.dp,
-                // ⭐ 여기서 메인 컬러를 바로 주입!
-                brush = if (selected) colorTheme.maincolor
-                else SolidColor(colorTheme.gray[400]),
+                brush = SignUpOptionStyle.border(selected, colorTheme),
                 shape = shape
             )
             .clickable(onClick = onClick)
@@ -90,7 +80,7 @@ internal fun OptionButton(
                 fontSize = 14.sp,
                 lineHeight = 20.sp, // 요구사항 반영
                 fontWeight = FontWeight.Normal,
-                color = if (selected) colorTheme.black else colorTheme.gray[500]
+                color = SignUpOptionStyle.textColor(selected, colorTheme)
             )
 
             // 선택된 경우만 체크 표시

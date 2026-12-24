@@ -64,7 +64,6 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.navigation.runtime.ktx)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.media3.common.ktx)
     //implementation(libs.androidx.storage)
     //implementation(libs.hilt.android)
     //implementation(libs.testng)
@@ -76,19 +75,8 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 
-    // coil 의존성 추가
-    implementation(libs.coil3.coil.compose)
-    implementation(libs.coil.network.okhttp)
-    implementation(libs.coil.svg)
-    implementation(libs.accompanist.systemuicontroller)
-
-    // Glide 의존성
-    implementation(libs.glide)
-
     // 의존성 정의
-    implementation(project(":core"))
-    implementation(project(":core:ui"))
-    implementation(project(":design"))
+    implementation(project(":feature"))
 
     // Hilt
     implementation(libs.hilt.android)

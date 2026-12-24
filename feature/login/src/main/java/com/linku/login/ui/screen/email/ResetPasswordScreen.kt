@@ -36,14 +36,14 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.model.auth.LoginType
-import com.linku.design.component.BottomGradientButton
-import com.linku.design.modal.ModalWindow
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.LocalStatusBarDarkIcons
 import com.linku.design.util.scaler
-import com.linku.login.R
+import com.linku.feature.component.BottomGradientButton
+import com.linku.feature.component.ModalWindow
 import com.linku.login.ui.alert.PasswordResetAlert
 import com.linku.login.ui.item.LoginTextField
 import com.linku.login.ui.item.ResetPasswordTopHeader
@@ -111,7 +111,7 @@ fun ResetPasswordScreen(
             Spacer(modifier = Modifier.height((48.scaler)))
 
             Image(
-                painter = painterResource(id = R.drawable.ic_logo_color),
+                painter = painterResource(id = R.drawable.ic_logo_color_login_email),
                 contentDescription = null,
                 modifier = Modifier
                     .width((56.scaler))

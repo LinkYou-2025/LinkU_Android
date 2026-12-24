@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 알림 화면에서 뒤로가기 선색과 재시도 아이콘의 알파를 유지합니다. -->
+    <item type="drawable" name="ic_back_app_curation_design_file_link_login_mypage_navigation">@drawable/ic_back_home_alarm</item>
+    <item type="drawable" name="ic_refresh_app_link_retry">@drawable/ic_refresh_curation_home_retry</item>
+</resources>

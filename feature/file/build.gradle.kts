@@ -101,9 +101,7 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     // 의존성 정의
-    implementation(project(":core"))
-    implementation(project(":core:ui"))
-    implementation(project(":design"))
+    implementation(project(":feature"))
 
     // Hilt
     implementation(libs.hilt.android)
@@ -114,7 +112,7 @@ dependencies {
 
     // Coil
     implementation(libs.coil3.coil.compose)
-    implementation(libs.coil.svg)
+    runtimeOnly(libs.coil.svg)
 
     // lazy grid
     implementation(libs.grid)

@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -31,14 +30,15 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.design.BrushText
-import com.linku.design.component.SkeletonBox
+import com.linku.design.R
+import com.linku.design.mapping.profileLoginLogoResOrNull
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.LinkuLogoStyle
 import com.linku.design.theme.ThemeProvider
-import com.linku.design.theme.font.Taebaek
 import com.linku.design.theme.linkuColors
-import com.linku.design.top.bar.AlarmButton
-import com.linku.mypage.R
+import com.linku.feature.alarm.AlarmButton
+import com.linku.feature.component.BrushText
+import com.linku.feature.component.SkeletonBox
 
 @Composable
 fun MypageTopBar(
@@ -79,14 +79,7 @@ fun MypageTopBar(
             ) {
                 Text(
                     text = buildAnnotatedString {
-                        withStyle(
-                            SpanStyle(
-                                fontSize = 24.sp,
-                                fontFamily = Taebaek.font,
-                                fontWeight = FontWeight.Normal,
-                                brush = colors.maincolor,
-                            )
-                        ) {
+                        withStyle(LinkuLogoStyle.span(colors.maincolor)) {
                             append("링큐")
                         }
                     }
@@ -152,11 +145,7 @@ fun MypageTopBar(
                             modifier = Modifier.padding(bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val iconRes = when (socialLoginType.lowercase()) {
-                                "kakao" -> R.drawable.ic_kakao_logo
-                                "google" -> R.drawable.ic_google_logo  // TODO: 구글 로고 리소스 수정 필요 (다현이에게 svg 파일로 받기)
-                                else -> null
-                            }
+                            val iconRes = profileLoginLogoResOrNull(socialLoginType)
 
                             if (iconRes != null) {
                                 Image(

@@ -48,12 +48,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -65,17 +62,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.core.model.FolderSimpleInfo
 import com.linku.design.R as DesignR
-import com.linku.design.component.TimedCustomToastMessage
 import com.linku.design.modifier.noRippleClickable
+import com.linku.design.preset.FileSheetStyle
+import com.linku.design.preset.OverlayScrim
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.color.ThemeColorScheme
 import com.linku.design.theme.linkuColors
-import com.linku.design.util.OuterShadowResourceImage
+import com.linku.feature.component.OuterShadowResourceImage
+import com.linku.feature.component.TimedCustomToastMessage
 import com.linku.file.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -88,8 +86,6 @@ private val MainContentBottomReservation = 130.dp
 private val SelectContentBottomReservation = 60.dp
 private val SelectedFolderFooterVisibleHeight = 160.dp
 private val FigmaSystemNavigationOverlayHeight = 60.dp
-private val SheetShape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
-private val ControlShape = RoundedCornerShape(18.dp)
 
 private enum class ScreenState {
     Main,
@@ -301,10 +297,10 @@ private fun ShareBottomSheetLayout(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         sheetGesturesEnabled = !isOpeningSystemShare,
-        shape = SheetShape,
+        shape = FileSheetStyle.shape,
         containerColor = colors.white,
         tonalElevation = 0.dp,
-        scrimColor = Color.Black.copy(alpha = 0.5f),
+        scrimColor = OverlayScrim,
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
@@ -469,14 +465,8 @@ private fun ShareBottomSheetLayout(
                         .align(Alignment.TopCenter)
                         .padding(top = 27.dp)
                         .dropShadow(
-                            shape = RoundedCornerShape(14.dp),
-                            shadow = Shadow(
-                                radius = 5.dp,
-                                spread = 0.dp,
-                                offset = DpOffset(x = 0.dp, y = 4.dp),
-                                color = Color(0xFFABABAB),
-                                alpha = 0.2f,
-                            ),
+                            shape = FileSheetStyle.feedbackShape,
+                            shadow = FileSheetStyle.feedbackShadow,
                         ),
                 )
             }
@@ -846,7 +836,7 @@ private fun FolderStructure(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.Center),
-            painter = painterResource(R.drawable.img_shared_bottom_sheet_folder_background),
+            painter = painterResource(DesignR.drawable.img_shared_bottom_sheet_folder_background),
             contentDescription = stringResource(
                 R.string.share_bottom_sheet_folder_background_description,
             ),
@@ -856,7 +846,7 @@ private fun FolderStructure(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter),
-            resId = R.drawable.img_shared_bottom_sheet_folder_mask,
+            resId = DesignR.drawable.img_shared_bottom_sheet_folder_mask,
             contentDescription = stringResource(
                 R.string.share_bottom_sheet_folder_front_description,
             ),
@@ -896,7 +886,7 @@ private fun ShareFolderMenu(
 ) {
     Row(
         modifier = modifier
-            .border(width = 1.dp, color = colors.gray[200], shape = ControlShape)
+            .border(width = 1.dp, color = colors.gray[200], shape = FileSheetStyle.controlShape)
             .noRippleClickable(
                 enabled = enabled,
                 role = Role.Button,
@@ -958,7 +948,7 @@ private fun ShareFolderMenu(
                 )
                 Image(
                     modifier = Modifier.size(width = 5.dp, height = 10.dp),
-                    painter = painterResource(R.drawable.img_right_arrow),
+                    painter = painterResource(DesignR.drawable.img_right_arrow),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(colors.gray[600]),
                 )
@@ -978,7 +968,7 @@ private fun ShareFolderMenu(
         if (showArrow) {
             Image(
                 modifier = Modifier.size(width = 7.dp, height = 13.171.dp),
-                painter = painterResource(R.drawable.img_right_arrow),
+                painter = painterResource(DesignR.drawable.img_right_arrow),
                 contentDescription = stringResource(
                     R.string.share_bottom_sheet_open_selection_description,
                 ),
@@ -996,8 +986,8 @@ private fun ShareLink(
 ) {
     Box(
         modifier = modifier
-            .background(colors.gray[100], ControlShape)
-            .border(width = 1.dp, color = colors.gray[200], shape = ControlShape),
+            .background(colors.gray[100], FileSheetStyle.controlShape)
+            .border(width = 1.dp, color = colors.gray[200], shape = FileSheetStyle.controlShape),
         contentAlignment = Alignment.Center,
     ) {
         when (state) {
@@ -1023,9 +1013,7 @@ private fun ShareLink(
                     .padding(horizontal = 18.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(
-                        brush = Brush.horizontalGradient(
-                            listOf(colors.gray[200], colors.gray[300]),
-                        ),
+                        brush = FileSheetStyle.linkPlaceholder(colors),
                     ),
             )
 
@@ -1044,8 +1032,8 @@ private fun LinkGenerationButton(
     Box(
         modifier = modifier
             .background(
-                brush = if (enabled) colors.maincolor else SolidColor(colors.gray[300]),
-                shape = ControlShape,
+                brush = FileSheetStyle.shareButtonBrush(enabled, colors),
+                shape = FileSheetStyle.controlShape,
             )
             .noRippleClickable(
                 enabled = enabled,
@@ -1073,14 +1061,14 @@ private fun LinkCopyButton(
 ) {
     Row(
         modifier = modifier
-            .border(width = 1.dp, color = colors.gray[300], shape = ControlShape)
+            .border(width = 1.dp, color = colors.gray[300], shape = FileSheetStyle.controlShape)
             .noRippleClickable(role = Role.Button, onClick = onCopy),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
             modifier = Modifier.size(19.dp),
-            painter = painterResource(R.drawable.icon_copy),
+            painter = painterResource(DesignR.drawable.icon_copy),
             contentDescription = stringResource(
                 R.string.share_bottom_sheet_copy_icon_description,
             ),
@@ -1104,14 +1092,14 @@ private fun LinkShareButton(
 ) {
     Row(
         modifier = modifier
-            .background(colors.maincolor, ControlShape)
+            .background(colors.maincolor, FileSheetStyle.controlShape)
             .noRippleClickable(role = Role.Button, onClick = onShare),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
             modifier = Modifier.size(19.dp),
-            painter = painterResource(R.drawable.icon_share),
+            painter = painterResource(DesignR.drawable.icon_share),
             contentDescription = stringResource(
                 R.string.share_bottom_sheet_share_icon_description,
             ),
@@ -1176,7 +1164,7 @@ private fun FolderSelectionRow(
     ) {
         Icon(
             modifier = Modifier.size(width = 17.dp, height = 13.dp),
-            painter = painterResource(R.drawable.ic_shared_bottom_sheet_folder_select),
+            painter = painterResource(DesignR.drawable.ic_shared_bottom_sheet_folder_select),
             contentDescription = stringResource(
                 R.string.share_bottom_sheet_folder_selection_description,
             ),
@@ -1208,13 +1196,7 @@ private fun SelectedFolderFooter(
         modifier = modifier
             .dropShadow(
                 shape = RectangleShape,
-                shadow = Shadow(
-                    radius = 15.dp,
-                    spread = 0.dp,
-                    offset = DpOffset(x = 0.dp, y = (-4).dp),
-                    color = Color(0xFF7C7C7C),
-                    alpha = 0.3f,
-                ),
+                shadow = FileSheetStyle.footerShadow,
             )
             .background(colors.white),
     ) {
@@ -1291,8 +1273,8 @@ private fun SelectActionButtons(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .background(colors.white, ControlShape)
-                .border(width = 1.dp, color = colors.gray[300], shape = ControlShape)
+                .background(colors.white, FileSheetStyle.controlShape)
+                .border(width = 1.dp, color = colors.gray[300], shape = FileSheetStyle.controlShape)
                 .noRippleClickable(role = Role.Button, onClick = onCancel),
             contentAlignment = Alignment.Center,
         ) {
@@ -1310,12 +1292,8 @@ private fun SelectActionButtons(
                 .weight(1f)
                 .fillMaxHeight()
                 .background(
-                    brush = if (applyEnabled) {
-                        colors.maincolor
-                    } else {
-                        SolidColor(colors.gray[300])
-                    },
-                    shape = ControlShape,
+                    brush = FileSheetStyle.shareButtonBrush(applyEnabled, colors),
+                    shape = FileSheetStyle.controlShape,
                 )
                 .noRippleClickable(
                     enabled = applyEnabled,

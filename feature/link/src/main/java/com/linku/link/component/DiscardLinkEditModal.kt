@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,17 +21,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R as DesignR
+import com.linku.feature.component.BrushText
 import com.linku.link.R
-import com.linku.design.BrushText
+import com.linku.design.component.ModalWindowStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
-import com.linku.design.theme.color.Basic
+import com.linku.design.preset.ConfirmationModalStyle
 import com.linku.design.theme.linkuColors
 
 /**
@@ -55,7 +55,7 @@ fun DiscardLinkEditModal(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(ModalWindowStyle.shape)
             .background(colors.white),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -66,7 +66,7 @@ fun DiscardLinkEditModal(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_linku_blur),
+                painter = painterResource(DesignR.drawable.ic_linku_blur),
                 contentDescription = null,
                 modifier = Modifier.height(25.dp),
             )
@@ -96,11 +96,11 @@ fun DiscardLinkEditModal(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .height(ConfirmationModalStyle.buttonHeight)
+                    .clip(ModalWindowStyle.buttonShape)
                     .border(
-                        border = BorderStroke(1.dp, brush = Basic.maincolor),
-                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, brush = colors.maincolor),
+                        shape = ModalWindowStyle.buttonShape,
                     )
                     .background(colors.white)
                     .noRippleClickable(onClick = onExit),
@@ -109,10 +109,7 @@ fun DiscardLinkEditModal(
                 BrushText(
                     text = stringResource(R.string.link_edit_discard_exit),
                     brush = colors.maincolor,
-                    style = TextStyle(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
+                    style = ConfirmationModalStyle.buttonLabel,
                 )
             }
 
@@ -121,16 +118,16 @@ fun DiscardLinkEditModal(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .height(ConfirmationModalStyle.buttonHeight)
+                    .clip(ModalWindowStyle.buttonShape)
                     .background(brush = colors.maincolor)
                     .noRippleClickable(onClick = onContinue),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(R.string.link_edit_discard_continue),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = ConfirmationModalStyle.buttonLabel.fontSize,
+                    fontWeight = ConfirmationModalStyle.buttonLabel.fontWeight,
                     color = colors.white,
                 )
             }

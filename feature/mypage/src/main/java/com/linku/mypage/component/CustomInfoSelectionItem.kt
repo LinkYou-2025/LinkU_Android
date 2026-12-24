@@ -9,24 +9,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.core.model.auth.Interest
+import com.linku.design.icon.iconPainter
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
-import com.linku.mypage.R
+import com.linku.design.theme.selection.CustomInfoSelectionStyle
 
 /**
  * 맞춤정보 항목의 아이콘, 선택 상태, 체크 표시를 한 행으로 표시합니다.
@@ -48,16 +48,13 @@ fun CustomInfoSelectionItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(CustomInfoSelectionStyle.shape)
             .border(
                 width = 1.dp,
-                color = if (isSelected) colors.blue[100] else colors.gray[200],
-                shape = RoundedCornerShape(18.dp)
+                color = CustomInfoSelectionStyle.borderColor(colors, isSelected),
+                shape = CustomInfoSelectionStyle.shape
             )
-            .background(
-                if (isSelected) Color(0xFFF5F8FF)
-                else colors.white
-            )
+            .background(CustomInfoSelectionStyle.backgroundColor(colors, isSelected))
             .noRippleClickable { onClick() }
             .padding(horizontal = 18.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -65,7 +62,7 @@ fun CustomInfoSelectionItem(
         Image(
             painter = iconPainter,
             contentDescription = null,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(CustomInfoSelectionStyle.iconSize)
         )
 
         Spacer(modifier = Modifier.width(8.dp))
@@ -79,12 +76,9 @@ fun CustomInfoSelectionItem(
         )
 
         Image(
-            painter = painterResource(
-                if (isSelected) R.drawable.ic_checkbox_checked
-                else R.drawable.ic_checkbox_empty_white
-            ),
+            painter = painterResource(CustomInfoSelectionStyle.checkIcon(isSelected)),
             contentDescription = null,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(CustomInfoSelectionStyle.iconSize)
         )
     }
 }
@@ -95,7 +89,7 @@ fun PreviewCustomInfoSelectionItem() {
     ThemeProvider {
         CustomInfoSelectionItem(
             text = "비즈니스/마케팅",
-            iconPainter = painterResource(com.linku.design.R.drawable.ic_interest_business),
+            iconPainter = Interest.BUSINESS.iconPainter,
             isSelected = true,
             onClick = {}
         )

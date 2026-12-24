@@ -30,12 +30,12 @@ import com.linku.curation.ui.util.CurationGradientCircleBackground
 import com.linku.curation.viewModel.CurationRemindViewModel
 import com.linku.curation.viewModel.intent.CurationRemindIntent
 import com.linku.curation.viewModel.sideeffect.CurationRemindSideEffect
-import com.linku.design.component.LinkCardItem
-import com.linku.design.component.LinkCardItemSkeleton
-import com.linku.design.component.TimedCustomToastMessage
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.util.scaler
 import java.time.LocalDate
+import com.linku.feature.card.LinkCardItem
+import com.linku.feature.card.LinkCardItemSkeleton
+import com.linku.feature.component.TimedCustomToastMessage
 
 @Composable
 fun CurationRemindScreen(

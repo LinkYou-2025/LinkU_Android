@@ -9,7 +9,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 /**
  * Modifier에 그라데이션 효과를 적용하는 확장 함수입니다.
  *
- * 이 함수는 [graphicsLayer]와 [drawWithCache]를 사용하여 콘텐츠 위에 지정된 [brush]를 덧그립니다.
+ * 알파가 0.99인 [graphicsLayer]에 콘텐츠를 먼저 그린 후 [drawWithCache]에서 [brush]를 덧그립니다.
+ * 앞뒤의 배경·클리핑 순서에 따라 합성 대상이 달라집니다.
  * 기본적으로 [BlendMode.SrcIn]을 사용하여 이미지나 아이콘의 형태에 맞춰 그라데이션 색상을 입히는 데 유용합니다.
  *
  * @param brush 콘텐츠에 적용할 그라데이션 [Brush].

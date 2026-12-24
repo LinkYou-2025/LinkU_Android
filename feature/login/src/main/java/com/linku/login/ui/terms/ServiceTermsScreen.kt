@@ -31,10 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.theme.LinkuPreview
-import com.linku.design.theme.font.Paperlogy
 import com.linku.design.theme.linkuColors
-import com.linku.login.R
+import com.linku.design.theme.linkuFont
 import com.linku.login.ui.item.AgreeFooterButton
 import com.linku.login.ui.terms.data.ServiceTermsData
 
@@ -81,7 +81,9 @@ fun ServiceTermsScreen(
                         .size(24.dp)
                 ) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_back),
+                        painter = painterResource(
+                            id = R.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation,
+                        ),
                         contentDescription = "뒤로가기",
                         modifier = Modifier.size(16.dp)
                     )
@@ -152,7 +154,7 @@ fun ServiceTermsScreen(
                             text = title,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            fontFamily = Paperlogy.font,
+                            fontFamily = MaterialTheme.linkuFont.font,
                             color = colorTheme.black
                         )
 
@@ -162,7 +164,7 @@ fun ServiceTermsScreen(
                             text = body,
                             fontSize = 14.sp,
                             lineHeight = 22.sp,
-                            fontFamily = Paperlogy.font,
+                            fontFamily = MaterialTheme.linkuFont.font,
                             color = colorTheme.black
                         )
                     }

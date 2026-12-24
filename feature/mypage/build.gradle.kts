@@ -66,7 +66,6 @@ dependencies {
 //    implementation(libs.androidx.navigation.compose.jvmstubs)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.compose.foundation)
-    implementation(libs.androidx.compose.material3)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
@@ -76,20 +75,12 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 
-    // coil 의존성 추가
-    implementation(libs.coil3.coil.compose)
-    implementation(libs.coil.network.okhttp)
-    implementation(libs.coil.svg)
-    implementation(libs.accompanist.systemuicontroller)
-
     // AI 요약 링크 목록의 커서 페이징 및 Compose 연동
     implementation(libs.paging.runtime)
     implementation(libs.paging.compose)
 
     // 의존성 정의
-    implementation(project(":core"))
-    implementation(project(":core:ui"))
-    implementation(project(":design"))
+    implementation(project(":feature"))
 
     // Hilt
     implementation(libs.hilt.android)

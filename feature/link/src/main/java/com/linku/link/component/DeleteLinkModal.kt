@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,17 +20,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.link.R
-import com.linku.design.BrushText
+import com.linku.design.R
+import com.linku.feature.component.BrushText
+import com.linku.design.component.ModalWindowStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
-import com.linku.design.theme.color.Basic
+import com.linku.design.preset.ConfirmationModalStyle
 import com.linku.design.theme.linkuColors
 
 @Composable
@@ -44,7 +43,7 @@ fun DeleteLinkModal(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(ModalWindowStyle.shape)
             .background(colors.white),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -87,9 +86,9 @@ fun DeleteLinkModal(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(BorderStroke(1.dp, brush = Basic.maincolor), RoundedCornerShape(14.dp))
+                    .height(ConfirmationModalStyle.buttonHeight)
+                    .clip(ModalWindowStyle.buttonShape)
+                    .border(BorderStroke(1.dp, brush = colors.maincolor), ModalWindowStyle.buttonShape)
                     .background(colors.white)
                     .noRippleClickable { onDismiss() },
                 contentAlignment = Alignment.Center
@@ -97,10 +96,7 @@ fun DeleteLinkModal(
                 BrushText(
                     text = "취소하기",
                     brush = colors.maincolor,
-                    style = TextStyle(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    style = ConfirmationModalStyle.buttonLabel
                 )
             }
 
@@ -109,16 +105,16 @@ fun DeleteLinkModal(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .height(ConfirmationModalStyle.buttonHeight)
+                    .clip(ModalWindowStyle.buttonShape)
                     .background(brush = colors.maincolor)
                     .noRippleClickable { onConfirm() },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "삭제하기",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = ConfirmationModalStyle.buttonLabel.fontSize,
+                    fontWeight = ConfirmationModalStyle.buttonLabel.fontWeight,
                     color = colors.white
                 )
             }

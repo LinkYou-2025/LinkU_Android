@@ -16,11 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.linku.curation.R
-import com.linku.design.component.SkeletonBox
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
+import com.linku.feature.component.SkeletonBox
 
 /**
  * [com.linku.curation.ui.header.CurationTopHeader] 레이아웃을 그대로 따라 만든 shimmer 스켈레톤 플레이스홀더.

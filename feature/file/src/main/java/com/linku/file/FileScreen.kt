@@ -34,11 +34,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.error.SameNameException
-import com.linku.design.component.TimedCustomToastMessage
-import com.linku.design.modal.ModalWindow
+import com.linku.design.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.color.CategoryColorStyle
 import com.linku.design.theme.linkuColors
+import com.linku.feature.component.ModalWindow
+import com.linku.feature.component.TimedCustomToastMessage
 import com.linku.file.ui.FileFab
 import com.linku.file.ui.FileFabItem
 import com.linku.file.ui.bottom.sheet.CategoryEditBottomSheet
@@ -681,7 +682,7 @@ fun FileScreen(
                 FileFabItem(
                     id = FILE_FAB_EDIT_FOLDER_ID,
                     labelRes = R.string.file_floating_menu_edit_folder,
-                    iconRes = R.drawable.ic_file_floating_menu_edit,
+                    iconRes = DesignR.drawable.ic_file_floating_menu_edit,
                     iconSize = DpSize(18.001.dp, 18.001.dp),
                 )
             }
@@ -689,7 +690,7 @@ fun FileScreen(
                 FileFabItem(
                     id = FILE_FAB_SHARE_FOLDER_ID,
                     labelRes = R.string.file_floating_menu_share_folder,
-                    iconRes = R.drawable.ic_file_floating_menu_share,
+                    iconRes = DesignR.drawable.ic_file_floating_menu_share,
                     iconSize = DpSize(19.dp, 19.dp),
                     rotationDegrees = -90f,
                 )
@@ -702,7 +703,7 @@ fun FileScreen(
                     FileFabItem(
                         id = FILE_FAB_DELETE_FOLDER_ID,
                         labelRes = R.string.file_floating_menu_delete_folder,
-                        iconRes = R.drawable.ic_file_floating_menu_delete,
+                        iconRes = DesignR.drawable.ic_file_floating_menu_delete,
                         iconSize = DpSize(17.5.dp, 21.dp),
                     ),
                 )
@@ -711,7 +712,7 @@ fun FileScreen(
                     FileFabItem(
                         id = FILE_FAB_LEAVE_FOLDER_ID,
                         labelRes = R.string.shared_folder_leave,
-                        iconRes = R.drawable.ic_file_floating_menu_leave,
+                        iconRes = DesignR.drawable.ic_file_floating_menu_leave,
                         iconSize = DpSize(19.dp, 19.dp),
                     ),
                 )

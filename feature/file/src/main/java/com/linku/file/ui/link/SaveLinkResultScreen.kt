@@ -1,7 +1,6 @@
 package com.linku.file.ui.link
 
 import android.util.Log
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,9 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -53,70 +50,29 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil3.compose.rememberAsyncImagePainter
 import com.linku.core.model.AiArticle
+import com.linku.core.model.CategoryType
+import com.linku.core.model.EmotionType
 import com.linku.core.model.LinkResultInfo
-import com.linku.design.BrushText
 import com.linku.design.R
+import com.linku.design.icon.iconPainter
 import com.linku.design.theme.color.CategoryColorStyle
+import com.linku.design.theme.link.LinkEditStyle
+import com.linku.design.theme.link.LinkOptionStyle
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
+import com.linku.feature.component.BrushText
 import java.time.OffsetDateTime
 
-private fun emotionDisplayName(id: Long?): String? = when (id) {
-    1L -> "즐거움"
-    2L -> "평온"
-    3L -> "설렘"
-    4L -> "슬픔"
-    5L -> "짜증"
-    6L -> "분노"
-    else -> null
-}
+private fun emotionDisplayName(id: Long?): String? = EmotionType.fromValue(id)?.tagName
 
-private val CATEGORY_NAMES: Map<Long, String> = mapOf(
-    1L to "어학",
-    2L to "뉴스",
-    3L to "공부법",
-    4L to "IT·개발",
-    5L to "자기계발",
-    6L to "취업·이직",
-    7L to "비즈니스 인사이트",
-    8L to "생산성·툴",
-    9L to "라이프스타일",
-    10L to "심리·자기이해",
-    11L to "에세이·칼럼",
-    12L to "트렌드",
-    13L to "디자인·예술",
-    14L to "영상·뮤직",
-    15L to "맛집·여행",
-    16L to "기타"
-)
+private fun categoryDisplayName(id: Long?): String? = id?.let { CategoryType.fromId(it)?.tagName }
 
-private fun categoryDisplayName(id: Long?): String? = id?.let { CATEGORY_NAMES[it] }
-
-// label -> id
+// 메뉴 순서는 서버 색상 맵을 따르지만 저장 결과 화면은 기존처럼 고정 이름과 일치하는 ID만 전송합니다.
 private fun categoryIdOf(label: String): Long? =
-    CATEGORY_NAMES.entries.firstOrNull { it.value == label }?.key
+    CategoryType.entries.firstOrNull { it.tagName == label }?.id
 
-private fun emotionIdOf(label: String): Long? = when (label) {
-    "즐거움" -> 1L; "평온" -> 2L; "설렘" -> 3L
-    "슬픔" -> 4L; "짜증" -> 5L; "분노" -> 6L
-    else -> null
-}
-
-// 변경: 벡터 리소스 사용
-private data class EmotionOpt(
-    val id: Long,
-    val label: String,
-    @DrawableRes val iconRes: Int
-)
-
-private val EMOTION_OPTIONS = listOf(
-    EmotionOpt(1, "즐거움", R.drawable.ic_joy),
-    EmotionOpt(2, "평온", R.drawable.ic_calm),
-    EmotionOpt(3, "설렘", R.drawable.ic_excite),
-    EmotionOpt(4, "슬픔", R.drawable.ic_sad),
-    EmotionOpt(5, "짜증", R.drawable.ic_irritation),
-    EmotionOpt(6, "분노", R.drawable.ic_anger),
-)
+private fun emotionIdOf(label: String): Long? =
+    EmotionType.entries.firstOrNull { it.tagName == label }?.value
 
 @Composable
 fun SaveLinkResultScreen(
@@ -282,8 +238,8 @@ fun SaveLinkResultScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 51.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .border(1.dp, colors.gray[200], RoundedCornerShape(18.dp))
+                        .clip(LinkEditStyle.fieldShape)
+                        .border(1.dp, colors.gray[200], LinkEditStyle.fieldShape)
                         .padding(horizontal = 22.dp, vertical = 15.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -300,9 +256,9 @@ fun SaveLinkResultScreen(
                     .fillMaxWidth()
                     .height(209.3.dp)
                     .padding(top = 18.dp, start = 20.dp, end = 20.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(LinkEditStyle.fieldShape)
                     .background(colors.gray[100])
-                    .border(1.dp, colors.gray[200], RoundedCornerShape(18.dp)),
+                    .border(1.dp, colors.gray[200], LinkEditStyle.fieldShape),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (!imageUrl.isNullOrBlank()) {
@@ -367,7 +323,7 @@ fun SaveLinkResultScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 51.dp)
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(LinkEditStyle.fieldShape)
                             .background(colors.gray[100])
                             .padding(horizontal = 22.dp, vertical = 15.dp),
                         contentAlignment = Alignment.CenterStart
@@ -515,19 +471,8 @@ fun SaveLinkResultScreen(
                             .fillMaxWidth()
                             .heightIn(min = 51.dp)
                             .padding(top = 15.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(
-                                if (isSummaryEmpty) {
-                                    SolidColor(colors.gray[100])
-                                } else {
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            colors.blue[200].copy(alpha = 0.1f),
-                                            colors.purple[200].copy(alpha = 0.1f)
-                                        )
-                                    )
-                                }
-                            )
+                            .clip(LinkEditStyle.fieldShape)
+                            .background(LinkEditStyle.summaryBackground(colors, isSummaryEmpty))
                             .padding(horizontal = 22.dp, vertical = 20.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
@@ -576,7 +521,7 @@ fun SaveLinkResultScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 51.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(LinkEditStyle.fieldShape)
                         .background(colors.gray[100])
                         .padding(horizontal = 22.dp, vertical = 15.dp)
                         .then(
@@ -684,7 +629,7 @@ fun SaveLinkResultScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0x66000000))
+                    .background(LinkEditStyle.modalScrim)
                     .zIndex(1f)
                     .clickable(enabled = false) {},
                 contentAlignment = Alignment.Center
@@ -734,7 +679,7 @@ fun SaveLinkResultScreen(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Image(
-                    painter = painterResource(R.drawable.ic_link_go),
+                    painter = painterResource(R.drawable.ic_link_go_app_home_link_open_link),
                     contentDescription = null,
                     modifier = Modifier.height(14.dp)
                 )
@@ -996,7 +941,7 @@ private fun TopBar(
                     tags.forEach { tag ->
                         Row(
                             modifier = Modifier
-                                .background(colors.blue[50], RoundedCornerShape(10.dp))
+                                .background(colors.blue[50], LinkOptionStyle.chipShape)
                                 .padding(horizontal = 10.dp, vertical = 8.5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1036,7 +981,7 @@ private fun CategoryChipEditable(
         Row(
             modifier = Modifier
                 .heightIn(min = 26.dp)
-                .background(colors.blue[50], RoundedCornerShape(10.dp))
+                .background(colors.blue[50], LinkOptionStyle.chipShape)
                 .clickable { expanded = true }
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1059,14 +1004,14 @@ private fun CategoryChipEditable(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(18.dp),
+            shape = LinkOptionStyle.menuShape,
             containerColor = colors.white,
             offset = DpOffset(0.dp, 10.dp),
         ) {
             Column(
                 modifier = Modifier
                     .width(205.dp)
-                    .heightIn(max = 264.dp)
+                    .heightIn(max = LinkOptionStyle.maxMenuHeight)
                     .padding(vertical = 12.5.dp)
                     .verticalScroll(rememberScrollState())
             ) {
@@ -1088,8 +1033,8 @@ private fun CategoryChipEditable(
                         Spacer(Modifier.width(12.dp))
                         Text(
                             text = name,
-                            color = if (selected) colors.blue[300] else colors.gray[800],
-                            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                            color = LinkOptionStyle.textColor(colors, selected),
+                            fontWeight = LinkOptionStyle.fontWeight(selected),
                             fontSize = 14.sp,
                             fontFamily = font
                         )
@@ -1114,7 +1059,7 @@ private fun EmotionChipEditable(
         Row(
             modifier = Modifier
                 .heightIn(min = 26.dp)
-                .background(colors.blue[50], RoundedCornerShape(10.dp))
+                .background(colors.blue[50], LinkOptionStyle.chipShape)
                 .clickable { expanded = true }
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1137,24 +1082,24 @@ private fun EmotionChipEditable(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(18.dp),
+            shape = LinkOptionStyle.menuShape,
             containerColor = colors.white,
             offset = DpOffset(0.dp, 10.dp),
         ) {
             Column(
                 modifier = Modifier
                     .width(151.dp)
-                    .heightIn(max = 264.dp)
+                    .heightIn(max = LinkOptionStyle.maxMenuHeight)
                     .padding(top = 12.dp, start = 16.dp, end = 56.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                EMOTION_OPTIONS.forEach { emo ->
-                    val selected = emo.label == label
+                EmotionType.entries.forEach { emotion ->
+                    val selected = emotion.tagName == label
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                onSelected(emo.label)
+                                onSelected(emotion.tagName)
                                 expanded = false
                             }
                             .padding(bottom = 12.dp),
@@ -1169,17 +1114,16 @@ private fun EmotionChipEditable(
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
-                                painter = painterResource(emo.iconRes),
-                                contentDescription = emo.label,
+                                painter = emotion.iconPainter,
+                                contentDescription = emotion.tagName,
                                 modifier = Modifier.size(29.dp)
                             )
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = emo.label,
-                            color = if (selected) colors.blue[300]
-                            else colors.gray[800],
-                            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                            text = emotion.tagName,
+                            color = LinkOptionStyle.textColor(colors, selected),
+                            fontWeight = LinkOptionStyle.fontWeight(selected),
                             fontSize = 14.sp,
                             fontFamily = font
                         )

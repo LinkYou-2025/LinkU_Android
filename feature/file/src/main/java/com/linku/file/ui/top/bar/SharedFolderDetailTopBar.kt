@@ -31,11 +31,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linku.design.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
-import com.linku.file.R
 
 /**
  * 공유폴더 상세 화면의 그라데이션 상단 영역과 케밥 메뉴를 렌더링합니다.
@@ -80,7 +80,7 @@ internal fun SharedFolderDetailTopBar(
             .background(colors.maincolor),
     ) {
         Icon(
-            painter = painterResource(com.linku.design.R.drawable.linku_logo),
+            painter = painterResource(R.drawable.ic_logo_white),
             contentDescription = null,
             tint = colors.white,
             modifier = Modifier
@@ -108,7 +108,7 @@ internal fun SharedFolderDetailTopBar(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Image(
-                    painter = painterResource(com.linku.design.R.drawable.ic_back_white),
+                    painter = painterResource(R.drawable.ic_back_white),
                     contentDescription = null,
                     modifier = Modifier.size(width = 12.dp, height = 18.dp),
                 )
@@ -141,7 +141,7 @@ internal fun SharedFolderDetailTopBar(
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 Icon(
-                    painter = painterResource(com.linku.design.R.drawable.ic_more),
+                    painter = painterResource(R.drawable.ic_more_app_home_link_common_menu),
                     contentDescription = null,
                     tint = colors.white,
                     modifier = Modifier.size(width = 3.dp, height = 17.dp),

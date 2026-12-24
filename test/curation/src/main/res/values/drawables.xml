@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 카드의 회색 더보기와 큐레이션 재시도 아이콘의 알파를 유지합니다. -->
+    <item type="drawable" name="ic_more_app_home_link_common_menu">@drawable/ic_more_design_mypage_common_menu</item>
+    <item type="drawable" name="ic_refresh_app_link_retry">@drawable/ic_refresh_curation_home_retry</item>
+</resources>

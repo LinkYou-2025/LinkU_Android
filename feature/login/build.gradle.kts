@@ -93,7 +93,6 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.tools.core)
     implementation(libs.androidx.compose.foundation)
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.lifecycle.runtime.compose)
     androidTestImplementation(libs.androidx.ui.test.android)
     androidTestImplementation(libs.androidx.compose.testing)
@@ -105,13 +104,10 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 
-    implementation(libs.accompanist.navigation.animation)
     implementation(libs.androidx.navigation.compose)
 
     // 의존성 정의
-    implementation(project(":core"))
-    implementation(project(":core:ui"))
-    implementation(project(":design"))
+    implementation(project(":feature"))
 
 
     // 여기에 추가
@@ -145,11 +141,8 @@ dependencies {
     implementation(libs.google.identity.googleid)
 
     implementation(libs.androidx.security.crypto)
-    implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
 
     implementation(libs.kotlinx.coroutines.android)
-
-    implementation(libs.lottie)
 }

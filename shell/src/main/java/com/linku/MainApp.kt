@@ -6,8 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.linku.feature.alarm.AlarmAllowDialog
 import com.linku.navigation.HandleNewIntentDeepLinks
-import com.linku.design.AlarmAllowDialog
 import com.linku.navigation.AppNavHost
 import com.linku.navigation.AppShell
 import com.linku.navigation.ClipboardEntryEffect

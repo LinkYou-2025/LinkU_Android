@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import com.linku.component.LinkuNavigationBar
+import com.linku.design.preset.OverlayScrim
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.util.EdgeToEdgeSystemBars
 import com.linku.design.util.LocalScaffoldBackgroundReporter
@@ -152,7 +153,7 @@ fun MainScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.5f))
+                        .background(OverlayScrim)
                 )
             }
 

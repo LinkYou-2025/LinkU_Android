@@ -3,7 +3,6 @@ package com.linku.link.screen
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,23 +54,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.rememberAsyncImagePainter
-import com.linku.link.R
+import com.linku.design.R
+import com.linku.feature.component.TimedCustomToastMessage
 import com.linku.core.model.JobType
 import com.linku.core.model.TempImageFile
 import com.linku.core.model.link.ToastEvent
-import com.linku.design.component.TimedCustomToastMessage
+import com.linku.design.component.GradientButtonStyle
 import com.linku.design.modifier.noRippleClickable
-import com.linku.design.theme.LocalFontTheme
+import com.linku.design.preset.SaveLinkFieldStyle
 import com.linku.design.theme.ThemeProvider
-import com.linku.design.theme.color.Basic
 import com.linku.design.theme.linkuColors
+import com.linku.design.theme.linkuFont
 import com.linku.link.component.EmotionSelect
 import com.linku.link.component.SituationSelect
 import com.linku.link.util.toTempFile
@@ -239,7 +238,7 @@ fun SaveLinkScreen(
                     .padding(top = 59.dp, start = 20.dp, end = 20.dp, bottom = 22.dp)
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_back),
+                    painter = painterResource(R.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation),
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.CenterStart)
@@ -251,7 +250,7 @@ fun SaveLinkScreen(
                     text = "새로운 링크",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
-                    fontFamily = LocalFontTheme.current.font,
+                    fontFamily = MaterialTheme.linkuFont.font,
                     color = colors.black,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -280,20 +279,9 @@ fun SaveLinkScreen(
                         .fillMaxWidth()
                         .padding(top = 13.dp, start = 20.dp, end = 20.dp)
                         .height(52.dp)
-                        .then(
-                            if (url == "") {
-                                Modifier.border(
-                                    1.dp,
-                                    color = Basic.gray[200],
-                                    shape = RoundedCornerShape(20.dp)
-                                )
-                            } else {
-                                Modifier.border(
-                                    width = 1.dp,
-                                    brush = Basic.maincolor,
-                                    shape = RoundedCornerShape(18.dp)
-                                )
-                            }
+                        .border(
+                            border = SaveLinkFieldStyle.border(url.isEmpty(), colors),
+                            shape = if (url.isEmpty()) SaveLinkFieldStyle.emptyShape else SaveLinkFieldStyle.shape
                         )
                         .padding(horizontal = 22.dp, vertical = 16.dp),
                     contentAlignment = Alignment.CenterStart
@@ -313,13 +301,7 @@ fun SaveLinkScreen(
                         value = url,
                         onValueChange = onUrlChange,
                         singleLine = true,
-                        textStyle = TextStyle(
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = colors.black,
-                            fontFamily = LocalFontTheme.current.font
-                        ),
+                        textStyle = SaveLinkFieldStyle.text(colors, MaterialTheme.linkuFont.font),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -350,20 +332,9 @@ fun SaveLinkScreen(
                         .fillMaxWidth()
                         .padding(top = 14.dp, start = 20.dp, end = 20.dp)
                         .heightIn(min = 50.dp)
-                        .then(
-                            if (title.isEmpty()) {
-                                Modifier.border(
-                                    1.dp,
-                                    color = Basic.gray[200],
-                                    shape = RoundedCornerShape(20.dp)
-                                )
-                            } else {
-                                Modifier.border(
-                                    width = 1.dp,
-                                    brush = Basic.maincolor,
-                                    shape = RoundedCornerShape(18.dp)
-                                )
-                            }
+                        .border(
+                            border = SaveLinkFieldStyle.border(title.isEmpty(), colors),
+                            shape = if (title.isEmpty()) SaveLinkFieldStyle.emptyShape else SaveLinkFieldStyle.shape
                         )
                         .padding(horizontal = 22.dp, vertical = 15.dp),
                     contentAlignment = Alignment.CenterStart
@@ -385,13 +356,7 @@ fun SaveLinkScreen(
                                 onTitleChange(newTitle)
                             }
                         },
-                        textStyle = TextStyle(
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = colors.black,
-                            fontFamily = LocalFontTheme.current.font
-                        ),
+                        textStyle = SaveLinkFieldStyle.text(colors, MaterialTheme.linkuFont.font),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -483,19 +448,9 @@ fun SaveLinkScreen(
                         .fillMaxWidth()
                         .padding(top = 13.dp, start = 20.dp, end = 20.dp)
                         .heightIn(min = 52.dp)
-                        .then(
-                            if (memo.isEmpty()) {
-                                Modifier.border(
-                                    width = 1.dp,
-                                    color = colors.gray[200],
-                                    shape = RoundedCornerShape(18.dp)
-                                )
-                            } else {
-                                Modifier.border(
-                                    border = BorderStroke(width = 1.dp, brush = Basic.maincolor),
-                                    shape = RoundedCornerShape(18.dp)
-                                )
-                            }
+                        .border(
+                            border = SaveLinkFieldStyle.border(memo.isEmpty(), colors),
+                            shape = SaveLinkFieldStyle.shape
                         )
                         .padding(horizontal = 22.dp, vertical = 16.dp),
                     contentAlignment = Alignment.CenterStart
@@ -514,13 +469,7 @@ fun SaveLinkScreen(
                     BasicTextField(
                         value = memo,
                         onValueChange = { if (it.length <= 200) onMemoChange(it) },
-                        textStyle = TextStyle(
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = colors.black,
-                            fontFamily = LocalFontTheme.current.font
-                        ),
+                        textStyle = SaveLinkFieldStyle.text(colors, MaterialTheme.linkuFont.font),
                         modifier = Modifier
                             .fillMaxWidth()
                             .onFocusChanged { isMemoFocused = it.isFocused }
@@ -621,13 +570,13 @@ fun SaveLinkScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(GradientButtonStyle.shape)
                         .noRippleClickable(enabled = isSaveButtonEnabled) {
                             onSaveButtonClick()
                         }
                         .then(
                             if (isSaveButtonEnabled) {
-                                Modifier.background(Basic.maincolor)
+                                Modifier.background(colors.maincolor)
                             } else {
                                 Modifier.background(colors.gray[300])
                             }

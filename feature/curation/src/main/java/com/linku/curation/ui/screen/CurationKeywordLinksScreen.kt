@@ -30,11 +30,11 @@ import com.linku.curation.ui.util.CurationGradientCircleBackground
 import com.linku.curation.viewModel.CurationKeywordLinksViewModel
 import com.linku.curation.viewModel.intent.CurationKeywordLinksIntent
 import com.linku.curation.viewModel.sideeffect.CurationKeywordLinksSideEffect
-import com.linku.design.component.LinkCardItem
-import com.linku.design.component.LinkCardItemSkeleton
-import com.linku.design.component.TimedCustomToastMessage
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.util.scaler
+import com.linku.feature.card.LinkCardItem
+import com.linku.feature.card.LinkCardItemSkeleton
+import com.linku.feature.component.TimedCustomToastMessage
 
 /**
  * 큐레이션 워드클라우드(#43-1)에서 키워드 하나를 클릭했을 때 보여주는 관련 링크 목록(#43-2) 화면.
