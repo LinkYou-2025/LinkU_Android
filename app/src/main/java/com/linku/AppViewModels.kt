@@ -5,14 +5,14 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.linku.file.deeplink.DeepLinkHandlerViewModel
-import com.linku.file.FileViewModel
-import com.linku.file.viewmodel.folder.state.FolderStateViewModel
-import com.linku.home.HomeViewModel
-import com.linku.link.viewmodel.LinkViewModel
-import com.linku.login.viewmodel.LoginViewModel
-import com.linku.mypage.MyPageViewModel
-import com.linku.search.SearchViewModel
+import com.linku.file.presentation.deeplink.DeepLinkHandlerViewModel
+import com.linku.file.presentation.FileViewModel
+import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
+import com.linku.home.presentation.HomeViewModel
+import com.linku.link.presentation.viewmodel.LinkViewModel
+import com.linku.login.presentation.viewmodel.LoginViewModel
+import com.linku.mypage.presentation.MyPageViewModel
+import com.linku.search.presentation.SearchViewModel
 
 /**
  * 앱 전역에서 공유하는 ViewModel 모음입니다.

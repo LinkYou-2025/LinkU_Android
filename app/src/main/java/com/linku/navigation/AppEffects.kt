@@ -15,11 +15,11 @@ import com.linku.R
 import com.linku.SharedUrlError
 import com.linku.SideEffect
 import com.linku.core.navigation.LinkuRoute
-import com.linku.home.HomeViewModel
-import com.linku.home.component.ObserveClipboardLinkOnAppEntry
-import com.linku.home.model.ClipboardLinkCandidate
-import com.linku.link.viewmodel.LinkViewModel
-import com.linku.login.navigation.LoginRoute
+import com.linku.home.presentation.HomeViewModel
+import com.linku.home.presentation.component.ObserveClipboardLinkOnAppEntry
+import com.linku.home.presentation.model.ClipboardLinkCandidate
+import com.linku.link.presentation.viewmodel.LinkViewModel
+import com.linku.login.presentation.navigation.LoginRoute
 
 /** 네트워크 연결이 끊기면 안내 토스트를 표시합니다. */
 @Composable

@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.linku.core.navigation.LinkuRoute
-import com.linku.login.navigation.LoginRoute
+import com.linku.login.presentation.navigation.LoginRoute
 
 /**
  * 홈 탭(메인 4개 탭)에서만 "두 번 눌러 종료".

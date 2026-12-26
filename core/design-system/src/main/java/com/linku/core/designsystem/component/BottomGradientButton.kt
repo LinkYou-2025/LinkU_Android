@@ -1,0 +1,147 @@
+package com.linku.core.designsystem.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.linku.core.designsystem.theme.LinkuPreview
+import com.linku.core.designsystem.theme.linkuColors
+import com.linku.core.designsystem.util.scaler
+
+/**
+ * [GradientButtonCore]에 하단 여백을 더합니다. [label]은 기본값인 빈 문자열일 때만 숨깁니다.
+ * [enabled]가 참일 때만 [onClick]을 실행하며, 화면 하단 정렬은 호출부가 [modifier]로 지정합니다.
+ *
+ * 키보드가 보이면 20dp를 우선 적용합니다. 그 외에는 내비게이션 바의 하단 인셋 유무에 따라
+ * 현재 창 높이의 16/917 또는 24/917을 적용합니다. 인셋 자체를 소비하지 않습니다.
+ */
+@Composable
+fun BottomGradientButton(
+    modifier: Modifier = Modifier,
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    label: String = "",
+) {
+    val colorTheme = MaterialTheme.linkuColors
+    val density = LocalDensity.current
+
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    val navBottom = WindowInsets.navigationBars.getBottom(density)
+    // 하단 여백은 공통 배율과 별개로 실제 창 높이를 기준으로 계산합니다.
+    val screenHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+
+    val bottomPadding = when {
+        imeBottom > 0 -> 20.dp
+        navBottom > 0 -> screenHeight * (16f / 917f)
+        else -> screenHeight * (24f / 917f)
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = 19.scaler,
+                end = 19.scaler,
+                bottom = bottomPadding
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (label.isNotEmpty()) {
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight(400),
+                color = colorTheme.gray[600],
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(15.dp))
+        }
+
+        GradientButtonCore(
+            text = text,
+            enabled = enabled,
+            onClick = onClick
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BottomGradientButtonEnabledPreview() {
+    LinkuPreview {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.White),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            BottomGradientButton(
+                text = "인증하기",
+                enabled = true,
+                onClick = {}
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "BottomGradientButton - With Label")
+@Composable
+private fun BottomGradientButtonWithLabelPreview() {
+    LinkuPreview {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.White),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            BottomGradientButton(
+                text = "링크 저장하러 가기",
+                enabled = true,
+                onClick = {},
+                label = "이번 달은 선택하신 상황/감정이 없네요!"
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BottomGradientButtonDisabledPreview() {
+    LinkuPreview {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.White),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            BottomGradientButton(
+                text = "인증메일 발송",
+                enabled = false,
+                onClick = {}
+            )
+        }
+    }
+}

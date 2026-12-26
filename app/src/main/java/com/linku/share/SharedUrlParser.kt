@@ -1,8 +1,8 @@
 package com.linku.share
 
-import com.linku.core.util.UrlValidationResult
-import com.linku.core.util.extractWebUrls
-import com.linku.core.util.validateUrlInput
+import com.linku.core.presentation.util.UrlValidationResult
+import com.linku.core.presentation.util.extractWebUrls
+import com.linku.core.presentation.util.validateUrlInput
 
 /**
  * 외부 앱이 `ACTION_SEND`로 공유한 텍스트에서 저장할 웹 URL을 추출합니다.

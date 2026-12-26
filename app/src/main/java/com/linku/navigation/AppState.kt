@@ -12,10 +12,10 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.linku.core.model.alarm.AlarmType
+import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.navigation.LinkuRoute
-import com.linku.link.navigation.LinkRoute
-import com.linku.link.viewmodel.LinkViewModel
+import com.linku.link.presentation.navigation.LinkRoute
+import com.linku.link.presentation.viewmodel.LinkViewModel
 
 /**
  * 앱 최상위 내비게이션과 앱 전역 셸 UI 상태를 한곳에서 관리하는 상태 홀더입니다.

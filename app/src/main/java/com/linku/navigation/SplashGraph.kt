@@ -6,12 +6,12 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import com.linku.MainViewModel
-import com.linku.splash.Splash
-import com.linku.core.model.alarm.AlarmType
-import com.linku.home.HomeViewModel
+import com.linku.splash.presentation.Splash
+import com.linku.core.domain.model.alarm.AlarmType
+import com.linku.home.presentation.HomeViewModel
 import kotlinx.coroutines.launch
 import com.linku.core.navigation.LinkuRoute
-import com.linku.login.navigation.LoginRoute
+import com.linku.login.presentation.navigation.LoginRoute
 
 /**
  * 스플래시 화면과 자동 로그인 결과에 따른 첫 화면 전환을 내비게이션 그래프에 등록합니다.

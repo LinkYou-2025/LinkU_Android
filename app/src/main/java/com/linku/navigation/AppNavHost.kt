@@ -11,14 +11,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import com.linku.AppViewModels
-import com.linku.curation.navigation.curationGraph
-import com.linku.file.deeplink.openDeepLinkGraph
-import com.linku.file.navigation.fileGraph
-import com.linku.home.navigation.homeGraph
-import com.linku.link.navigation.linkGraph
-import com.linku.login.navigation.LoginRoute
-import com.linku.login.navigation.loginGraph
-import com.linku.mypage.navigation.myPageGraph
+import com.linku.curation.presentation.navigation.curationGraph
+import com.linku.file.presentation.deeplink.openDeepLinkGraph
+import com.linku.file.presentation.navigation.fileGraph
+import com.linku.home.presentation.navigation.homeGraph
+import com.linku.link.presentation.navigation.linkGraph
+import com.linku.login.presentation.navigation.LoginRoute
+import com.linku.login.presentation.navigation.loginGraph
+import com.linku.mypage.presentation.navigation.myPageGraph
 
 /**
  * 앱 최상위 내비게이션 호스트에 각 모듈의 그래프를 연결합니다.

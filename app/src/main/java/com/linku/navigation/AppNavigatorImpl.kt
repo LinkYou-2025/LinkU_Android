@@ -2,8 +2,8 @@ package com.linku.navigation
 
 import com.linku.core.navigation.AppNavigator
 import com.linku.core.navigation.LinkuRoute
-import com.linku.link.navigation.LinkRoute
-import com.linku.link.viewmodel.LinkViewModel
+import com.linku.link.presentation.navigation.LinkRoute
+import com.linku.link.presentation.viewmodel.LinkViewModel
 
 /**
  * [AppNavigator]의 앱 구현입니다. 기능 모듈의 이동 요청을 앱 내비게이션으로 옮깁니다.

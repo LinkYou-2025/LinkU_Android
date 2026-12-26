@@ -2,7 +2,7 @@ package com.linku.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.geometry.Size
-import com.linku.design.preset.NavigationBarStyle
+import com.linku.core.designsystem.preset.NavigationBarStyle
 
 /*
 * 메인 레이아웃의 바텀 내비게이션 바에 사용되는 아이템.

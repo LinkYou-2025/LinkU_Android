@@ -1,7 +1,7 @@
 package com.linku.navigation
 
 import com.linku.core.navigation.LinkuRoute
-import com.linku.curation.navigation.CurationRoute
+import com.linku.curation.presentation.navigation.CurationRoute
 
 /**
  * 라우트가 하단 내비게이션 바 표시에 대해 갖는 정책입니다.

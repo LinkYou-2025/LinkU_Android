@@ -5,16 +5,16 @@ import android.widget.Toast
 import androidx.navigation.NavHostController
 import com.linku.MainViewModel
 import com.linku.R
-import com.linku.core.model.alarm.AlarmType
-import com.linku.core.usecase.AcceptSharedFolderInvitationResult
-import com.linku.file.deeplink.DeepLinkHandlerViewModel
-import com.linku.file.deeplink.showAcceptedSharedFolder
-import com.linku.file.FileViewModel
-import com.linku.file.viewmodel.folder.state.FolderStateViewModel
+import com.linku.core.domain.model.alarm.AlarmType
+import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
+import com.linku.file.presentation.deeplink.DeepLinkHandlerViewModel
+import com.linku.file.presentation.deeplink.showAcceptedSharedFolder
+import com.linku.file.presentation.FileViewModel
+import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import com.linku.core.navigation.LinkuRoute
-import com.linku.login.navigation.LoginRoute
+import com.linku.login.presentation.navigation.LoginRoute
 
 /**
  * 로그인 성공 이후의 화면 전환을 처리합니다.

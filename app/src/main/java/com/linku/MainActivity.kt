@@ -6,8 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.linku.core.model.alarm.AlarmType
-import com.linku.design.theme.ThemeProvider
+import com.linku.core.domain.model.alarm.AlarmType
+import com.linku.core.designsystem.theme.ThemeProvider
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
 

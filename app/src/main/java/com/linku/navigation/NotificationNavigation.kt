@@ -1,10 +1,10 @@
 package com.linku.navigation
 
 import androidx.navigation.NavHostController
-import com.linku.core.model.alarm.AlarmType
+import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.navigation.LinkuRoute
-import com.linku.curation.navigation.CurationRoute
-import com.linku.link.navigation.LinkRoute
+import com.linku.curation.presentation.navigation.CurationRoute
+import com.linku.link.presentation.navigation.LinkRoute
 import java.util.Calendar
 
 /**

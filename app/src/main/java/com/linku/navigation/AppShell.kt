@@ -4,10 +4,10 @@ import androidx.compose.runtime.Composable
 import com.linku.CenterButtonProp
 import com.linku.MainScreen
 import com.linku.NavigationBarProp
-import com.linku.file.viewmodel.folder.state.FileNavigationState
-import com.linku.file.viewmodel.folder.state.FolderStateViewModel
-import com.linku.search.SearchOverlay
-import com.linku.search.SearchViewModel
+import com.linku.file.presentation.viewmodel.folder.state.FileNavigationState
+import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
+import com.linku.search.presentation.SearchOverlay
+import com.linku.search.presentation.SearchViewModel
 
 /**
  * [AppState]와 앱 전역 상태를 [MainScreen]의 UI 속성으로 옮겨 연결하는 앱 셸입니다.

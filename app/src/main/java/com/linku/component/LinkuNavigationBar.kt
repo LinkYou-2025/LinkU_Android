@@ -26,12 +26,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.linku.design.modifier.noRippleClickable
-import com.linku.design.preset.NavigationBarStyle
-import com.linku.design.preset.navigationIconGradient
-import com.linku.design.theme.ThemeProvider
-import com.linku.design.theme.linkuColors
-import com.linku.design.theme.linkuFont
+import com.linku.core.designsystem.modifier.noRippleClickable
+import com.linku.core.designsystem.preset.NavigationBarStyle
+import com.linku.core.designsystem.preset.navigationIconGradient
+import com.linku.core.designsystem.theme.ThemeProvider
+import com.linku.core.designsystem.theme.linkuColors
+import com.linku.core.designsystem.theme.linkuFont
 import com.linku.navigation.LinkuNavigationItem
 
 /*

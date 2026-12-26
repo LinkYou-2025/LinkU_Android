@@ -3,12 +3,12 @@ package com.linku.navigation
 import androidx.navigation.NavHostController
 import com.linku.MainViewModel
 import com.linku.core.navigation.LinkuRoute
-import com.linku.file.deeplink.DeepLinkHandlerViewModel
-import com.linku.file.FileViewModel
-import com.linku.file.viewmodel.folder.state.FolderStateViewModel
-import com.linku.home.HomeViewModel
-import com.linku.search.SearchViewModel
-import com.linku.login.navigation.LoginRoute
+import com.linku.file.presentation.deeplink.DeepLinkHandlerViewModel
+import com.linku.file.presentation.FileViewModel
+import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
+import com.linku.home.presentation.HomeViewModel
+import com.linku.search.presentation.SearchViewModel
+import com.linku.login.presentation.navigation.LoginRoute
 
 /**
  * 로그아웃이나 탈퇴가 끝난 뒤 이전 사용자 상태를 정리하고 로그인 화면으로 돌아갑니다.

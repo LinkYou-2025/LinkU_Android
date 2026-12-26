@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.linku.feature.alarm.AlarmAllowDialog
+import com.linku.core.designsystem.alarm.AlarmAllowDialog
 import com.linku.navigation.HandleNewIntentDeepLinks
 import com.linku.navigation.AppNavHost
 import com.linku.navigation.AppShell
@@ -19,7 +19,7 @@ import com.linku.navigation.SessionNavigationEffect
 import com.linku.navigation.SharedUrlEffect
 import com.linku.navigation.UserBasicsEffect
 import com.linku.navigation.rememberAppState
-import com.linku.search.SearchBackHandler
+import com.linku.search.presentation.SearchBackHandler
 
 /**
  * 앱 전역 상태와 셸, 내비게이션 호스트를 조립하는 앱의 합성 루트입니다.

@@ -19,9 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.linku.core.designsystem.R
-import com.linku.design.preset.NavigationBarStyle
-import com.linku.design.preset.navigationIconGradient
-import com.linku.design.theme.linkuColors
+import com.linku.core.designsystem.preset.NavigationBarStyle
+import com.linku.core.designsystem.preset.navigationIconGradient
+import com.linku.core.designsystem.theme.linkuColors
 
 /*
 * 내비게이션 바 중앙에 들어갈 링크 추가 버튼 컴포넌트

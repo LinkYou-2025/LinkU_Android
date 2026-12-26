@@ -27,11 +27,11 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import com.linku.component.LinkuNavigationBar
-import com.linku.design.preset.OverlayScrim
-import com.linku.design.theme.ThemeProvider
-import com.linku.design.util.EdgeToEdgeSystemBars
-import com.linku.design.util.LocalScaffoldBackgroundReporter
-import com.linku.design.util.LocalStatusBarDarkIcons
+import com.linku.core.designsystem.preset.OverlayScrim
+import com.linku.core.designsystem.theme.ThemeProvider
+import com.linku.core.designsystem.util.EdgeToEdgeSystemBars
+import com.linku.core.designsystem.util.LocalScaffoldBackgroundReporter
+import com.linku.core.designsystem.util.LocalStatusBarDarkIcons
 import com.linku.navigation.LinkuNavigationItem
 
 data class NavigationBarProp(

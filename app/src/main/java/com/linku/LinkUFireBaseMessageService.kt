@@ -7,8 +7,8 @@ import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.linku.di.ApplicationScope
-import com.linku.core.repository.AlarmRepository
-import com.linku.core.preference.NotificationPreference
+import com.linku.core.domain.repository.AlarmRepository
+import com.linku.core.domain.preference.NotificationPreference
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
