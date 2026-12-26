@@ -1,84 +1,55 @@
 package com.linku.curation.presentation.viewModel
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.curation.domain.usecase.CurationMainUseCase
-import com.linku.curation.presentation.viewModel.intent.CurationMainIntent
-import com.linku.curation.presentation.viewModel.sideeffect.CurationMainSideEffect
-import com.linku.curation.presentation.viewModel.state.CurationMainState
+import com.linku.curation.presentation.viewModel.action.CurationAction
+import com.linku.curation.presentation.viewModel.state.CurationState
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-
+/**
+ * 큐레이션 메인 화면에 보여 줄 최신 큐레이션을 조회하는 ViewModel입니다.
+ *
+ * 카드와 연도 기록의 이동은 추가 판단이 필요 없어 화면에서 바로 요청하므로 이벤트가 없습니다.
+ *
+ * @param curationMainUseCase 최신 큐레이션과 카드 문구를 조회
+ */
 @HiltViewModel
 class CurationViewModel @Inject constructor(
     private val curationMainUseCase: CurationMainUseCase
-) : ViewModel() {
-
-    private val _curationMainState = MutableStateFlow(CurationMainState())
-    val curationMainState = _curationMainState.asStateFlow()
-
-    private val _sideEffect = Channel<CurationMainSideEffect>(Channel.BUFFERED)
-    val sideEffect = _sideEffect.receiveAsFlow()
+) : BaseViewModel<CurationState, CurationAction, Nothing>(CurationState()) {
 
     init {
         loadCurationMain()
     }
 
-    fun handleIntent(intent: CurationMainIntent) {
-        when (intent) {
-            is CurationMainIntent.ClickCurationSection -> navigateToCurationSection(intent.curationId, intent.month)
-            is CurationMainIntent.ClickYearHistory -> navigateToYearHistory(intent.month)
-            is CurationMainIntent.ClickLastMonthKeyWord -> navigateToLastMonthKeyWord(intent.month)
-            CurationMainIntent.ClickUnreadLink -> navigateToUnreadLink()
-            CurationMainIntent.Retry -> loadCurationMain()
-        }
-    }
-
-    private fun navigateToCurationSection(curationId: Long, month: String) {
-        viewModelScope.launch {
-            _sideEffect.send(CurationMainSideEffect.NavigateToCurationSection(curationId, month))
-        }
-    }
-
-    private fun navigateToYearHistory(month: String) {
-        viewModelScope.launch {
-            _sideEffect.send(CurationMainSideEffect.NavigateToYearHistory(month))
-        }
-    }
-
-    private fun navigateToLastMonthKeyWord(month: String) {
-        viewModelScope.launch {
-            _sideEffect.send(CurationMainSideEffect.NavigateToLastMonthKeyWord(month))
-        }
-    }
-
-    private fun navigateToUnreadLink() {
-        viewModelScope.launch {
-            _sideEffect.send(CurationMainSideEffect.NavigateToUnreadLink)
+    override fun onAction(action: CurationAction) {
+        when (action) {
+            CurationAction.Retry -> loadCurationMain()
         }
     }
 
     private fun loadCurationMain() {
         viewModelScope.launch {
-            _curationMainState.value = _curationMainState.value.copy(isLoading = true, errorMessage = "")
+            updateState { copy(isLoading = true, errorMessage = "") }
             curationMainUseCase().fold(
                 onSuccess = { data ->
-                    _curationMainState.value = _curationMainState.value.copy(
-                        curationMain = data,
-                        isLoading = false
-                    )
+                    updateState {
+                        copy(
+                            curationMain = data,
+                            isLoading = false
+                        )
+                    }
                 },
                 onFailure = {
-                    _curationMainState.value = _curationMainState.value.copy(
-                        isLoading = false,
-                        errorMessage = "큐레이션을 불러오지 못했어요"
-                    )
+                    updateState {
+                        copy(
+                            isLoading = false,
+                            errorMessage = "큐레이션을 불러오지 못했어요"
+                        )
+                    }
                 }
             )
         }

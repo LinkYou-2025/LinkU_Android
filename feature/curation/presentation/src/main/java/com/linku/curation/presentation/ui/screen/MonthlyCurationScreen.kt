@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,12 +22,13 @@ import com.linku.curation.presentation.ui.header.CurationTopHeader
 import com.linku.curation.presentation.ui.header.YearSelector
 import com.linku.curation.presentation.ui.monthly.MonthlyCurationGrid
 import com.linku.curation.presentation.viewModel.CurationHistoryViewModel
-import com.linku.curation.presentation.viewModel.intent.CurationHistoryIntent
-import com.linku.curation.presentation.viewModel.sideeffect.CurationHistorySideEffect
+import com.linku.curation.presentation.viewModel.action.CurationHistoryAction
+import com.linku.curation.presentation.viewModel.event.CurationHistoryEvent
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.util.scaler
 import com.linku.core.designsystem.component.TimedCustomToastMessage
+import com.linku.core.presentation.mvi.ObserveAsEvents
 
 /**
  * 월별 큐레이션 모아보기(#41-1) 화면.
@@ -45,20 +45,16 @@ fun MonthlyCurationScreen(
     onBackClick: () -> Unit = {},
     onMonthClick: (month: String, curationId: Long) -> Unit = { _, _ -> },
 ) {
-    val state by viewModel.curationHistoryState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     var toastMessage by remember { mutableStateOf("") }
     var isToastVisible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is CurationHistorySideEffect.NavigateToCurationDetail ->
-                    onMonthClick(effect.month, effect.curationId)
-                is CurationHistorySideEffect.ShowToast -> {
-                    toastMessage = effect.message
-                    isToastVisible = true
-                }
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is CurationHistoryEvent.ShowToast -> {
+                toastMessage = event.message
+                isToastVisible = true
             }
         }
     }
@@ -73,8 +69,8 @@ fun MonthlyCurationScreen(
             year = state.year,
             hasPrev = state.hasPrev,
             hasNext = state.hasNext,
-            onPrevClick = { viewModel.handleIntent(CurationHistoryIntent.ClickPrev) },
-            onNextClick = { viewModel.handleIntent(CurationHistoryIntent.ClickNext) },
+            onPrevClick = { viewModel.onAction(CurationHistoryAction.ClickPrev) },
+            onNextClick = { viewModel.onAction(CurationHistoryAction.ClickNext) },
             onBackClick = onBackClick,
             onMonthClick = { monthNum ->
                 // 클릭된 월(1~12)로 히스토리 조회. 데이터 없는 달이면 무시
@@ -83,14 +79,12 @@ fun MonthlyCurationScreen(
                 // curationId가 null이면 아직 해당 월 큐레이션이 생성되지 않은 것이므로 무시
                 val curationId = history.curationId ?: return@MonthlyCurationScreenContent
 
-                viewModel.handleIntent(
-                    CurationHistoryIntent.ClickCurationHistory(curationId, history.month)
-                )
+                onMonthClick(history.month, curationId)
             },
             imageUrlOf = { month -> historyMap[month]?.thumbnailUrl }
         )
 
-        // 토스트 사이드이펙트 수신시 커스텀 토스트 출력
+        // 토스트 이벤트 수신시 커스텀 토스트 출력
         TimedCustomToastMessage(
             visible = isToastVisible,
             toastMessage = toastMessage,

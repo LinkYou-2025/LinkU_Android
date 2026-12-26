@@ -1,37 +1,32 @@
 package com.linku.curation.presentation.viewModel
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.curation.domain.repository.CurationRepository
 import com.linku.curation.domain.usecase.GetCurationStartYearUseCase
-import com.linku.curation.presentation.viewModel.intent.CurationHistoryIntent
-import com.linku.curation.presentation.viewModel.sideeffect.CurationHistorySideEffect
+import com.linku.curation.presentation.viewModel.action.CurationHistoryAction
+import com.linku.curation.presentation.viewModel.event.CurationHistoryEvent
 import com.linku.curation.presentation.viewModel.state.CurationHistoryState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
-// MonthlyCurationScreen에서 사용
+/**
+ * 연도별로 월간 큐레이션 기록을 조회하는 ViewModel입니다. MonthlyCurationScreen에서 사용합니다.
+ *
+ * @param curationRepository 연도별 큐레이션 기록을 조회
+ * @param getCurationStartYear 이전 연도로 이동할 수 있는 한계를 조회
+ * @param savedStateHandle 이동 경로로 전달받은 `year`
+ */
 @HiltViewModel
 class CurationHistoryViewModel @Inject constructor(
     private val curationRepository: CurationRepository,
     private val getCurationStartYear: GetCurationStartYearUseCase,
     savedStateHandle: SavedStateHandle
-): ViewModel() {
-
-    private val _curationHistoryState = MutableStateFlow(CurationHistoryState())
-    val curationHistoryState = _curationHistoryState.asStateFlow()
-
-    private val _sideEffect = Channel<CurationHistorySideEffect>(Channel.BUFFERED)
-    val sideEffect = _sideEffect.receiveAsFlow()
+) : BaseViewModel<CurationHistoryState, CurationHistoryAction, CurationHistoryEvent>(CurationHistoryState()) {
 
     /** 진행 중인 월별 큐레이션 조회. 새 조회를 시작할 때 취소한다. */
     private var loadJob: Job? = null
@@ -43,8 +38,8 @@ class CurationHistoryViewModel @Inject constructor(
         viewModelScope.launch {
             val startYear = getCurationStartYear(currentYear)
 
-            _curationHistoryState.update {
-                it.copy(
+            updateState {
+                copy(
                     year = year,
                     startYear = startYear,
                     currentYear = currentYear
@@ -55,20 +50,17 @@ class CurationHistoryViewModel @Inject constructor(
     }
 
 
-    fun handleIntent(intent: CurationHistoryIntent) {
-        when (intent) {
-            is CurationHistoryIntent.ClickCurationHistory ->
-                navigateToCurationDetail(intent.curationId, intent.month)
-
+    override fun onAction(action: CurationHistoryAction) {
+        when (action) {
             // 화면에서 화살표를 숨겨도 범위 밖 연도를 조회하지 않도록 ViewModel에서도 한 번 더 막는다
-            CurationHistoryIntent.ClickPrev -> {
-                val state = _curationHistoryState.value
-                if (state.hasPrev) changeYear(state.year - 1)
+            CurationHistoryAction.ClickPrev -> {
+                val current = state.value
+                if (current.hasPrev) changeYear(current.year - 1)
             }
 
-            CurationHistoryIntent.ClickNext -> {
-                val state = _curationHistoryState.value
-                if (state.hasNext) changeYear(state.year + 1)
+            CurationHistoryAction.ClickNext -> {
+                val current = state.value
+                if (current.hasNext) changeYear(current.year + 1)
             }
         }
     }
@@ -79,14 +71,8 @@ class CurationHistoryViewModel @Inject constructor(
      * @param newYear 새로 보여 줄 연도. ex) 2025
      */
     private fun changeYear(newYear: Int) {
-        _curationHistoryState.update { it.copy(year = newYear) }
+        updateState { copy(year = newYear) }
         loadHistories(newYear)
-    }
-
-    private fun navigateToCurationDetail(curationId: Long, month: String) {
-        viewModelScope.launch {
-            _sideEffect.send(CurationHistorySideEffect.NavigateToCurationDetail(curationId, month))
-        }
     }
 
     /**
@@ -100,16 +86,16 @@ class CurationHistoryViewModel @Inject constructor(
     private fun loadHistories(year: Int) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _curationHistoryState.update { it.copy(isLoading = true) }
+            updateState { copy(isLoading = true) }
             curationRepository.getHistory(year)
                 .onSuccess { histories ->
-                    _curationHistoryState.update {
-                        it.copy(curationHistory = histories, isLoading = false)
+                    updateState {
+                        copy(curationHistory = histories, isLoading = false)
                     }
                 }
                 .onFailure {
-                    _curationHistoryState.update { it.copy(isLoading = false) }
-                    _sideEffect.send(CurationHistorySideEffect.ShowToast("월간 큐레이션을 불러오지 못했어요."))
+                    updateState { copy(isLoading = false) }
+                    sendEvent(CurationHistoryEvent.ShowToast("월간 큐레이션을 불러오지 못했어요."))
                 }
         }
     }

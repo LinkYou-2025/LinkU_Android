@@ -17,7 +17,6 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,12 +35,13 @@ import com.linku.curation.presentation.ui.recommend_list.CurationRecommendedLink
 import com.linku.curation.presentation.ui.util.CurationErrorLayout
 import com.linku.curation.presentation.ui.util.CurationFixedGradientBackground
 import com.linku.curation.presentation.viewModel.CurationDetailViewModel
-import com.linku.curation.presentation.viewModel.intent.CurationDetailedIntent
-import com.linku.curation.presentation.viewModel.sideeffect.CurationDetailedSideEffect
+import com.linku.curation.presentation.viewModel.action.CurationDetailAction
+import com.linku.curation.presentation.viewModel.event.CurationDetailEvent
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.util.scaler
 import com.linku.core.designsystem.component.BottomGradientButton
+import com.linku.core.presentation.mvi.ObserveAsEvents
 
 @Composable
 fun CurationMonthlyDetailScreen(
@@ -53,25 +53,20 @@ fun CurationMonthlyDetailScreen(
     val context = LocalContext.current
 
     // 뷰모델 상태 구독
-    val state by viewModel.curationDetailedState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    // 사이드이펙트 수집
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is CurationDetailedSideEffect.NavigateToLinkDetail ->
-                    onNavigateToLinkDetail(effect.userLinkuId)
+    // 링크 종류에 따라 앱의 상세 화면이나 브라우저를 엶
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is CurationDetailEvent.NavigateToLinkDetail ->
+                onNavigateToLinkDetail(event.userLinkuId)
 
-                is CurationDetailedSideEffect.OpenBrowser -> {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(effect.url)))
-                    }.onFailure {
-                        Toast.makeText(context, "링크를 열 수 없어요.", Toast.LENGTH_SHORT).show()
-                    }
+            is CurationDetailEvent.OpenBrowser -> {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(event.url)))
+                }.onFailure {
+                    Toast.makeText(context, "링크를 열 수 없어요.", Toast.LENGTH_SHORT).show()
                 }
-
-                is CurationDetailedSideEffect.ShowToast ->
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -79,7 +74,7 @@ fun CurationMonthlyDetailScreen(
     if (state.errorMessage.isNotEmpty()) {
         CurationErrorLayout(
             errorMessage = state.errorMessage,
-            onRetry = { viewModel.handleIntent(CurationDetailedIntent.Retry) }
+            onRetry = { viewModel.onAction(CurationDetailAction.Retry) }
         )
     } else {
 
@@ -95,12 +90,12 @@ fun CurationMonthlyDetailScreen(
         val localYear = localCalendar.get(Calendar.YEAR)
         val localMonth = localCalendar.get(Calendar.MONTH) + 1
 
-        val rawYear = viewModel.month.substringBefore('-').toIntOrNull() ?: localYear
-        val rawMonth = viewModel.month.substringAfter('-').toIntOrNull() ?: localMonth
+        val rawYear = state.month.substringBefore('-').toIntOrNull() ?: localYear
+        val rawMonth = state.month.substringAfter('-').toIntOrNull() ?: localMonth
         val displayMonth = if (rawMonth == 1) 12 else (rawMonth - 1).coerceAtLeast(0)
 
         // 데이터가 비어있는 경우 서버가 title 계산에 쓰이는 month를 빈 값으로 내려줄 수 있어,
-        // 화면 진입 시 이미 알고 있는 viewModel.month로 직접 제목을 만들어 폴백한다.
+        // 화면 진입 시 이미 알고 있는 state.month로 직접 제목을 만들어 폴백한다.
         val fallbackTitle = "$rawYear\n월간 큐레이션 ${rawMonth}월호"
 
         CurationMonthlyDetailScreenContent(
@@ -116,7 +111,7 @@ fun CurationMonthlyDetailScreen(
             recommendedLinks = monthlyCurationDetail?.recommendLink ?: emptyList(),
             headerMent = curationDetail.headerMent,
             footerMent = curationDetail.footerMent,
-            onLinkClick = { link -> viewModel.handleIntent(CurationDetailedIntent.ClickLink(link)) },
+            onLinkClick = { link -> viewModel.onAction(CurationDetailAction.ClickLink(link)) },
         )
     }
 }

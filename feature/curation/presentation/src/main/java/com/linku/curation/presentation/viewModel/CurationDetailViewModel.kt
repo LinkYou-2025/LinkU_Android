@@ -1,59 +1,63 @@
 package com.linku.curation.presentation.viewModel
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.curation.domain.model.LinkType
+import com.linku.curation.domain.model.RecommendLink
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.curation.domain.usecase.MonthlyCurationDetailedUseCase
-import com.linku.curation.presentation.viewModel.intent.CurationDetailedIntent
-import com.linku.curation.presentation.viewModel.sideeffect.CurationDetailedSideEffect
-import com.linku.curation.presentation.viewModel.state.CurationDetailedState
+import com.linku.curation.presentation.viewModel.action.CurationDetailAction
+import com.linku.curation.presentation.viewModel.event.CurationDetailEvent
+import com.linku.curation.presentation.viewModel.state.CurationDetailState
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * 월간 큐레이션 상세를 조회하고 추천 링크를 여는 방법을 정하는 ViewModel입니다.
+ *
+ * @param monthlyCurationDetailedUseCase 월간 큐레이션 상세를 조회
+ * @param userRepository 상세를 조회하지 않을 때 표시할 닉네임을 조회
+ * @param savedStateHandle 이동 경로로 전달받은 `month`와 `curationId`
+ */
 @HiltViewModel
 class CurationDetailViewModel @Inject constructor(
     private val monthlyCurationDetailedUseCase: MonthlyCurationDetailedUseCase,
     private val userRepository: UserRepository,
-    private val savedStateHandle: SavedStateHandle
-) : ViewModel() {
+    savedStateHandle: SavedStateHandle
+) : BaseViewModel<CurationDetailState, CurationDetailAction, CurationDetailEvent>(
+    // 로딩 중에도 제목을 그릴 수 있도록 월을 초기 상태에 넣음
+    CurationDetailState(month = savedStateHandle.get<String>("month").orEmpty())
+) {
 
-    val month = savedStateHandle.get<String>("month").orEmpty()
     private val curationId = savedStateHandle.get<Long>("curationId") ?: 0L
 
-    private val _curationDetailedState = MutableStateFlow(CurationDetailedState())
-    val curationDetailedState = _curationDetailedState.asStateFlow()
-
-    private val _sideEffect = Channel<CurationDetailedSideEffect>(Channel.BUFFERED)
-    val sideEffect = _sideEffect.receiveAsFlow()
-
     init {
-        loadCurationDetail(curationId, month)
+        loadCurationDetail(curationId, state.value.month)
     }
 
-    fun handleIntent(intent: CurationDetailedIntent) {
-        when (intent) {
-            is CurationDetailedIntent.Retry -> loadCurationDetail(curationId, month)
-            is CurationDetailedIntent.ClickLink -> viewModelScope.launch {
-                when (val type = intent.link.type) {
-                    is LinkType.Internal -> _sideEffect.send(
-                        CurationDetailedSideEffect.NavigateToLinkDetail(type.userLinkuId)
-                    )
-                    is LinkType.External -> {
-                        val url = if (type.url.startsWith("http://") || type.url.startsWith("https://")) {
-                            type.url
-                        } else {
-                            "https://${type.url}"
-                        }
-                        _sideEffect.send(CurationDetailedSideEffect.OpenBrowser(url))
-                    }
+    override fun onAction(action: CurationDetailAction) {
+        when (action) {
+            is CurationDetailAction.Retry -> loadCurationDetail(curationId, state.value.month)
+            is CurationDetailAction.ClickLink -> openLink(action.link)
+        }
+    }
+
+    /** 사용자가 저장한 링크는 앱의 상세 화면으로, 외부 링크는 브라우저로 여는 이벤트를 보냅니다. */
+    private fun openLink(link: RecommendLink) {
+        when (val type = link.type) {
+            is LinkType.Internal ->
+                sendEvent(CurationDetailEvent.NavigateToLinkDetail(type.userLinkuId))
+
+            is LinkType.External -> {
+                // 스킴이 없는 주소는 브라우저를 열 수 없으므로 https를 붙임
+                val url = if (type.url.startsWith("http://") || type.url.startsWith("https://")) {
+                    type.url
+                } else {
+                    "https://${type.url}"
                 }
+                sendEvent(CurationDetailEvent.OpenBrowser(url))
             }
         }
     }
@@ -61,37 +65,43 @@ class CurationDetailViewModel @Inject constructor(
     private fun loadCurationDetail(curationId: Long, month: String) {
         if (curationId == 0L) {
             viewModelScope.launch {
-                _curationDetailedState.value = _curationDetailedState.value.copy(isLoading = true)
+                updateState { copy(isLoading = true) }
                 userRepository.getNickname()
                     .onSuccess { nickname ->
-                        _curationDetailedState.value = _curationDetailedState.value.copy(
-                            nickname = nickname,
-                            isLoading = false
-                        )
+                        updateState {
+                            copy(
+                                nickname = nickname,
+                                isLoading = false
+                            )
+                        }
                     }
                     .onFailure {
-                        _curationDetailedState.value = _curationDetailedState.value.copy(isLoading = false)
+                        updateState { copy(isLoading = false) }
                     }
             }
             return
         }
 
         viewModelScope.launch {
-            _curationDetailedState.value = _curationDetailedState.value.copy(isLoading = true, errorMessage = "")
+            updateState { copy(isLoading = true, errorMessage = "") }
 
             monthlyCurationDetailedUseCase(curationId, month)
                 .fold(
                     onSuccess = { detail ->
-                        _curationDetailedState.value = _curationDetailedState.value.copy(
-                            monthlyCurationDetail = detail,
-                            isLoading = false
-                        )
+                        updateState {
+                            copy(
+                                monthlyCurationDetail = detail,
+                                isLoading = false
+                            )
+                        }
                     },
                     onFailure = {
-                        _curationDetailedState.value = _curationDetailedState.value.copy(
-                            isLoading = false,
-                            errorMessage = "월간 큐레이션을 불러오지 못했어요"
-                        )
+                        updateState {
+                            copy(
+                                isLoading = false,
+                                errorMessage = "월간 큐레이션을 불러오지 못했어요"
+                            )
+                        }
                     }
                 )
         }

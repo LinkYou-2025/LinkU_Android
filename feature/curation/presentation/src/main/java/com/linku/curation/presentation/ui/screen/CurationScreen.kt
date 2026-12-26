@@ -1,6 +1,5 @@
 package com.linku.curation.presentation.ui.screen
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,10 +14,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
@@ -30,8 +27,7 @@ import com.linku.curation.presentation.ui.header.CurationHeader
 import com.linku.curation.presentation.ui.main_card.CurationMainCardPager
 import com.linku.curation.presentation.ui.util.CurationBackground
 import com.linku.curation.presentation.ui.util.CurationErrorLayout
-import com.linku.curation.presentation.viewModel.intent.CurationMainIntent
-import com.linku.curation.presentation.viewModel.sideeffect.CurationMainSideEffect
+import com.linku.curation.presentation.viewModel.action.CurationAction
 import com.linku.curation.presentation.viewModel.CurationViewModel
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.linkuColors
@@ -63,28 +59,7 @@ fun CurationScreen(
     onRemindClick: () -> Unit = {},
     onCurationHistoryClick: (year: Int) -> Unit = {},
 ) {
-    val context = LocalContext.current
-    val state by viewModel.curationMainState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is CurationMainSideEffect.NavigateToCurationSection -> onMonthlyDetailClick(effect.month, effect.curationId)
-                is CurationMainSideEffect.NavigateToLastMonthKeyWord -> onKeywordDetailClick(effect.month)
-                is CurationMainSideEffect.NavigateToUnreadLink -> onRemindClick()
-
-                // 최신 큐레이션 조회 api응답 중 year부분만 파싱해서 전달.
-                is CurationMainSideEffect.NavigateToYearHistory ->
-                    effect.month
-                        .substringBefore('-')
-                        .toIntOrNull()
-                        ?.let(onCurationHistoryClick)
-
-                is CurationMainSideEffect.ShowToast ->
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     val pagerState = rememberPagerState(
         initialPage = PAGER_VIRTUAL_PAGE_COUNT / 2 - (PAGER_VIRTUAL_PAGE_COUNT / 2).mod(
@@ -105,7 +80,7 @@ fun CurationScreen(
                 CurationErrorLayout(
                     modifier = Modifier.weight(1f),
                     errorMessage = state.errorMessage,
-                    onRetry = { viewModel.handleIntent(CurationMainIntent.Retry) }
+                    onRetry = { viewModel.onAction(CurationAction.Retry) }
                 )
             } else {
                 CurationScreenContent(
@@ -116,24 +91,23 @@ fun CurationScreen(
                     pagerState = pagerState,
                     onCardClick = { index ->
                         when (index) {
-                            0 -> viewModel.handleIntent(
-                                CurationMainIntent.ClickCurationSection(
-                                    curationId = state.curationMain?.latestCurationId ?: 0L,
-                                    month = state.curationMain?.latestCurationMonth.orEmpty()
-                                )
+                            0 -> onMonthlyDetailClick(
+                                state.curationMain?.latestCurationMonth.orEmpty(),
+                                state.curationMain?.latestCurationId ?: 0L
                             )
-                            1 -> viewModel.handleIntent(
-                                CurationMainIntent.ClickLastMonthKeyWord(
-                                    state.curationMain?.latestCurationMonth.orEmpty()
-                                )
+                            1 -> onKeywordDetailClick(
+                                state.curationMain?.latestCurationMonth.orEmpty()
                             )
-                            2 -> viewModel.handleIntent(CurationMainIntent.ClickUnreadLink)
+                            2 -> onRemindClick()
                         }
                     },
                     onMonthlyCurationClick = {
                         val month = state.curationMain?.latestCurationMonth
                         if (month != null) {
-                            viewModel.handleIntent(CurationMainIntent.ClickYearHistory(month))
+                            // "yyyy-MM" 형식의 최신 큐레이션 월에서 연도만 전달
+                            month.substringBefore('-')
+                                .toIntOrNull()
+                                ?.let(onCurationHistoryClick)
                         } else {
                             // 최신 큐레이션 응답이 빈 응답일 때 로컬 시간 사용
                             onCurationHistoryClick(LocalDate.now().year)

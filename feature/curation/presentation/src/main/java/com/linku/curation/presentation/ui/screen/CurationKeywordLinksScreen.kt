@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,13 +27,13 @@ import com.linku.curation.presentation.ui.effect.skeleton.CurationTopHeaderSkele
 import com.linku.curation.presentation.ui.header.CurationTopHeader
 import com.linku.curation.presentation.ui.util.CurationGradientCircleBackground
 import com.linku.curation.presentation.viewModel.CurationKeywordLinksViewModel
-import com.linku.curation.presentation.viewModel.intent.CurationKeywordLinksIntent
-import com.linku.curation.presentation.viewModel.sideeffect.CurationKeywordLinksSideEffect
+import com.linku.curation.presentation.viewModel.event.CurationKeywordLinksEvent
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.util.scaler
 import com.linku.core.designsystem.card.LinkCardItem
 import com.linku.core.designsystem.card.LinkCardItemSkeleton
 import com.linku.core.designsystem.component.TimedCustomToastMessage
+import com.linku.core.presentation.mvi.ObserveAsEvents
 
 /**
  * 큐레이션 워드클라우드(#43-1)에서 키워드 하나를 클릭했을 때 보여주는 관련 링크 목록(#43-2) 화면.
@@ -56,15 +55,11 @@ internal fun CurationKeywordLinksScreen(
     var toastMessage by remember { mutableStateOf("") }
     var isToastVisible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is CurationKeywordLinksSideEffect.ShowToast -> {
-                    toastMessage = effect.message
-                    isToastVisible = true
-                }
-                is CurationKeywordLinksSideEffect.NavigateToLinkDetail ->
-                    onNavigateToLinkDetail(effect.linkId)
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is CurationKeywordLinksEvent.ShowToast -> {
+                toastMessage = event.message
+                isToastVisible = true
             }
         }
     }
@@ -83,7 +78,7 @@ internal fun CurationKeywordLinksScreen(
                 val linkId = link.userLinkuId
                     ?.takeIf { it > 0L }
                     ?: return@CurationKeywordLinksScreenContent
-                viewModel.handleIntent(CurationKeywordLinksIntent.ClickLink(linkId))
+                onNavigateToLinkDetail(linkId)
             },
         )
 

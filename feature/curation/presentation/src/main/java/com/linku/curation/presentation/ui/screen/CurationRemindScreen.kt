@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,14 +27,14 @@ import com.linku.curation.presentation.ui.effect.skeleton.CurationTopHeaderSkele
 import com.linku.curation.presentation.ui.header.CurationTopHeader
 import com.linku.curation.presentation.ui.util.CurationGradientCircleBackground
 import com.linku.curation.presentation.viewModel.CurationRemindViewModel
-import com.linku.curation.presentation.viewModel.intent.CurationRemindIntent
-import com.linku.curation.presentation.viewModel.sideeffect.CurationRemindSideEffect
+import com.linku.curation.presentation.viewModel.event.CurationRemindEvent
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.util.scaler
 import java.time.LocalDate
 import com.linku.core.designsystem.card.LinkCardItem
 import com.linku.core.designsystem.card.LinkCardItemSkeleton
 import com.linku.core.designsystem.component.TimedCustomToastMessage
+import com.linku.core.presentation.mvi.ObserveAsEvents
 
 @Composable
 fun CurationRemindScreen(
@@ -48,15 +47,11 @@ fun CurationRemindScreen(
     var toastMessage by remember { mutableStateOf("") }
     var isToastVisible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is CurationRemindSideEffect.ShowToast -> {
-                    toastMessage = effect.message
-                    isToastVisible = true
-                }
-                is CurationRemindSideEffect.NavigateToLinkDetail ->
-                    onNavigateToLinkDetail(effect.userLinkuId)
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is CurationRemindEvent.ShowToast -> {
+                toastMessage = event.message
+                isToastVisible = true
             }
         }
     }
@@ -73,7 +68,7 @@ fun CurationRemindScreen(
                 val userLinkuId = link.userLinkuId
                     ?.takeIf { it > 0L }
                     ?: return@CurationRemindScreenContent
-                viewModel.handleIntent(CurationRemindIntent.ClickLink(userLinkuId))
+                onNavigateToLinkDetail(userLinkuId)
             },
         )
 

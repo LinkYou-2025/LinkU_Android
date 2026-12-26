@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,11 +21,12 @@ import com.linku.curation.presentation.ui.header.CurationTopHeader
 import com.linku.curation.presentation.ui.util.CurationCircleProgressBar
 import com.linku.curation.presentation.ui.util.CurationGradientCircleBackground
 import com.linku.curation.presentation.viewModel.CurationKeywordViewModel
-import com.linku.curation.presentation.viewModel.sideeffect.CurationKeyWordSideEffect
+import com.linku.curation.presentation.viewModel.event.CurationKeywordEvent
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.util.scaler
 import com.linku.core.designsystem.component.BottomGradientButton
 import com.linku.core.designsystem.component.TimedCustomToastMessage
+import com.linku.core.presentation.mvi.ObserveAsEvents
 
 // TODO: 백엔드 topTags 응답으로 교체 (랭킹 순서 그대로, 최대 9개) -> ui 확인용 임.
 private val sampleKeywords = listOf(
@@ -57,15 +57,11 @@ internal fun CurationKeywordDetailScreen(
     var toastMessage by remember { mutableStateOf("") }
     var isToastVisible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is CurationKeyWordSideEffect.ShowToast -> {
-                    toastMessage = effect.message
-                    isToastVisible = true
-                }
-                is CurationKeyWordSideEffect.NavigateToCurationKeywordLinks ->
-                    onKeywordClick(effect.keyword)
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is CurationKeywordEvent.ShowToast -> {
+                toastMessage = event.message
+                isToastVisible = true
             }
         }
     }
