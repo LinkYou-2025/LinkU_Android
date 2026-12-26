@@ -1,18 +1,13 @@
 import com.android.build.api.variant.BuildConfigField
 import org.gradle.api.provider.Provider
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
-    alias(libs.plugins.android.application)
-    //alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.linku.android.application)
+    alias(libs.plugins.linku.android.hilt)
 
     // Add the Google services Gradle plugin
     id("com.google.gms.google-services")
-
-    // Hilt
-    alias(libs.plugins.hilt.android)
-    alias(libs.plugins.ksp)
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -43,17 +38,11 @@ val keystoreProperties = Properties().apply {
 android {
     namespace = "com.linku"
 
-    compileSdk = libs.versions.compileSdk.get().toInt()
-
-
     defaultConfig {
         applicationId = "com.linku"
-        minSdk = libs.versions.minSdk.get().toInt()
-        targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = libs.versions.appVersionCode.get().toInt()
         versionName = libs.versions.appVersionName.get()
         vectorDrawables.useSupportLibrary = true
-        testInstrumentationRunner = libs.versions.testInstrumentationRunner.get()
     }
 
     signingConfigs {
@@ -84,13 +73,6 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-/*    kotlinOptions {
-        jvmTarget = "11"
-    }*/
     buildFeatures {
         buildConfig = true
     }
@@ -136,14 +118,7 @@ androidComponents {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_11)
-    }
-}
-
 dependencies {
-
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
 
@@ -156,11 +131,6 @@ dependencies {
     implementation(project(":shell"))
     implementation(project(":core"))
     implementation(project(":data"))
-
-    // Hilt
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
-    ksp(libs.androidx.hilt.compiler)
 
     // FCM
     // Import the Firebase BoM

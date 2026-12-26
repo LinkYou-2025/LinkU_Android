@@ -1,14 +1,9 @@
 import com.android.build.api.variant.BuildConfigField
 import org.gradle.api.provider.Provider
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    alias(libs.plugins.android.library)
-    //alias(libs.plugins.kotlin.android)
-
-    // Hilt
-    alias(libs.plugins.hilt.android)
-    alias(libs.plugins.ksp)
+    alias(libs.plugins.linku.android.library)
+    alias(libs.plugins.linku.android.hilt)
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -39,30 +34,7 @@ val debugServerBaseUrlProvider =
 
 android {
     namespace = "com.linku.data"
-    compileSdk = libs.versions.compileSdk.get().toInt()
-    defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
 
-        testInstrumentationRunner = libs.versions.testInstrumentationRunner.get()
-        consumerProguardFiles("consumer-rules.pro")
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-/*    kotlinOptions {
-        jvmTarget = "11"
-    }*/
     buildFeatures {
         buildConfig = true
     }
@@ -90,14 +62,7 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_11)
-    }
-}
-
 dependencies {
-
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
@@ -116,10 +81,6 @@ dependencies {
     // 의존성 정의
     implementation(project(":core"))
 
-    // Hilt
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
-    ksp(libs.androidx.hilt.compiler)
     implementation(libs.androidx.hilt.navigation)
     implementation(libs.moshi.kotlin)
     ksp(libs.moshi.kotlin.codegen)

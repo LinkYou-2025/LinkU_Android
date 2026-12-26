@@ -1,4 +1,6 @@
 pluginManagement {
+    // 모듈 공통 설정을 담은 컨벤션 플러그인
+    includeBuild("build-logic")
     repositories {
         google {
             content {

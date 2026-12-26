@@ -62,6 +62,8 @@ googleid = "1.2.0"
 lifecycleRuntimeCompose = "2.11.0"
 
 paging = "3.5.1"
+timber = "5.0.1"
+javaxInject = "1"
 
 [libraries]
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
@@ -135,6 +137,7 @@ androidx-constraintlayout-compose = { module = "androidx.constraintlayout:constr
 androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "fragmentKtx" }
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycleViewModel" }
 
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
 
 
@@ -143,11 +146,19 @@ androidx-credentials-play-services-auth = { group = "androidx.credentials", name
 google-identity-googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleid" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleRuntimeCompose" }
 
+paging-common = { group = "androidx.paging", name = "paging-common", version.ref = "paging" }
 paging-runtime = { group = "androidx.paging", name = "paging-runtime", version.ref = "paging" }
 paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+
+timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
+javax-inject = { module = "javax.inject:javax.inject", version.ref = "javaxInject" }
+
+# build-logic의 컨벤션 플러그인이 컴파일할 때 사용하는 Gradle 플러그인
+android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -156,3 +167,11 @@ hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 jetbrains-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm",  version = {ref = "kotlin"}}
+
+# build-logic의 컨벤션 플러그인
+linku-android-application = { id = "linku.android.application" }
+linku-android-library = { id = "linku.android.library" }
+linku-android-compose = { id = "linku.android.compose" }
+linku-android-hilt = { id = "linku.android.hilt" }
+linku-android-feature = { id = "linku.android.feature" }
+linku-jvm-domain = { id = "linku.jvm.domain" }
