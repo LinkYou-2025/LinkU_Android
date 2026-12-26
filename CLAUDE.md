@@ -2,6 +2,14 @@
 
 LinkU(링큐)는 링크를 저장하고 폴더로 정리하며, 저장한 링크를 바탕으로 큐레이션을 제공하는 안드로이드 앱입니다. 멀티 모듈 구조와 MVVM 패턴으로 구성합니다.
 
+# 모듈 구조
+
+- `:app`: 앱 진입점, 화면 이동 연결, Hilt 조립
+- `:core:{domain,data,database,design-system,presentation,navigation}`: 둘 이상의 기능이 함께 쓰는 코드
+- `:feature:<기능>:{presentation,domain,data}`: 한 기능의 코드. 필요한 레이어만 만듭니다.
+
+기능끼리, `presentation`과 `data`끼리는 의존하지 않습니다. `domain`은 순수 Kotlin이며 `:core:domain`에만 의존합니다. 패키지는 `com.linku.core.<이름>`, `com.linku.<기능>.<레이어>`를 씁니다. 자세한 기준은 `docs/architecture.md`를 따릅니다.
+
 # 기술 스택
 
 정확한 버전은 `gradle/libs.versions.toml`을 기준으로 합니다.
@@ -15,6 +23,7 @@ LinkU(링큐)는 링크를 저장하고 폴더로 정리하며, 저장한 링크
 - 페이징: Paging 3
 - 이미지 로딩: Coil
 - 소셜 로그인: Kakao SDK, Google Credential Manager
+- 로깅: Timber. 토큰, 비밀번호, 이메일, 인증 코드, 닉네임은 남기지 않습니다.
 - 푸시 알림 및 분석: Firebase Cloud Messaging, Firebase Analytics
 
 # 커밋 메시지 컨벤션

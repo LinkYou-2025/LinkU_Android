@@ -101,6 +101,11 @@
                 <td>로컬 데이터베이스 라이브러리</td>
             </tr>
             <tr>
+                <td>Timber</td>
+                <td>5.0.1</td>
+                <td>디버그 빌드 전용 로그 라이브러리</td>
+            </tr>
+            <tr>
                 <td>Android JUnit</td>
                 <td>1.3.0</td>
                 <td>단위 테스트를 위한 라이브러리</td>
@@ -110,6 +115,22 @@
 </div>
 
 본 프로젝트는 멀티 모듈 아키텍쳐를 기반으로, 뷰모델을 사용한 MVVM 디자인 패턴으로 구성합니다.
+
+# Modules
+
+기능별로 나눈 뒤 각 기능을 레이어별 모듈로 나눕니다. 의존 규칙과 코드를 둘 위치는 [모듈과 화면 조립](docs/architecture.md)을, UI 규격은 [디자인 시스템](docs/design-system.md)을 참고합니다.
+
+| 모듈 | 역할 |
+| --- | --- |
+| `:app` | 앱 진입점, 화면 이동 연결, Hilt 조립 |
+| `:core:domain` | 여러 기능이 쓰는 모델, 저장소 인터페이스, UseCase (순수 Kotlin) |
+| `:core:data`, `:core:database` | 네트워크 구성, 공유 저장소 구현, Room DB |
+| `:core:design-system` | 테마, 자산, 공통 UI 컴포넌트 |
+| `:core:presentation`, `:core:navigation` | 화면 공통 도구, 화면 이동 계약 |
+| `:feature:<기능>:presentation` | 화면, ViewModel, 화면 상태 |
+| `:feature:<기능>:domain` | 한 기능의 모델, 저장소 인터페이스, UseCase (순수 Kotlin) |
+| `:feature:<기능>:data` | 한 기능의 API, DTO, 저장소 구현 |
+| `build-logic` | 모듈 공통 Gradle 설정을 담은 컨벤션 플러그인 |
 
 # Conventions
 
