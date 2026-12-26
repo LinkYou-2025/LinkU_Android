@@ -4,7 +4,7 @@ import android.content.Context
 import android.widget.Toast
 import androidx.navigation.NavHostController
 import com.linku.MainViewModel
-import com.linku.shell.R
+import com.linku.R
 import com.linku.core.model.alarm.AlarmType
 import com.linku.core.usecase.AcceptSharedFolderInvitationResult
 import com.linku.file.deeplink.DeepLinkHandlerViewModel

@@ -9,7 +9,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.linku.core.model.alarm.AlarmType
 import com.linku.design.theme.ThemeProvider
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import timber.log.Timber
 
 /**
@@ -24,10 +23,6 @@ class MainActivity : ComponentActivity() {
     // 푸시 알림 수신은 Activity 또는 FCM 서비스에서 호출되므로
     // Composable 범위가 아닌 Activity 생명주기에 묶여야 한다.
     private val viewModel: MainViewModel by viewModels()
-
-    // 서버 호스트 같은 빌드 설정은 앱 모듈이 제공합니다.
-    @Inject
-    lateinit var appConfig: AppConfig
 
     /**
      * 앱 전역 Compose UI를 구성하고 콜드 스타트 딥링크를 내비게이션 그래프에 전달합니다.
@@ -47,7 +42,7 @@ class MainActivity : ComponentActivity() {
             ThemeProvider {
                 MainApp(
                     viewModel = hiltViewModel(),
-                    deepLinkHost = appConfig.deepLinkHost,
+                    deepLinkHost = BuildConfig.SERVER_HOST,
                 )
             }
         }

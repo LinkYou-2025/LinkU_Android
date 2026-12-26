@@ -74,6 +74,8 @@ dependencies {
     implementation(libs.moshi.kotlin)
     ksp(libs.moshi.kotlin.codegen)
     implementation(libs.gson)
+    // 다른 라이브러리가 전이로 가져오는 버전을 카탈로그의 버전으로 맞춥니다.
+    implementation(libs.kotlinx.serialization.json)
 
     // datastore
     implementation(libs.androidx.datastore.preferences)

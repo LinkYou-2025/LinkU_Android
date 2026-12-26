@@ -11,7 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.MainViewModel
-import com.linku.shell.R
+import com.linku.R
 import com.linku.SharedUrlError
 import com.linku.SideEffect
 import com.linku.core.navigation.LinkuRoute
