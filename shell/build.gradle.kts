@@ -21,7 +21,6 @@ dependencies {
     implementation(libs.gson)
 
     // 의존성 정의
-    implementation(project(":feature"))
     implementation(project(":feature:login"))
     implementation(project(":feature:home"))
     implementation(project(":feature:file"))
@@ -31,7 +30,9 @@ dependencies {
     implementation(project(":feature:mypage"))
     implementation(project(":feature:splash"))
     implementation(project(":core"))
-    implementation(project(":design"))
+    implementation(project(":core:design-system"))
+    implementation(project(":core:navigation"))
+    implementation(project(":core:presentation"))
 
     // SharedPreference
     implementation(libs.preference.ktx)

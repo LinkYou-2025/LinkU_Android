@@ -33,7 +33,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.error.AppError
 import com.linku.core.error.NetworkError
 import com.linku.core.model.alarm.AlarmSummary
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler

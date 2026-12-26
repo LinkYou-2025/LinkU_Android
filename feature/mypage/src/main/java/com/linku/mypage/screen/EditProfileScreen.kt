@@ -45,7 +45,7 @@ import com.linku.core.model.auth.Gender
 import com.linku.core.model.auth.Job
 import com.linku.core.model.auth.LoginType
 import com.linku.core.model.auth.NicknameCheckState
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider

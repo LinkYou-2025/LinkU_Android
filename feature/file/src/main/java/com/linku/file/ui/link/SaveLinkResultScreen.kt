@@ -52,7 +52,7 @@ import com.linku.core.model.AiArticle
 import com.linku.core.model.CategoryType
 import com.linku.core.model.EmotionType
 import com.linku.core.model.LinkResultInfo
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.icon.iconPainter
 import com.linku.design.theme.color.CategoryColorStyle
 import com.linku.design.theme.link.LinkEditStyle

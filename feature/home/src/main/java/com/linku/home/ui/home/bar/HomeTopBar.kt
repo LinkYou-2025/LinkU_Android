@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.core.model.Situation
 import com.linku.core.model.SituationOptions
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.preset.LinkuLogoStyle
 import com.linku.design.theme.LocalFontTheme

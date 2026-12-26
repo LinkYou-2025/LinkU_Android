@@ -60,7 +60,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.rememberAsyncImagePainter
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.feature.component.TimedCustomToastMessage
 import com.linku.core.model.JobType
 import com.linku.core.model.TempImageFile

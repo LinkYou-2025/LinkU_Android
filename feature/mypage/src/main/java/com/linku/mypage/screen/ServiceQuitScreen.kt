@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.component.GradientButtonStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.preset.OverlayScrim

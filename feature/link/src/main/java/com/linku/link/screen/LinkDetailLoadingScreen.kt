@@ -35,7 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.design.R as DesignR
+import com.linku.core.designsystem.R as DesignR
 import com.linku.feature.component.SkeletonBox
 import com.linku.link.R
 import com.linku.design.modifier.noRippleClickable

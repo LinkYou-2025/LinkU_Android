@@ -1,6 +1,6 @@
 package com.linku.file.ui.theme
 
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.theme.domain.FileDomainDisplay
 import com.linku.design.theme.domain.domainLogoMap
 import com.linku.design.theme.domain.fileDomainDisplayOrNull

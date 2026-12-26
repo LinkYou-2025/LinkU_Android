@@ -59,7 +59,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.linku.design.R as DesignR
+import com.linku.core.designsystem.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.preset.FileFabStyle
 import com.linku.design.preset.fileFabBackground

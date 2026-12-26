@@ -55,7 +55,7 @@ import androidx.paging.compose.itemKey
 import com.linku.core.model.LinkSimpleInfo
 import com.linku.core.model.SituationOptions
 import com.linku.core.util.toImageUrl
-import com.linku.design.R as DesignR
+import com.linku.core.designsystem.R as DesignR
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
 import com.linku.feature.card.LinkCardItem

@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.modifier.gradientTint
 import com.linku.design.preset.BookmarkStarInnerShadow
 import com.linku.design.preset.BookmarkStarShape

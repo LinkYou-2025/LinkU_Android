@@ -20,7 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.design.theme.LocalColorTheme
-import com.linku.design.R as Res
+import com.linku.core.designsystem.R as Res
 
 @Composable
 fun AlarmSettingTab(

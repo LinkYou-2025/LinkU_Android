@@ -58,7 +58,7 @@ import coil3.request.error
 import coil3.request.fallback
 import coil3.request.placeholder
 import com.linku.core.model.LinkItemInfo
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.theme.domain.fileDomainDisplayOrNull
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont

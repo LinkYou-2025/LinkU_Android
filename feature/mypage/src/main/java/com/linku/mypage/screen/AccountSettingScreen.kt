@@ -31,7 +31,7 @@ import com.linku.design.theme.LocalFontTheme
 import com.linku.design.theme.ThemeProvider
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.ReportScaffoldBackground
-import com.linku.design.R as Res
+import com.linku.core.designsystem.R as Res
 
 @Composable
 fun AccountSettingScreen(

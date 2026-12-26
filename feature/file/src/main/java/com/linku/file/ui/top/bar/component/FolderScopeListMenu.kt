@@ -21,7 +21,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.modifier.gradientTint
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.preset.FolderMenuStyle

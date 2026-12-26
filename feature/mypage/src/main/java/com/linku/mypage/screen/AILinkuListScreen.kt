@@ -70,7 +70,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.error.AppError
 import com.linku.core.model.AiArticleLink
 import com.linku.core.model.CategoryType
-import com.linku.design.R as DesignR
+import com.linku.core.designsystem.R as DesignR
 import com.linku.design.category.fixedColorStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.preset.AILinkuFilterStyle

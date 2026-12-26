@@ -42,7 +42,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.linku.core.model.ParentFolderSort
-import com.linku.design.R as DesignR
+import com.linku.core.designsystem.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.preset.FolderMenuStyle
 import com.linku.design.theme.LinkuPreview

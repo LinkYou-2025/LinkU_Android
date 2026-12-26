@@ -18,7 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.preset.NavigationBarStyle
 import com.linku.design.preset.navigationIconGradient
 import com.linku.design.theme.linkuColors

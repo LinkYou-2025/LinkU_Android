@@ -14,7 +14,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import coil3.compose.SubcomposeAsyncImage
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.scaler
 

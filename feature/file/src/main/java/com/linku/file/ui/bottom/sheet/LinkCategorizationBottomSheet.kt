@@ -52,7 +52,7 @@ import coil3.request.error
 import coil3.request.fallback
 import coil3.request.placeholder
 import com.linku.core.model.LinkItemInfo
-import com.linku.design.R as DesignR
+import com.linku.core.designsystem.R as DesignR
 import com.linku.design.component.CheckIndicatorStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.preset.FileSheetStyle

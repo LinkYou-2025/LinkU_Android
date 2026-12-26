@@ -17,7 +17,10 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
         pluginManager.apply("linku.android.hilt")
 
         dependencies {
-            "implementation"(project(":feature"))
+            "implementation"(project(":core"))
+            "implementation"(project(":core:design-system"))
+            "implementation"(project(":core:navigation"))
+            "implementation"(project(":core:presentation"))
 
             "implementation"(libs.library("androidx-core-ktx"))
             "implementation"(libs.library("androidx-activity-compose"))

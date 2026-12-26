@@ -25,7 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.linku.core.model.auth.LoginType
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.login.LoginScreen
 import com.linku.login.ui.animation.AnimatedLoginScreen
 import com.linku.login.ui.bottom_sheet.TermsAgreementSheet

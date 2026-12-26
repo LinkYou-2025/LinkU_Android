@@ -25,7 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.linku.core.model.auth.LoginType
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.util.scaler
 import com.linku.login.LoginScreen
 import com.linku.login.viewmodel.SocialAuthViewModel

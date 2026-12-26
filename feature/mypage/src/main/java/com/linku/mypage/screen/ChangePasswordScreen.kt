@@ -34,7 +34,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.component.GradientButtonStyle
 import com.linku.design.icon.passwordVisibilityIconRes
 import com.linku.design.modifier.noRippleClickable

@@ -127,10 +127,12 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
 
     // 앱 조립: 화면과 내비게이션은 shell이, 공통 계약은 core가 가집니다.
-    // 기능 모듈과 data, design은 shell을 통해 전이 의존으로 포함되며 Hilt가 그래프를 조립합니다.
+    // 기능 모듈과 디자인 시스템은 shell을 통해 전이 의존으로 포함되며 Hilt가 그래프를 조립합니다.
     implementation(project(":shell"))
     implementation(project(":core"))
     implementation(project(":data"))
+    implementation(project(":core:data"))
+    implementation(project(":core:database"))
 
     // FCM
     // Import the Firebase BoM

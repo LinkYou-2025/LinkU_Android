@@ -66,7 +66,7 @@ import coil.compose.AsyncImage
 import com.linku.core.model.search.ui.RecentSearchItem
 import com.linku.core.model.search.ui.SearchResultItem
 import com.linku.core.model.search.ui.state.SearchBarUiState
-import com.linku.design.R as DesignR
+import com.linku.core.designsystem.R as DesignR
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors

@@ -117,7 +117,7 @@ fun FileTopBar(
             // 아이콘 색상 (흰색)
             tint = colors.white,
             // 사용할 아이콘 이미지 리소스
-            painter = painterResource(id = com.linku.design.R.drawable.ic_logo_white),
+            painter = painterResource(id = com.linku.core.designsystem.R.drawable.ic_logo_white),
             // 이미지 설명 ("링큐 투명 로고")
             contentDescription = "링큐 투명 로고"
         )
@@ -233,7 +233,7 @@ fun FileTopBar(
 //            // 아이콘 색상 (흰색)
 //            tint = colors.white,
 //            // 사용할 아이콘 이미지 리소스
-//            painter = painterResource(id = com.linku.design.R.drawable.ic_alarm),
+//            painter = painterResource(id = com.linku.core.designsystem.R.drawable.ic_alarm),
 //            // 이미지 설명 ("알람")
 //            contentDescription = "알람",
 //        )

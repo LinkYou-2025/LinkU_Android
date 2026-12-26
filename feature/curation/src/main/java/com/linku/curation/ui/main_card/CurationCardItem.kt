@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.linku.curation.ui.item.CurationCheckOutButton
-import com.linku.design.R
+import com.linku.core.designsystem.R
 import com.linku.design.mapping.curationCardImageResOrNull
 import com.linku.design.theme.LinkuPreview
 import com.linku.design.theme.linkuColors

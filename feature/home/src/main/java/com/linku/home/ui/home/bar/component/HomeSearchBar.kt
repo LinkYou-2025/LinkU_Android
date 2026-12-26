@@ -49,7 +49,7 @@ fun HomeSearchBar(
             Icon(
                 modifier = Modifier.padding(start = 18.51.dp),
                 tint = colors.white,
-                painter = painterResource(id = com.linku.design.R.drawable.ic_logo_white),
+                painter = painterResource(id = com.linku.core.designsystem.R.drawable.ic_logo_white),
                 contentDescription = "링큐 로고"
             )
 
