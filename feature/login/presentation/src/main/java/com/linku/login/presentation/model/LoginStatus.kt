@@ -2,11 +2,12 @@ package com.linku.login.presentation.model
 
 import com.linku.core.domain.model.LoginResult
 
-sealed  class LoginState {
-    object Idle : LoginState()           // 초기 상태
-    object Loading : LoginState()        // 로그인 진행 중
-    data class Success(val result: LoginResult) : LoginState()  // 성공
-    data class Error(val errorType: LoginErrorType) : LoginState()  // 실패
+/** 이메일 로그인 요청의 진행 상태입니다. */
+sealed class LoginStatus {
+    object Idle : LoginStatus()           // 초기 상태
+    object Loading : LoginStatus()        // 로그인 진행 중
+    data class Success(val result: LoginResult) : LoginStatus()  // 성공
+    data class Error(val errorType: LoginErrorType) : LoginStatus()  // 실패
 }
 
 enum class LoginErrorType(val message: String) {

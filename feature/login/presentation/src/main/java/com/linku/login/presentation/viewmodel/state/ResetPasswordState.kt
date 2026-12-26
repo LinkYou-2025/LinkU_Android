@@ -1,7 +1,6 @@
 package com.linku.login.presentation.viewmodel.state
 
 import com.linku.core.domain.model.auth.LoginType
-import com.linku.login.presentation.mvi.UiState
 
 /**
  * 비밀번호 재설정 화면의 UI 상태
@@ -14,7 +13,7 @@ import com.linku.login.presentation.mvi.UiState
  * @property socialAlertProviders 입력한 이메일이 이미 소셜 로그인으로 가입된 계정인 경우 해당 제공자 목록(카카오/구글, 둘 다 가입했으면 2개). 비어 있으면 alert를 노출하지 않음. (error와 별개의 케이스)
  * @property showNotRegisteredAlert 입력한 이메일이 아예 가입되지 않은 계정인 경우(404) true. 회원가입 안내 alert 노출용, socialAlertProviders와 별개의 케이스.
  */
-internal data class ResetPasswordState(
+data class ResetPasswordState(
     val email: String = "",
     val isEmailValid: Boolean = false,
     val isLoading: Boolean = false,
@@ -22,4 +21,4 @@ internal data class ResetPasswordState(
     val error: String? = null,
     val socialAlertProviders: List<LoginType> = emptyList(),
     val showNotRegisteredAlert: Boolean = false
-) : UiState
+)

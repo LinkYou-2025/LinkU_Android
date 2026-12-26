@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,7 +18,7 @@ import com.linku.login.presentation.ui.item.OptionButton
 import com.linku.login.presentation.ui.layout.SignUpStepLayout
 import com.linku.login.presentation.ui.layout.SignUpStepLayoutPreview
 import com.linku.login.presentation.viewmodel.SocialAuthViewModel
-import com.linku.login.presentation.viewmodel.state.SocialAuthUiEffect
+import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 
 @Composable
 fun SocialGenderScreen(
@@ -34,26 +33,12 @@ fun SocialGenderScreen(
     val selectedGender = uiState.socialLoginForm.gender
     val isButtonEnabled = selectedGender != Gender.NONE
 
-    LaunchedEffect(viewModel.sideEffect) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is SocialAuthUiEffect.NavigateToAdditionalInfo -> {
-                    // 성별 입력 이후, 공통 분기에 따라 다음 댑스로 이동하는 트리거 확정 수령
-                    onNavigateToJob()
-                }
-
-                else -> { /* 다른 화면 관할 이펙트는 패스 */
-                }
-            }
-        }
-    }
-
     SignUpStepLayout(
         currentStep = 2,
         title = "성별을\n선택해주세요",
         buttonEnabled = isButtonEnabled,
         onNextClick = {
-            viewModel.onGenderChanged(selectedGender)
+            viewModel.onAction(SocialAuthAction.GenderChanged(selectedGender))
             onNavigateToJob()
         }
     ) {
@@ -62,7 +47,7 @@ fun SocialGenderScreen(
         OptionButton(
             text = "남성",
             selected = selectedGender == Gender.MALE,
-            onClick = { viewModel.onGenderChanged(Gender.MALE) }
+            onClick = { viewModel.onAction(SocialAuthAction.GenderChanged(Gender.MALE)) }
         )
 
         Spacer(Modifier.height(10.scaler))
@@ -70,7 +55,7 @@ fun SocialGenderScreen(
         OptionButton(
             text = "여성",
             selected = selectedGender == Gender.FEMALE,
-            onClick = { viewModel.onGenderChanged(Gender.FEMALE) }
+            onClick = { viewModel.onAction(SocialAuthAction.GenderChanged(Gender.FEMALE)) }
         )
 
         Spacer(modifier = Modifier.weight(1f))

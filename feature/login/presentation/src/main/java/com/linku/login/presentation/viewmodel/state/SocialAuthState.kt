@@ -7,7 +7,6 @@ import com.linku.core.domain.model.auth.Job
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.NicknameCheckState
 import com.linku.core.domain.model.auth.Purpose
-import com.linku.login.presentation.mvi.UiState
 
 /**
  * 소셜 로그인 및 추가 정보 입력 온보딩 플로우의 통합 UI 상태를 관리하는 데이터 클래스입니다.
@@ -19,7 +18,7 @@ import com.linku.login.presentation.mvi.UiState
  * @property recentLoginType 가장 최근에 로그인했던 수단. 로그인 화면에서 "최근 로그인" 말풍선을 표시하는 데 사용합니다.
  * @property showRecoverModal 탈퇴 유예기간(INACTIVE) 계정으로 소셜 로그인 시도 시 계정 복구 여부를 묻는 모달 표시 여부입니다.
  */
-internal data class SocialAuthUiState(
+data class SocialAuthState(
     val isLoading: Boolean = false,
     val socialLoginForm: SocialLoginForm = SocialLoginForm(),
     val nicknameCheckState: NicknameCheckState = NicknameCheckState.Idle,
@@ -27,9 +26,9 @@ internal data class SocialAuthUiState(
     val recentLoginType: LoginType = LoginType.NONE,
     val showRecoverModal: Boolean = false,
     val pendingLoginResult: LoginResult? = null
-) : UiState
+)
 
-internal data class SocialLoginForm(
+data class SocialLoginForm(
     val agreeTerms: Boolean = false,
     val agreePrivacy: Boolean = false,
     val agreeMarketing: Boolean = false,

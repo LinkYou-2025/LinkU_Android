@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,11 +57,13 @@ import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.util.scaler
 import com.linku.core.designsystem.component.ModalWindow
 import com.linku.core.designsystem.component.TimedCustomToastMessage
+import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.login.presentation.auth.GoogleAuthHelper
 import com.linku.login.presentation.auth.findActivity
 import com.linku.login.presentation.ui.item.SocialLoginButton
 import com.linku.login.presentation.viewmodel.SocialAuthViewModel
-import com.linku.login.presentation.viewmodel.state.SocialAuthUiEffect
+import com.linku.login.presentation.viewmodel.state.SocialAuthAction
+import com.linku.login.presentation.viewmodel.state.SocialAuthEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -85,10 +86,10 @@ private fun handleKakaoLogin(
         if (error != null) {
             // 실패 시
             Timber.tag(TAG).e(error, "카카오계정으로 로그인 실패")
-            viewModel.notifySocialLoginFailed()
+            viewModel.onAction(SocialAuthAction.SocialAuthenticationFailed)
         } else if (token != null) {
             // 카카오 sdk가 토큰을 받아오면 밑에 뷰모델 호출
-            viewModel.loginWithKakao(token.accessToken) //뷰모델에서 로그인 상태 확인 함수 사용용으로 1줄 추가함.
+            viewModel.onAction(SocialAuthAction.KakaoAuthenticated(token.accessToken)) //뷰모델에서 로그인 상태 확인 함수 사용용으로 1줄 추가함.
         }
     }
 
@@ -96,7 +97,7 @@ private fun handleKakaoLogin(
     if (UserApiClient.instance.isKakaoTalkLoginAvailable(context)) {
         // 카카오톡 앱이 설치된 경우
         UserApiClient.instance.loginWithKakaoTalk(context) { token, error ->
-            // 실패하면 -> 앱으로 로그인 & 성공하면 viewModel.loginWithKakao() 호출
+            // 실패하면 -> 앱으로 로그인 & 성공하면 KakaoAuthenticated 액션 전달
             if (error != null) {
                 Timber.tag(TAG).e(error, "카카오톡으로 로그인 실패")
                 // 사용자가 카카오톡 설치 후 디바이스 권한 요청 화면에서 로그인을 취소한 경우,
@@ -112,7 +113,7 @@ private fun handleKakaoLogin(
             }
             // 카카오톡 없음 -> 바로 카카오계정
             else if (token != null) {
-                viewModel.loginWithKakao(token.accessToken) // 로그인 성공시 호출함.
+                viewModel.onAction(SocialAuthAction.KakaoAuthenticated(token.accessToken)) // 로그인 성공시 호출함.
             }
         }
     } else {
@@ -153,20 +154,22 @@ fun LoginScreen(
 //    // 구글 로그인 state 수집
 //    val googleLoginState by viewModel.googleLoginState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel.sideEffect) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is SocialAuthUiEffect.NavigateToHome -> {
+    // 약관 게이트(buttonsEnabled = false)는 소셜 가입 단계와 ViewModel을 공유하지만 로그인은 요청하지 않음.
+    // 여기서 수집하면 관심사 화면이 받아야 할 가입 결과를 가져가 버리므로 로그인할 수 있을 때만 수집함.
+    if (buttonsEnabled) {
+        ObserveAsEvents(viewModel.events) { event ->
+            when (event) {
+                is SocialAuthEvent.NavigateToHome -> {
                     onLoginSuccess()
                 }
 
-                is SocialAuthUiEffect.NavigateToAdditionalInfo -> {
-                    Timber.tag(TAG).d("MVI Effect 수령: TEMP 유저 -> 온보딩 위임 콜백 트리거")
-                    onNavigateToSocialOnboarding(effect.loginResult.accessToken, effect.loginType)
+                is SocialAuthEvent.NavigateToAdditionalInfo -> {
+                    Timber.tag(TAG).d("MVI Event 수령: TEMP 유저 -> 온보딩 위임 콜백 트리거")
+                    onNavigateToSocialOnboarding(event.loginResult.accessToken, event.loginType)
                 }
 
-                is SocialAuthUiEffect.ShowToast -> {
-                    toastMessage = effect.message
+                is SocialAuthEvent.ShowToast -> {
+                    toastMessage = event.message
                     isToastVisible = true
                 }
 
@@ -311,18 +314,18 @@ fun LoginScreen(
                 onClick = {
                     if (!buttonsEnabled) return@SocialLoginButtonWithRecentBadge
                     val activity = context.findActivity() ?: run {
-                        viewModel.notifySocialLoginFailed()
+                        viewModel.onAction(SocialAuthAction.SocialAuthenticationFailed)
                         return@SocialLoginButtonWithRecentBadge
                     }
                     scope.launch {
                         try {
                             val idToken = googleAuthHelper.getGoogleIdToken(activity)
-                            viewModel.loginWithGoogle(idToken)
+                            viewModel.onAction(SocialAuthAction.GoogleAuthenticated(idToken))
                         } catch (e: CancellationException) {
                             throw e  // 화면 이탈 등으로 인한 정상 취소, 에러 아님
                         } catch (e: Exception) {
                             Timber.tag("GoogleLogin").e(e, "구글 로그인 실패")
-                            viewModel.notifySocialLoginFailed()
+                            viewModel.onAction(SocialAuthAction.SocialAuthenticationFailed)
                         }
                     }
                 }
@@ -363,9 +366,9 @@ fun LoginScreen(
         // 탈퇴 유예기간(INACTIVE) 계정으로 소셜 로그인 시도 시 노출되는 복구 확인 모달
         ModalWindow(
             visible = uiState.showRecoverModal,
-            onOkay = { viewModel.recoverAccount() },
-            onNegativeClick = { viewModel.keepWithdrawn() },
-            onDismiss = { viewModel.dismissRecoverModal() },
+            onOkay = { viewModel.onAction(SocialAuthAction.RecoverAccountClicked) },
+            onNegativeClick = { viewModel.onAction(SocialAuthAction.KeepWithdrawnClicked) },
+            onDismiss = { viewModel.onAction(SocialAuthAction.RecoverModalDismissed) },
             positiveText = "계정 복구",
             negativeText = "탈퇴 유지",
             title = "탈퇴 처리 중인 계정입니다."

@@ -2,7 +2,6 @@ package com.linku.login.presentation.ui.screen.email
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -14,7 +13,7 @@ import com.linku.core.designsystem.icon.iconPainter
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.login.presentation.ui.layout.SignUpSelectionLayout
 import com.linku.login.presentation.viewmodel.SignUpViewModel
-import com.linku.login.presentation.viewmodel.state.SignUpEffect
+import com.linku.login.presentation.viewmodel.state.SignUpAction
 
 @Composable
 internal fun InterestPurposeScreen(
@@ -26,19 +25,6 @@ internal fun InterestPurposeScreen(
 
     val signUpState by signUpViewModel.state.collectAsStateWithLifecycle()
     val selectedPurposes = signUpState.signUpForm.purposeList
-
-    LaunchedEffect(signUpViewModel.sideEffect) {
-        signUpViewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is SignUpEffect.NavigateToInterest -> {
-                    onNavigateToInterest()
-                }
-
-                else -> { /* 형식상 남겨용 */
-                }
-            }
-        }
-    }
 
 
     SignUpSelectionLayout(
@@ -52,11 +38,9 @@ internal fun InterestPurposeScreen(
         selectedItems = selectedPurposes,
         buttonText = "다음",
         canProceed = selectedPurposes.isNotEmpty(),
-        onButtonClick = {
-            signUpViewModel.onPurposeNextClicked()
-        },
+        onButtonClick = onNavigateToInterest,
         onToggle = { purpose ->
-            signUpViewModel.togglePurpose(purpose)
+            signUpViewModel.onAction(SignUpAction.PurposeToggled(purpose))
         }
     )
 }

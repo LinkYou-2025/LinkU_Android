@@ -28,7 +28,7 @@ import com.linku.login.presentation.ui.item.WrongRuleItem
 import com.linku.login.presentation.ui.layout.SignUpStepLayout
 import com.linku.login.presentation.ui.layout.SignUpStepLayoutPreview
 import com.linku.login.presentation.viewmodel.SignUpViewModel
-import com.linku.login.presentation.viewmodel.state.SignUpEffect
+import com.linku.login.presentation.viewmodel.state.SignUpAction
 
 @Composable
 internal fun SignUpPasswordScreen(
@@ -45,21 +45,8 @@ internal fun SignUpPasswordScreen(
 
     // 화면 재진입시 리셋.
     LaunchedEffect(Unit) {
-        signUpViewModel.onPasswordChanged("")
-        signUpViewModel.onConfirmPasswordChanged("")
-    }
-
-    LaunchedEffect(signUpViewModel.sideEffect) {
-        signUpViewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is SignUpEffect.NavigateToNickname -> {
-                    onNavigateToNickname()
-                }
-
-                else -> { /* 딱히 할 게 없네용 형상 남김 */
-                }
-            }
-        }
+        signUpViewModel.onAction(SignUpAction.PasswordChanged(""))
+        signUpViewModel.onAction(SignUpAction.ConfirmPasswordChanged(""))
     }
 
     var isPasswordFocused by remember { mutableStateOf(false) }
@@ -69,15 +56,13 @@ internal fun SignUpPasswordScreen(
         currentStep = 1,
         title = "사용하실 비밀번호를\n입력해주세요",
         buttonEnabled = passwordState.canProceed,
-        onNextClick = {
-            signUpViewModel.onPasswordNextClicked()
-        },
+        onNextClick = onNavigateToNickname,
         // 입력 전엔 여유 있게(72), 필드에 커서가 활성화되면(포커스) 바로 좁힘(36)
         extraTopGap = if (isPasswordFocused || isConfirmFocused) 0.scaler else 36.scaler
     ) {
         PasswordLoginTextField(
             value = passwordUiState.signUpForm.password,
-            onValueChange = { signUpViewModel.onPasswordChanged(it) },
+            onValueChange = { signUpViewModel.onAction(SignUpAction.PasswordChanged(it)) },
             hint = "비밀번호를 입력해주세요.",
             onFocusChanged = { isPasswordFocused = it }
         )
@@ -107,7 +92,7 @@ internal fun SignUpPasswordScreen(
 
             PasswordLoginTextField(
                 value = passwordState.confirmPassword,
-                onValueChange = { signUpViewModel.onConfirmPasswordChanged(it) },
+                onValueChange = { signUpViewModel.onAction(SignUpAction.ConfirmPasswordChanged(it)) },
                 hint = "비밀번호를 확인해주세요.",
                 onFocusChanged = { isConfirmFocused = it }
             )

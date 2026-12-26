@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -44,12 +43,14 @@ import com.linku.core.designsystem.util.LocalStatusBarDarkIcons
 import com.linku.core.designsystem.util.scaler
 import com.linku.core.designsystem.component.BottomGradientButton
 import com.linku.core.designsystem.component.ModalWindow
+import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.login.presentation.ui.alert.PasswordResetAlert
 import com.linku.login.presentation.ui.item.LoginTextField
 import com.linku.login.presentation.ui.item.ResetPasswordTopHeader
 import com.linku.login.presentation.ui.item.WrongRuleItem
 import com.linku.login.presentation.viewmodel.ResetPasswordViewModel
-import com.linku.login.presentation.viewmodel.state.ResetPasswordEffect
+import com.linku.login.presentation.viewmodel.state.ResetPasswordAction
+import com.linku.login.presentation.viewmodel.state.ResetPasswordEvent
 
 @Composable
 fun ResetPasswordScreen(
@@ -75,15 +76,12 @@ fun ResetPasswordScreen(
         onDispose { statusBarDarkIcons.value = true }
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is ResetPasswordEffect.NavigateToEmailLogin -> onNavigateToEmailLogin()
-                is ResetPasswordEffect.ShowError -> { /* TODO: 토스트 - 아직 미정 */
-                }
-
-                is ResetPasswordEffect.NavigateToLogin -> onNavigateToLogin()
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is ResetPasswordEvent.ShowError -> { /* TODO: 토스트 - 아직 미정 */
             }
+
+            is ResetPasswordEvent.NavigateToLogin -> onNavigateToLogin()
         }
     }
 
@@ -149,7 +147,7 @@ fun ResetPasswordScreen(
 
             LoginTextField(
                 value = ui.email,
-                onValueChange = { viewModel.onEmailChanged(it) },
+                onValueChange = { viewModel.onAction(ResetPasswordAction.EmailChanged(it)) },
                 hint = "이메일 주소를 입력해주세요",
             )
 
@@ -229,8 +227,8 @@ fun ResetPasswordScreen(
         }
         ModalWindow(
             visible = socialProviders.isNotEmpty(),
-            onDismiss = { viewModel.onSocialAccountAlertConfirmed() },
-            onOkay = { viewModel.onSocialAccountAlertConfirmed() },
+            onDismiss = { viewModel.onAction(ResetPasswordAction.SocialAccountAlertConfirmed) },
+            onOkay = { viewModel.onAction(ResetPasswordAction.SocialAccountAlertConfirmed) },
             positiveText = if (socialProviders.size == 1) "$socialProviderName 로그인 하러가기" else "로그인 하러가기",
             title = "이미 $socialProviderName 계정으로 가입되어 있어요"
         ) {
@@ -248,8 +246,8 @@ fun ResetPasswordScreen(
         // 소셜 계정 alert와 마찬가지로 확인 시 LoginScreen으로 이동해서 회원가입을 이어갈 수 있게 함.
         ModalWindow(
             visible = ui.showNotRegisteredAlert,
-            onDismiss = { viewModel.onNotRegisteredAlertConfirmed() },
-            onOkay = { viewModel.onNotRegisteredAlertConfirmed() },
+            onDismiss = { viewModel.onAction(ResetPasswordAction.NotRegisteredAlertConfirmed) },
+            onOkay = { viewModel.onAction(ResetPasswordAction.NotRegisteredAlertConfirmed) },
             positiveText = "회원가입 하러가기",
             title = "가입되지 않은 이메일이에요"
         ) {
@@ -270,7 +268,7 @@ fun ResetPasswordScreen(
                 if (!ui.showSuccessDialog) {
                     keyboardController?.hide()
                     focusManager.clearFocus()
-                    viewModel.onSendEmailClicked()
+                    viewModel.onAction(ResetPasswordAction.SendEmailClicked)
                 }
             },
             modifier = Modifier.align(Alignment.BottomCenter)

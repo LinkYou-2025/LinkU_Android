@@ -3,7 +3,6 @@ package com.linku.login.presentation.ui.screen.email
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -12,12 +11,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.domain.model.auth.Interest
-import com.linku.login.presentation.model.SignUpState
+import com.linku.login.presentation.model.SignUpStatus
 import com.linku.core.designsystem.icon.iconPainter
 import com.linku.core.designsystem.theme.LinkuPreview
+import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.login.presentation.ui.layout.SignUpSelectionLayout
 import com.linku.login.presentation.viewmodel.SignUpViewModel
-import com.linku.login.presentation.viewmodel.state.SignUpEffect
+import com.linku.login.presentation.viewmodel.state.SignUpAction
+import com.linku.login.presentation.viewmodel.state.SignUpEvent
 
 @Composable
 internal fun InterestContentScreen(
@@ -33,21 +34,17 @@ internal fun InterestContentScreen(
 
     // "다음"을 누르면 회원가입 API 호출 → 토큰 저장(자동 로그인)까지 리포지토리에서 처리됨.
     // 요청 진행 중에는 버튼을 비활성화해서 중복 제출을 막음.
-    val signUpApiState by signUpViewModel.signUpState.collectAsStateWithLifecycle()
+    val isSigningUp = signUpState.signUpStatus is SignUpStatus.Loading
 
-    LaunchedEffect(signUpViewModel.sideEffect) {
-        signUpViewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is SignUpEffect.NavigateToHome -> {
-                    onSignUpSuccess()
-                }
+    // 다른 단계의 화면이 결과를 가져가지 않도록 가입을 요청하는 이 화면에서만 이벤트를 수집함
+    ObserveAsEvents(signUpViewModel.events) { event ->
+        when (event) {
+            is SignUpEvent.NavigateToHome -> {
+                onSignUpSuccess()
+            }
 
-                is SignUpEffect.ShowToast -> {
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
-                }
-
-                else -> { /* 여기도 형식상 남겨용 */
-                }
+            is SignUpEvent.ShowToast -> {
+                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -62,12 +59,12 @@ internal fun InterestContentScreen(
         iconPainter = { it.iconPainter },
         selectedItems = selectedInterests,
         buttonText = "다음",
-        canProceed = selectedInterests.isNotEmpty() && signUpApiState !is SignUpState.Loading,
+        canProceed = selectedInterests.isNotEmpty() && !isSigningUp,
         onButtonClick = {
-            signUpViewModel.onInterestNextClicked()
+            signUpViewModel.onAction(SignUpAction.SignUpClicked)
         },
         onToggle = { interest ->
-            signUpViewModel.toggleInterest(interest)
+            signUpViewModel.onAction(SignUpAction.InterestToggled(interest))
         }
     )
 }

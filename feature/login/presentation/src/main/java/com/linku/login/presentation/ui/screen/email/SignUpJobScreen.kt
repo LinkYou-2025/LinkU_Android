@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -19,7 +18,7 @@ import com.linku.login.presentation.ui.item.OptionButton
 import com.linku.login.presentation.ui.layout.SignUpStepLayout
 import com.linku.login.presentation.ui.layout.SignUpStepLayoutPreview
 import com.linku.login.presentation.viewmodel.SignUpViewModel
-import com.linku.login.presentation.viewmodel.state.SignUpEffect
+import com.linku.login.presentation.viewmodel.state.SignUpAction
 
 @Composable
 internal fun SignUpJobScreen(
@@ -35,26 +34,11 @@ internal fun SignUpJobScreen(
     val jobs = Job.getAllJobs()
     val isButtonEnabled = selectedJobId > 0
 
-    LaunchedEffect(signUpViewModel.sideEffect) {
-        signUpViewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is SignUpEffect.NavigateToPurpose -> {
-                    onNavigateToPurpose()
-                }
-
-                else -> { /* 여기도 딱히 할게 없네용 현식상 남김. */
-                }
-            }
-        }
-    }
-
     SignUpStepLayout(
         currentStep = 2,
         title = "현재 하고 계신 일이나\n활동을 알려주세요",
         buttonEnabled = isButtonEnabled,
-        onNextClick = {
-            signUpViewModel.onJobNextClicked()
-        }
+        onNextClick = onNavigateToPurpose
     ) {
         Spacer(Modifier.height(4.scaler)) // layout 32 + 4 = 기존 36과 동일
 
@@ -62,7 +46,7 @@ internal fun SignUpJobScreen(
             OptionButton(
                 text = job.displayName,
                 selected = selectedJobId == job.id,
-                onClick = { signUpViewModel.onJobSelected(job.id) }
+                onClick = { signUpViewModel.onAction(SignUpAction.JobSelected(job.id)) }
             )
             Spacer(Modifier.height(12.scaler))
         }

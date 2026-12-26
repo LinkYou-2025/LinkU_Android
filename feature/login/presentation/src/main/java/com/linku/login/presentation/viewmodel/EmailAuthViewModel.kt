@@ -1,17 +1,15 @@
 package com.linku.login.presentation.viewmodel
 
 import android.util.Patterns
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.error.NetworkError
+import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.login.domain.usecase.SendEmailCodeUseCase
 import com.linku.login.domain.usecase.VerifyEmailCodeUseCase
-import com.linku.login.presentation.mvi.MviContainer
-import com.linku.login.presentation.mvi.mviContainer
-import com.linku.login.presentation.viewmodel.state.EmailUiEffect
-import com.linku.login.presentation.viewmodel.state.EmailUiEvent
-import com.linku.login.presentation.viewmodel.state.EmailUiState
+import com.linku.login.presentation.viewmodel.state.EmailAuthAction
+import com.linku.login.presentation.viewmodel.state.EmailAuthEvent
+import com.linku.login.presentation.viewmodel.state.EmailAuthState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -19,30 +17,35 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import timber.log.Timber
 
-
+/**
+ * 회원가입에 쓸 이메일의 인증 코드를 보내고 확인하는 ViewModel입니다.
+ *
+ * @param sendEmailCodeUseCase 인증 코드 발송을 요청
+ * @param verifyEmailCodeUseCase 입력한 인증 코드의 확인을 요청
+ */
 @HiltViewModel
 internal class EmailAuthViewModel @Inject constructor(
     private val sendEmailCodeUseCase: SendEmailCodeUseCase,
     private val verifyEmailCodeUseCase: VerifyEmailCodeUseCase,
-) : ViewModel(), MviContainer<EmailUiState, EmailUiEffect> by mviContainer(EmailUiState()) {
+) : BaseViewModel<EmailAuthState, EmailAuthAction, EmailAuthEvent>(EmailAuthState()) {
 
     private var timerJob: Job? = null
 
-    fun onEvent(event: EmailUiEvent) {
-        when (event) {
-            is EmailUiEvent.EmailChanged -> handleEmailChanged(event.email)
-            is EmailUiEvent.CodeChanged -> handleCodeChanged(event.code)
-            is EmailUiEvent.SendCodeClicked -> sendEmailCode()
-            is EmailUiEvent.VerifyCodeClicked -> verifyEmailCode()
-            is EmailUiEvent.ClearStatus -> resetAll()
-            is EmailUiEvent.ToastShown -> handleToastShown()
-            is EmailUiEvent.SocialAccountAlertConfirmed -> handleSocialAccountAlertConfirmed()
+    override fun onAction(action: EmailAuthAction) {
+        when (action) {
+            is EmailAuthAction.EmailChanged -> handleEmailChanged(action.email)
+            is EmailAuthAction.CodeChanged -> handleCodeChanged(action.code)
+            is EmailAuthAction.SendCodeClicked -> sendEmailCode()
+            is EmailAuthAction.VerifyCodeClicked -> verifyEmailCode()
+            is EmailAuthAction.ClearStatus -> resetAll()
+            is EmailAuthAction.ToastShown -> handleToastShown()
+            is EmailAuthAction.SocialAccountAlertConfirmed -> handleSocialAccountAlertConfirmed()
         }
     }
 
     private fun handleSocialAccountAlertConfirmed() {
         updateState { copy(socialAlertProviders = emptyList()) }
-        postSideEffect(EmailUiEffect.NavigateToLogin)
+        sendEvent(EmailAuthEvent.NavigateToLogin)
     }
 
     private fun handleToastShown() {
@@ -145,7 +148,7 @@ internal class EmailAuthViewModel @Inject constructor(
                     // (EmailVerificationScreen에서 emailError는 이메일 입력 단계에서만 표시됨) 토스트로 알림.
                     if (isResend) {
                         updateState { copy(isLoading = false) }
-                        postSideEffect(EmailUiEffect.ShowToast(uiMessage))
+                        sendEvent(EmailAuthEvent.ShowToast(uiMessage))
                     } else {
                         updateState { copy(isLoading = false, emailError = uiMessage) }
                     }
@@ -184,7 +187,7 @@ internal class EmailAuthViewModel @Inject constructor(
                 onSuccess = {
                     stopTimer()
                     updateState { copy(isLoading = false, isVerifySuccess = true) }
-                    postSideEffect(EmailUiEffect.NavigateToPassword(email))
+                    sendEvent(EmailAuthEvent.NavigateToPassword(email))
                 },
                 onFailure = { error ->
                     Timber.tag("EmailAuthVM").e(error, "verifyEmailCode 실패")
@@ -226,15 +229,15 @@ internal class EmailAuthViewModel @Inject constructor(
 
                         else -> "오류가 발생했습니다. 다시 시도해주세요." // 이건 뭐 서버 오류라 내가 해줄 수 있는게 없음..
                     }
-                    postSideEffect(EmailUiEffect.ShowToast(toastMessage))
+                    sendEvent(EmailAuthEvent.ShowToast(toastMessage))
                 }
             )
         }
     }
 
-    fun resetAll() {
+    private fun resetAll() {
         stopTimer()
-        updateState { EmailUiState() }
+        updateState { EmailAuthState() }
     }
 
     override fun onCleared() {

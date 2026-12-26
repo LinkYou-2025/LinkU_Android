@@ -1,6 +1,5 @@
 package com.linku.login.presentation.viewmodel
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.SignUpMethod
@@ -10,19 +9,18 @@ import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.NicknameCheckState
 import com.linku.core.domain.model.auth.Purpose
+import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.login.presentation.model.SignUpForm
-import com.linku.login.presentation.model.SignUpState
+import com.linku.login.presentation.model.SignUpStatus
 import com.linku.login.domain.usecase.CheckNicknameUseCase
 import com.linku.login.domain.usecase.SignUpWithEmailUseCase
 import com.linku.core.domain.analytics.AnalyticsLogger
-import com.linku.login.presentation.mvi.MviContainer
-import com.linku.login.presentation.mvi.mviContainer
-import com.linku.login.presentation.viewmodel.state.SignUpEffect
-import com.linku.login.presentation.viewmodel.state.SignUpUiState
+import com.linku.login.presentation.viewmodel.state.SignUpAction
+import com.linku.login.presentation.viewmodel.state.SignUpEvent
+import com.linku.login.presentation.viewmodel.state.SignUpState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -30,13 +28,21 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import timber.log.Timber
 
-
+/**
+ * 이메일 회원가입의 여러 단계에서 입력을 모으고 가입을 요청하는 ViewModel입니다.
+ *
+ * 로그인 그래프 전체에서 한 인스턴스를 공유하므로 단계를 오가도 입력값이 유지됩니다.
+ *
+ * @param checkNicknameUseCase 닉네임 중복 여부를 확인
+ * @param signUpWithEmailUseCase 회원가입을 요청하고 로그인 세션을 저장
+ * @param analyticsLogger 회원가입 완료 이벤트를 기록
+ */
 @HiltViewModel
 internal class SignUpViewModel @Inject constructor(
     private val checkNicknameUseCase: CheckNicknameUseCase,
     private val signUpWithEmailUseCase: SignUpWithEmailUseCase,
     private val analyticsLogger: AnalyticsLogger,
-) : ViewModel(), MviContainer<SignUpUiState, SignUpEffect> by mviContainer(SignUpUiState()) {
+) : BaseViewModel<SignUpState, SignUpAction, SignUpEvent>(SignUpState()) {
 
     // 상수 분리
     companion object {
@@ -44,15 +50,11 @@ internal class SignUpViewModel @Inject constructor(
         private const val MAX_NICKNAME_LENGTH = 6 // 닉네임은 6글자 이하
     }
 
-    private val _signUpState = MutableStateFlow<SignUpState>(SignUpState.Idle)
-    val signUpState: StateFlow<SignUpState> = _signUpState
-
-
     // 닉네임 중복 체크 파이프라인(과잉 호출되지 않도록)
     private val nicknameQuery = MutableStateFlow("")
+
+    // 화면이 읽지 않는 중복 요청 방지 플래그
     private val isSignUpInProgress = MutableStateFlow(false)
-
-
 
     init {
         @OptIn(FlowPreview::class)
@@ -67,32 +69,32 @@ internal class SignUpViewModel @Inject constructor(
         }
     }
 
+    override fun onAction(action: SignUpAction) {
+        when (action) {
+            is SignUpAction.EmailVerified -> updateForm { it.copy(email = action.email) }
+            is SignUpAction.AgreeTermsChanged -> updateForm { it.copy(agreeTerms = action.agree) }
+            is SignUpAction.AgreePrivacyChanged -> updateForm { it.copy(agreePrivacy = action.agree) }
+            is SignUpAction.AgreeMarketingChanged -> updateForm { it.copy(agreeMarketing = action.agree) }
+            is SignUpAction.PasswordChanged -> onPasswordChanged(action.password)
+            is SignUpAction.ConfirmPasswordChanged -> onConfirmPasswordChanged(action.confirmPassword)
+            is SignUpAction.NicknameChanged -> onNicknameChanged(action.nickname)
+            is SignUpAction.GenderChanged -> updateForm { it.copy(gender = action.gender) }
+            is SignUpAction.JobSelected -> updateForm { it.copy(jobId = action.jobId) }
+            is SignUpAction.PurposeToggled -> togglePurpose(action.purpose)
+            is SignUpAction.InterestToggled -> toggleInterest(action.interest)
+            SignUpAction.SignUpClicked -> signUp()
+        }
+    }
+
     // 공통 데이터
-    fun updateForm(update: (SignUpForm) -> SignUpForm) {
+    private fun updateForm(update: (SignUpForm) -> SignUpForm) {
         updateState {
             copy(signUpForm = update(signUpForm))
         }
     }
 
-    // 약관 동의 관련 로직
-    fun setAgreeAll(v: Boolean) {
-        updateForm { it.copy(agreeTerms = v, agreePrivacy = v, agreeMarketing = v) }
-    }
-
-    fun setAgreeTerms(agree: Boolean) {
-        updateForm { it.copy(agreeTerms = agree) }
-    }
-
-    fun setAgreePrivacy(agree: Boolean) {
-        updateForm { it.copy(agreePrivacy = agree) }
-    }
-
-    fun setAgreeMarketing(agree: Boolean) {
-        updateForm { it.copy(agreeMarketing = agree) }
-    }
-
     // 비밀번호 확인 + 폼 전달
-    fun onPasswordChanged(password: String) {
+    private fun onPasswordChanged(password: String) {
         updateState {
             val updatedForm = signUpForm.copy(password = password)
 
@@ -116,7 +118,7 @@ internal class SignUpViewModel @Inject constructor(
         }
     }
 
-    fun onConfirmPasswordChanged(confirmPassword: String) {
+    private fun onConfirmPasswordChanged(confirmPassword: String) {
         updateState {
             val match = signUpForm.password == confirmPassword
 
@@ -130,10 +132,6 @@ internal class SignUpViewModel @Inject constructor(
         }
     }
 
-    fun onPasswordNextClicked() {
-        postSideEffect(SignUpEffect.NavigateToNickname)
-    }
-
 
     // 닉네임 유효성 검사
     private fun isValidNickname(input: String): Boolean {
@@ -144,7 +142,7 @@ internal class SignUpViewModel @Inject constructor(
 
 
     // 닉네임 관련 로직
-    fun onNicknameChanged(nickname: String) {
+    private fun onNicknameChanged(nickname: String) {
         if (nickname == state.value.signUpForm.nickname) return
 
         val isValid = isValidNickname(nickname)
@@ -190,30 +188,8 @@ internal class SignUpViewModel @Inject constructor(
         }
     }
 
-    fun onNicknameNextClicked() {
-        postSideEffect(SignUpEffect.NavigateToGender)
-    }
-
-    // 성별 변화
-    fun onGenderChanged(gender: Gender) {
-        updateState { copy(signUpForm = signUpForm.copy(gender = gender)) }
-    }
-
-    fun onGenderNextClicked() {
-        postSideEffect(SignUpEffect.NavigateToJob)
-    }
-
-    // 직업 선택 로직
-    fun onJobSelected(jobId: Int) {
-        updateForm { it.copy(jobId = jobId) }
-    }
-
-    fun onJobNextClicked() {
-        postSideEffect(SignUpEffect.NavigateToPurpose)
-    }
-
     // 목적 설정 단계
-    fun togglePurpose(purpose: Purpose) {
+    private fun togglePurpose(purpose: Purpose) {
         updateState {
             val currentList = signUpForm.purposeList
             val updatedList = if (currentList.contains(purpose)) {
@@ -225,12 +201,8 @@ internal class SignUpViewModel @Inject constructor(
         }
     }
 
-    fun onPurposeNextClicked() {
-        postSideEffect(SignUpEffect.NavigateToInterest)
-    }
-
     //관심사 설정
-    fun toggleInterest(interest: Interest) {
+    private fun toggleInterest(interest: Interest) {
         updateState {
             val currentList = signUpForm.interestList
             val updatedList = if (currentList.contains(interest)) {
@@ -240,10 +212,6 @@ internal class SignUpViewModel @Inject constructor(
             }
             copy(signUpForm = signUpForm.copy(interestList = updatedList))
         }
-    }
-
-    fun onInterestNextClicked() {
-        signUp()
     }
 
     // 회원가입 폼 유효성 검사
@@ -266,18 +234,19 @@ internal class SignUpViewModel @Inject constructor(
     }
 
     // 최종 회원가입 로직
-    fun signUp() {
+    private fun signUp() {
+        // 앞선 요청이 끝나기 전에 다시 누른 경우 무시
         if (!isSignUpInProgress.compareAndSet(expect = false, update = true)) return
 
         validateSignUpForm()?.let { errorMessage ->
-            _signUpState.value = SignUpState.Error(errorMessage)
+            updateState { copy(signUpStatus = SignUpStatus.Error(errorMessage)) }
             isSignUpInProgress.value = false
             return
         }
 
         viewModelScope.launch {
             try {
-                _signUpState.value = SignUpState.Loading
+                updateState { copy(signUpStatus = SignUpStatus.Loading) }
                 val form = state.value.signUpForm
 
                 val termsMap = mapOf(
@@ -300,12 +269,12 @@ internal class SignUpViewModel @Inject constructor(
                         Timber.tag("SignUpViewModel").d("[회원가입 성공] userId=${result.userId}")
                         // 회원가입 응답 토큰으로 자동 로그인 세션 저장까지 리포지토리에서 이미 끝난 상태.
                         analyticsLogger.log(AnalyticsEvent.SignUp(SignUpMethod.EMAIL))
-                        _signUpState.value = SignUpState.Success
-                        postSideEffect(SignUpEffect.NavigateToHome)
+                        updateState { copy(signUpStatus = SignUpStatus.Success) }
+                        sendEvent(SignUpEvent.NavigateToHome)
                     },
                     onFailure = { error ->
-                        _signUpState.value = SignUpState.Error(error.displayMessage)
-                        postSideEffect(SignUpEffect.ShowToast(error.displayMessage))
+                        updateState { copy(signUpStatus = SignUpStatus.Error(error.displayMessage)) }
+                        sendEvent(SignUpEvent.ShowToast(error.displayMessage))
                         Timber.tag("SignUpViewModel").e("회원가입 실패: ${error.displayMessage}")
                     }
                 )

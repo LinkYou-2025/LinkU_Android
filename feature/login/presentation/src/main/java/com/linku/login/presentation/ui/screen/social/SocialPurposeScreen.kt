@@ -2,7 +2,6 @@ package com.linku.login.presentation.ui.screen.social
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -14,7 +13,7 @@ import com.linku.core.designsystem.icon.iconPainter
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.login.presentation.ui.layout.SignUpSelectionLayout
 import com.linku.login.presentation.viewmodel.SocialAuthViewModel
-import com.linku.login.presentation.viewmodel.state.SocialAuthUiEffect
+import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 
 @Composable
 fun SocialPurposeScreen(
@@ -26,19 +25,6 @@ fun SocialPurposeScreen(
 
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     val selectedPurposes = uiState.socialLoginForm.purposes
-
-    LaunchedEffect(viewModel.sideEffect) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is SocialAuthUiEffect.NavigateToAdditionalInfo -> {
-                    onNavigateToInterest()
-                }
-
-                else -> { /* 음 딱히?? 할게 없네용 */
-                }
-            }
-        }
-    }
 
     SignUpSelectionLayout(
         currentStep = 3,
@@ -55,7 +41,7 @@ fun SocialPurposeScreen(
             onNavigateToInterest()
         },
         onToggle = { purpose ->
-            viewModel.togglePurpose(purpose)
+            viewModel.onAction(SocialAuthAction.PurposeToggled(purpose))
         }
     )
 }

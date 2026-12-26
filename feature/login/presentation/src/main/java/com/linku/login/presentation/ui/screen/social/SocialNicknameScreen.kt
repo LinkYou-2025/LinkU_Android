@@ -23,6 +23,7 @@ import com.linku.login.presentation.ui.item.WrongRuleItem
 import com.linku.login.presentation.ui.layout.SignUpStepLayout
 import com.linku.login.presentation.ui.layout.SignUpStepLayoutPreview
 import com.linku.login.presentation.viewmodel.SocialAuthViewModel
+import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 
 @Composable
 fun SocialNicknameScreen(
@@ -57,7 +58,7 @@ fun SocialNicknameScreen(
     ) {
         LoginTextField(
             value = nicknameForm,
-            onValueChange = { viewModel.onNicknameChanged(it) },
+            onValueChange = { viewModel.onAction(SocialAuthAction.NicknameChanged(it)) },
             hint = "닉네임을 입력해주세요.",
             modifier = Modifier.fillMaxWidth(),
             onFocusChanged = { isNicknameFocused = it }

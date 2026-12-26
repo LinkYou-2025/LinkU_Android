@@ -42,7 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.linku.login.presentation.model.LoginState
+import com.linku.login.presentation.model.LoginStatus
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.theme.LinkuPreview
@@ -53,7 +53,8 @@ import com.linku.core.designsystem.component.ModalWindow
 import com.linku.login.presentation.ui.item.LoginTextField
 import com.linku.login.presentation.ui.item.PasswordLoginTextField
 import com.linku.login.presentation.viewmodel.LoginViewModel
-import com.linku.login.presentation.viewmodel.state.LoginUiState
+import com.linku.login.presentation.viewmodel.state.LoginAction
+import com.linku.login.presentation.viewmodel.state.LoginState
 
 @Composable
 fun EmailLoginScreen(
@@ -70,8 +71,8 @@ fun EmailLoginScreen(
     val density = LocalDensity.current
 
     val uiState by loginViewModel?.state?.collectAsStateWithLifecycle()
-        ?: remember { mutableStateOf(LoginUiState()) }
-    val loginState = uiState.loginState
+        ?: remember { mutableStateOf(LoginState()) }
+    val loginStatus = uiState.loginStatus
 
     val windowInfo = LocalWindowInfo.current
     val containerSize = windowInfo.containerSize
@@ -86,7 +87,7 @@ fun EmailLoginScreen(
     // 이메일/비밀번호를 초기화해서, 다시 들어왔을 때 이전 입력값이 보이지 않게 한다.
     DisposableEffect(Unit) {
         onDispose {
-            loginViewModel?.clearInput()
+            loginViewModel?.onAction(LoginAction.ClearInput)
         }
     }
 
@@ -149,7 +150,7 @@ fun EmailLoginScreen(
             ) {
                 LoginTextField(
                     value = uiState.email,
-                    onValueChange = { loginViewModel?.onEmailChanged(it) },
+                    onValueChange = { loginViewModel?.onAction(LoginAction.EmailChanged(it)) },
                     hint = "이메일",
                     keyboardType = KeyboardType.Email
                 )
@@ -158,18 +159,18 @@ fun EmailLoginScreen(
 
                 PasswordLoginTextField(
                     value = uiState.password,
-                    onValueChange = { loginViewModel?.onPasswordChanged(it) }
+                    onValueChange = { loginViewModel?.onAction(LoginAction.PasswordChanged(it)) }
                 )
 
                 // 에러 메시지 추가
-                if (loginState is LoginState.Error) {
+                if (loginStatus is LoginStatus.Error) {
                     Spacer(Modifier.height(12.scaler))
 
                     Box(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = (loginState as LoginState.Error).errorType.message,
+                            text = loginStatus.errorType.message,
                             fontSize = 13.sp,
                             lineHeight = 15.sp,
                             fontWeight = FontWeight(400),
@@ -190,8 +191,8 @@ fun EmailLoginScreen(
             ) {
                 GradientButtonCore(
                     text = "로그인하기",
-                    enabled = isFormValid && loginState !is LoginState.Loading, //로딩 중 비활성화.
-                    onClick = { loginViewModel?.login() }
+                    enabled = isFormValid && loginStatus !is LoginStatus.Loading, //로딩 중 비활성화.
+                    onClick = { loginViewModel?.onAction(LoginAction.LoginClicked) }
                 )
             }
 
@@ -252,19 +253,19 @@ fun EmailLoginScreen(
             visible = showRecoverModal,
             onOkay = {
                 recoverModalActionTaken = true
-                loginViewModel?.recoverAccount()
+                loginViewModel?.onAction(LoginAction.RecoverAccountClicked)
                 onDismissRecoverModal()
             },
             onNegativeClick = {
                 recoverModalActionTaken = true
-                loginViewModel?.keepWithdrawn()
+                loginViewModel?.onAction(LoginAction.KeepWithdrawnClicked)
                 onDismissRecoverModal()
             },
             onDismiss = {
                 // 버튼 클릭으로 인한 호출이면 이미 recoverAccount()/keepWithdrawn()이 처리했으므로
                 // dismissRecoverModal()을 또 호출하지 않음. 순수 외부 영역 클릭일 때만 호출함.
                 if (!recoverModalActionTaken) {
-                    loginViewModel?.dismissRecoverModal()
+                    loginViewModel?.onAction(LoginAction.RecoverModalDismissed)
                 }
                 recoverModalActionTaken = false
                 onDismissRecoverModal()

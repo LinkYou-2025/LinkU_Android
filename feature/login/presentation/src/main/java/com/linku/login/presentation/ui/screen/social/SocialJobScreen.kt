@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,7 +19,7 @@ import com.linku.login.presentation.ui.item.OptionButton
 import com.linku.login.presentation.ui.layout.SignUpStepLayout
 import com.linku.login.presentation.ui.layout.SignUpStepLayoutPreview
 import com.linku.login.presentation.viewmodel.SocialAuthViewModel
-import com.linku.login.presentation.viewmodel.state.SocialAuthUiEffect
+import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 
 @Composable
 fun SocialJobScreen(
@@ -36,19 +35,6 @@ fun SocialJobScreen(
 
     val isButtonEnabled = selectedJob != Job.NONE
 
-    LaunchedEffect(viewModel.sideEffect) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is SocialAuthUiEffect.NavigateToAdditionalInfo -> {
-                    onNavigateToPurpose()
-                }
-
-                else -> { /* 딱히 할게 없네용 */
-                }
-            }
-        }
-    }
-
     SignUpStepLayout(
         currentStep = 3,
         title = "현재 하고 계신 일이나\n활동을 알려주세요",
@@ -63,7 +49,7 @@ fun SocialJobScreen(
             OptionButton(
                 text = job.displayName,
                 selected = selectedJob == job,
-                onClick = { viewModel.onJobChanged(job) },
+                onClick = { viewModel.onAction(SocialAuthAction.JobChanged(job)) },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.scaler))

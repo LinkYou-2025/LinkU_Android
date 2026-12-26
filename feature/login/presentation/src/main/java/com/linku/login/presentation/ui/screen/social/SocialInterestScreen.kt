@@ -3,7 +3,6 @@ package com.linku.login.presentation.ui.screen.social
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -15,9 +14,11 @@ import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.designsystem.icon.iconPainter
 import com.linku.core.designsystem.theme.LinkuPreview
+import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.login.presentation.ui.layout.SignUpSelectionLayout
 import com.linku.login.presentation.viewmodel.SocialAuthViewModel
-import com.linku.login.presentation.viewmodel.state.SocialAuthUiEffect
+import com.linku.login.presentation.viewmodel.state.SocialAuthAction
+import com.linku.login.presentation.viewmodel.state.SocialAuthEvent
 
 @Composable
 fun SocialInterestScreen(
@@ -33,20 +34,18 @@ fun SocialInterestScreen(
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     val selectedInterests = uiState.socialLoginForm.interests
 
-    LaunchedEffect(viewModel.sideEffect) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is SocialAuthUiEffect.CompleteProfileSuccess -> {
-                    // 응답 토큰으로 자동 로그인 세션 저장까지 리포지토리에서 이미 끝난 상태 -> 바로 홈으로.
-                    onComplete()
-                }
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is SocialAuthEvent.CompleteProfileSuccess -> {
+                // 응답 토큰으로 자동 로그인 세션 저장까지 리포지토리에서 이미 끝난 상태 -> 바로 홈으로.
+                onComplete()
+            }
 
-                is SocialAuthUiEffect.ShowToast -> {
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
-                }
+            is SocialAuthEvent.ShowToast -> {
+                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            }
 
-                else -> { /* 음 딱히 할게 없네용 */
-                }
+            else -> { /* 로그인 화면의 별도 ViewModel 인스턴스에서만 보내는 이벤트 */
             }
         }
     }
@@ -63,10 +62,12 @@ fun SocialInterestScreen(
         buttonText = "완료",
         canProceed = selectedInterests.isNotEmpty() && !uiState.isLoading,
         onButtonClick = {
-            viewModel.completeSocialProfile(socialToken, socialLoginType)
+            viewModel.onAction(
+                SocialAuthAction.CompleteProfileClicked(socialToken, socialLoginType)
+            )
         },
         onToggle = { interest ->
-            viewModel.toggleInterest(interest)
+            viewModel.onAction(SocialAuthAction.InterestToggled(interest))
         }
     )
 }

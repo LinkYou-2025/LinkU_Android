@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,7 +19,7 @@ import com.linku.login.presentation.ui.item.OptionButton
 import com.linku.login.presentation.ui.layout.SignUpStepLayout
 import com.linku.login.presentation.ui.layout.SignUpStepLayoutPreview
 import com.linku.login.presentation.viewmodel.SignUpViewModel
-import com.linku.login.presentation.viewmodel.state.SignUpEffect
+import com.linku.login.presentation.viewmodel.state.SignUpAction
 
 
 @Composable
@@ -35,36 +34,18 @@ internal fun SignUpGenderScreen(
     val selectedGender = uiState.signUpForm.gender
     val isButtonEnabled = selectedGender != Gender.NONE
 
-    LaunchedEffect(signUpViewModel.sideEffect) {
-        signUpViewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is SignUpEffect.NavigateToGender -> {
-                }
-
-                is SignUpEffect.NavigateToJob -> { // 성별 화면에서 완료 신호 수령
-                    onNavigateToJob()
-                }
-
-                else -> { /* 다른 화면의 이펙트는 고스란히 패스 */
-                }
-            }
-        }
-    }
-
     SignUpStepLayout(
         currentStep = 2,
         title = "성별을\n선택해주세요",
         buttonEnabled = isButtonEnabled,
-        onNextClick = {
-            signUpViewModel.onGenderNextClicked()
-        }
+        onNextClick = onNavigateToJob
     ) {
         Spacer(Modifier.height(4.scaler)) // layout 32 + 4 = 기존 36과 동일
 
         OptionButton(
             text = "남성",
             selected = selectedGender == Gender.MALE,
-            onClick = { signUpViewModel.onGenderChanged(Gender.MALE) }
+            onClick = { signUpViewModel.onAction(SignUpAction.GenderChanged(Gender.MALE)) }
         )
 
         Spacer(Modifier.height(10.scaler))
@@ -72,7 +53,7 @@ internal fun SignUpGenderScreen(
         OptionButton(
             text = "여성",
             selected = selectedGender == Gender.FEMALE,
-            onClick = { signUpViewModel.onGenderChanged(Gender.FEMALE) }
+            onClick = { signUpViewModel.onAction(SignUpAction.GenderChanged(Gender.FEMALE)) }
         )
 
         Spacer(modifier = Modifier.weight(1f))

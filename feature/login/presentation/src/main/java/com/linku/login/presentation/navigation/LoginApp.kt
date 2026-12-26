@@ -26,6 +26,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.designsystem.R
+import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.login.presentation.LoginScreen
 import com.linku.login.presentation.ui.animation.AnimatedLoginScreen
 import com.linku.login.presentation.ui.bottom_sheet.TermsAgreementSheet
@@ -52,7 +53,9 @@ import com.linku.login.presentation.viewmodel.EmailAuthViewModel
 import com.linku.login.presentation.viewmodel.LoginViewModel
 import com.linku.login.presentation.viewmodel.SignUpViewModel
 import com.linku.login.presentation.viewmodel.SocialAuthViewModel
-import com.linku.login.presentation.viewmodel.state.LoginUiEffect
+import com.linku.login.presentation.viewmodel.state.LoginEvent
+import com.linku.login.presentation.viewmodel.state.SignUpAction
+import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 import timber.log.Timber
 
 @Composable
@@ -68,20 +71,18 @@ fun LoginApp(
     val navController = rememberNavController()
 
     // 탈퇴 유예기간(INACTIVE) 계정 복구 모달 표시 여부. 단순 1회성 이벤트라 uiState가 아닌
-    // sideEffect(ShowRecoverModal)로 받아서 여기서 remember 상태로만 관리함.
+    // 이벤트(ShowRecoverModal)로 받아서 여기서 remember 상태로만 관리함.
     var showRecoverModal by remember { mutableStateOf(false) }
 
-    // 채널 effect는 오직 LoginApp에서만.
+    // 로그인 이벤트는 오직 LoginApp에서만 수집.
     // 자동 로그인 성공/실패는 SplashViewModel이 판단해 스플래시가 직접 라우팅하므로
     // 여기서는 다루지 않음 - LoginApp은 자동 로그인 시점엔 아직 컴포즈되지 않아 이 채널로 보내면
     // 이벤트가 버퍼에 쌓였다가, 로그아웃/탈퇴 후 LoginApp이 뒤늦게 재구성될 때 그 오래된 이벤트를
     // 받아 엉뚱하게 홈으로 되돌아가는 문제가 있었음.
-    LaunchedEffect(Unit) {
-        loginViewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is LoginUiEffect.LoginSuccess -> onLoginSuccess()
-                is LoginUiEffect.ShowRecoverModal -> showRecoverModal = true
-            }
+    ObserveAsEvents(loginViewModel.events) { event ->
+        when (event) {
+            is LoginEvent.LoginSuccess -> onLoginSuccess()
+            is LoginEvent.ShowRecoverModal -> showRecoverModal = true
         }
     }
 
@@ -199,9 +200,9 @@ fun LoginApp(
                         agreeMarketing = signUpUiState.signUpForm.agreeMarketing,
                     ),
                     event = TermsAgreementEvent(
-                        onAgreeTermsChange = { signUpVm.setAgreeTerms(it) },
-                        onAgreePrivacyChange = { signUpVm.setAgreePrivacy(it) },
-                        onAgreeMarketingChange = { signUpVm.setAgreeMarketing(it) },
+                        onAgreeTermsChange = { signUpVm.onAction(SignUpAction.AgreeTermsChanged(it)) },
+                        onAgreePrivacyChange = { signUpVm.onAction(SignUpAction.AgreePrivacyChanged(it)) },
+                        onAgreeMarketingChange = { signUpVm.onAction(SignUpAction.AgreeMarketingChanged(it)) },
                         onClose = { parentEntry.savedStateHandle["show_terms_sheet"] = false },
                         onClickTerms = {
                             parentEntry.savedStateHandle["show_terms_sheet"] = false
@@ -226,9 +227,9 @@ fun LoginApp(
 
             // 3. 약관 상세 - 반복되는 부분은 helper로 뺌.
             val termsSteps = listOf(
-                "terms/service" to { vm: SignUpViewModel -> vm.setAgreeTerms(true) },
-                "terms/privacy" to { vm: SignUpViewModel -> vm.setAgreePrivacy(true) },
-                "terms/marketing" to { vm: SignUpViewModel -> vm.setAgreeMarketing(true) }
+                "terms/service" to SignUpAction.AgreeTermsChanged(true),
+                "terms/privacy" to SignUpAction.AgreePrivacyChanged(true),
+                "terms/marketing" to SignUpAction.AgreeMarketingChanged(true)
             )
 
             termsSteps.forEach { (route, agreeAction) ->
@@ -247,20 +248,19 @@ fun LoginApp(
                         "terms/service" -> ServiceTermsScreen(
                             alreadyAgreed = signUpUiState.signUpForm.agreeTerms,
                             onBackClicked = onBack,
-                            // agreeAction(vm) 뒤에 세미콜론 제거 → 람다 마지막 식이 Unit이어야 함
-                            onAgreeClicked = { agreeAction(vm); onBack() }
+                            onAgreeClicked = { vm.onAction(agreeAction); onBack() }
                         )
 
                         "terms/privacy" -> PrivacyTermsScreenFixed(
                             alreadyAgreed = signUpUiState.signUpForm.agreePrivacy,
                             onBackClicked = onBack,
-                            onAgreeClicked = { agreeAction(vm); onBack() }
+                            onAgreeClicked = { vm.onAction(agreeAction); onBack() }
                         )
 
                         "terms/marketing" -> MarketingTermsScreenComposable(
                             alreadyAgreed = signUpUiState.signUpForm.agreeMarketing,
                             onBackClicked = onBack,
-                            onAgreeClicked = { agreeAction(vm); onBack() }
+                            onAgreeClicked = { vm.onAction(agreeAction); onBack() }
                         )
                     }
                 }
@@ -480,9 +480,9 @@ fun LoginApp(
                         agreeMarketing = socialAuthUiState.socialLoginForm.agreeMarketing,
                     ),
                     event = TermsAgreementEvent(
-                        onAgreeTermsChange = { socialAuthVm.setAgreeTerms(it) },
-                        onAgreePrivacyChange = { socialAuthVm.setAgreePrivacy(it) },
-                        onAgreeMarketingChange = { socialAuthVm.setAgreeMarketing(it) },
+                        onAgreeTermsChange = { socialAuthVm.onAction(SocialAuthAction.AgreeTermsChanged(it)) },
+                        onAgreePrivacyChange = { socialAuthVm.onAction(SocialAuthAction.AgreePrivacyChanged(it)) },
+                        onAgreeMarketingChange = { socialAuthVm.onAction(SocialAuthAction.AgreeMarketingChanged(it)) },
                         onClose = { navController.popBackStack() },
                         onClickTerms = {
                             entry.savedStateHandle["show_terms_sheet"] = false
@@ -507,9 +507,9 @@ fun LoginApp(
 
             // 소셜 약관 상세 (auth_graph의 termsSteps와 동일한 패턴으로 반복 제거)
             val socialTermsSteps = listOf(
-                "social_terms/service" to { vm: SocialAuthViewModel -> vm.setAgreeTerms(true) },
-                "social_terms/privacy" to { vm: SocialAuthViewModel -> vm.setAgreePrivacy(true) },
-                "social_terms/marketing" to { vm: SocialAuthViewModel -> vm.setAgreeMarketing(true) }
+                "social_terms/service" to SocialAuthAction.AgreeTermsChanged(true),
+                "social_terms/privacy" to SocialAuthAction.AgreePrivacyChanged(true),
+                "social_terms/marketing" to SocialAuthAction.AgreeMarketingChanged(true)
             )
 
             socialTermsSteps.forEach { (route, agreeAction) ->
@@ -528,19 +528,19 @@ fun LoginApp(
                         "social_terms/service" -> ServiceTermsScreen(
                             alreadyAgreed = socialAuthUiState.socialLoginForm.agreeTerms,
                             onBackClicked = onBack,
-                            onAgreeClicked = { agreeAction(vm); onBack() }
+                            onAgreeClicked = { vm.onAction(agreeAction); onBack() }
                         )
 
                         "social_terms/privacy" -> PrivacyTermsScreenFixed(
                             alreadyAgreed = socialAuthUiState.socialLoginForm.agreePrivacy,
                             onBackClicked = onBack,
-                            onAgreeClicked = { agreeAction(vm); onBack() }
+                            onAgreeClicked = { vm.onAction(agreeAction); onBack() }
                         )
 
                         "social_terms/marketing" -> MarketingTermsScreenComposable(
                             alreadyAgreed = socialAuthUiState.socialLoginForm.agreeMarketing,
                             onBackClicked = onBack,
-                            onAgreeClicked = { agreeAction(vm); onBack() }
+                            onAgreeClicked = { vm.onAction(agreeAction); onBack() }
                         )
                     }
                 }

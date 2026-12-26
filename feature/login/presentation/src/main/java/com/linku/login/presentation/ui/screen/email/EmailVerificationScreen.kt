@@ -56,14 +56,16 @@ import com.linku.core.designsystem.theme.linkuFont
 import com.linku.core.designsystem.util.scaler
 import com.linku.core.designsystem.component.BottomGradientButton
 import com.linku.core.designsystem.component.ModalWindow
+import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.login.presentation.ui.item.LoginTextField
 import com.linku.login.presentation.ui.item.StepIndicator
 import com.linku.login.presentation.ui.item.WrongRuleItem
 import com.linku.login.presentation.viewmodel.EmailAuthViewModel
 import com.linku.login.presentation.viewmodel.SignUpViewModel
-import com.linku.login.presentation.viewmodel.state.EmailUiEffect
-import com.linku.login.presentation.viewmodel.state.EmailUiEvent
-import com.linku.login.presentation.viewmodel.state.EmailUiState
+import com.linku.login.presentation.viewmodel.state.EmailAuthAction
+import com.linku.login.presentation.viewmodel.state.EmailAuthEvent
+import com.linku.login.presentation.viewmodel.state.EmailAuthState
+import com.linku.login.presentation.viewmodel.state.SignUpAction
 import java.util.Locale
 
 
@@ -84,24 +86,23 @@ internal fun EmailVerificationScreen(
 
     // 화면 진입 시 리셋
     LaunchedEffect(Unit) {
-        viewModel.onEvent(EmailUiEvent.ClearStatus)
+        viewModel.onAction(EmailAuthAction.ClearStatus)
     }
 
-    LaunchedEffect(viewModel.sideEffect) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is EmailUiEffect.ShowToast -> {
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
-                }
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is EmailAuthEvent.ShowToast -> {
+                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            }
 
-                is EmailUiEffect.NavigateToPassword -> {
-                    signUpViewModel.updateForm { it.copy(email = effect.verifiedEmail) }
-                    onNavigateToPassword()
-                }
+            is EmailAuthEvent.NavigateToPassword -> {
+                // 인증을 마친 이메일로만 가입하도록 회원가입 폼에 넘긴 뒤 이동
+                signUpViewModel.onAction(SignUpAction.EmailVerified(event.verifiedEmail))
+                onNavigateToPassword()
+            }
 
-                is EmailUiEffect.NavigateToLogin -> {
-                    onNavigateToLogin()
-                }
+            is EmailAuthEvent.NavigateToLogin -> {
+                onNavigateToLogin()
             }
         }
     }
@@ -109,16 +110,16 @@ internal fun EmailVerificationScreen(
     EmailVerificationScreenContent(
         emailUiState = emailUiState,
         timerProvider = { emailUiState.timer },
-        onEmailEvent = { viewModel.onEvent(it) }
+        onAction = viewModel::onAction
     )
 }
 
 
 @Composable
 internal fun EmailVerificationScreenContent(
-    emailUiState: EmailUiState,
+    emailUiState: EmailAuthState,
     timerProvider: () -> Int,
-    onEmailEvent: (EmailUiEvent) -> Unit
+    onAction: (EmailAuthAction) -> Unit
 ) {
     val emailValid = remember(emailUiState.email) {
         emailUiState.email.length >= 5 && emailUiState.email.contains("@") &&
@@ -160,7 +161,7 @@ internal fun EmailVerificationScreenContent(
                 // 1단계: 이메일 입력 화면
                 LoginTextField(
                     value = emailUiState.email,
-                    onValueChange = { onEmailEvent(EmailUiEvent.EmailChanged(it)) },
+                    onValueChange = { onAction(EmailAuthAction.EmailChanged(it)) },
                     hint = "이메일 주소를 입력해주세요",
                     enabled = !emailUiState.isLoading,
                     keyboardType = KeyboardType.Email,
@@ -194,7 +195,7 @@ internal fun EmailVerificationScreenContent(
                         ResendCodeButton(
                             isTimeExpired = emailUiState.isCodeExpired,
                             enabled = !emailUiState.isLoading,
-                            onClick = { onEmailEvent(EmailUiEvent.SendCodeClicked) },
+                            onClick = { onAction(EmailAuthAction.SendCodeClicked) },
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .padding(end = 9.scaler)
@@ -211,7 +212,7 @@ internal fun EmailVerificationScreenContent(
                 //     두 필드의 글자 시작 위치를 일치시킴(기존엔 Material3 기본 패딩이라 어긋나 있었음).
                 BasicTextField(
                     value = emailUiState.code,
-                    onValueChange = { onEmailEvent(EmailUiEvent.CodeChanged(it)) },
+                    onValueChange = { onAction(EmailAuthAction.CodeChanged(it)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(colorTheme.white, shape = RoundedCornerShape(16.dp))
@@ -301,9 +302,9 @@ internal fun EmailVerificationScreenContent(
                 enabled = isButtonEnabled,
                 onClick = {
                     if (emailUiState.isCodeSent) {
-                        onEmailEvent(EmailUiEvent.VerifyCodeClicked)
+                        onAction(EmailAuthAction.VerifyCodeClicked)
                     } else {
-                        onEmailEvent(EmailUiEvent.SendCodeClicked)
+                        onAction(EmailAuthAction.SendCodeClicked)
                     }
                 }
             )
@@ -346,8 +347,8 @@ internal fun EmailVerificationScreenContent(
         }
         ModalWindow(
             visible = socialProviders.isNotEmpty(),
-            onDismiss = { onEmailEvent(EmailUiEvent.SocialAccountAlertConfirmed) },
-            onOkay = { onEmailEvent(EmailUiEvent.SocialAccountAlertConfirmed) },
+            onDismiss = { onAction(EmailAuthAction.SocialAccountAlertConfirmed) },
+            onOkay = { onAction(EmailAuthAction.SocialAccountAlertConfirmed) },
             positiveText = if (socialProviders.size == 1) "$socialProviderName 로그인 하러가기" else "로그인 하러가기",
             title = "이미 $socialProviderName 계정으로 가입되어 있어요"
         ) {
@@ -368,14 +369,14 @@ internal fun EmailVerificationScreenContent(
 fun EmailVerificationScreen_TimerPreview() {
     LinkuPreview {
         EmailVerificationScreenContent(
-            emailUiState = EmailUiState(
+            emailUiState = EmailAuthState(
                 email = "test@email.com",
                 code = "123456",
                 isCodeSent = true,
                 timer = 180
             ),
             timerProvider = { 180 },
-            onEmailEvent = {}
+            onAction = {}
         )
     }
 }
@@ -385,12 +386,12 @@ fun EmailVerificationScreen_TimerPreview() {
 fun EmailVerificationScreen_SocialAlertKakaoPreview() {
     LinkuPreview {
         EmailVerificationScreenContent(
-            emailUiState = EmailUiState(
+            emailUiState = EmailAuthState(
                 email = "linku2025@gmail.com",
                 socialAlertProviders = listOf(LoginType.KAKAO)
             ),
             timerProvider = { 0 },
-            onEmailEvent = {}
+            onAction = {}
         )
     }
 }
@@ -400,12 +401,12 @@ fun EmailVerificationScreen_SocialAlertKakaoPreview() {
 fun EmailVerificationScreen_SocialAlertGooglePreview() {
     LinkuPreview {
         EmailVerificationScreenContent(
-            emailUiState = EmailUiState(
+            emailUiState = EmailAuthState(
                 email = "linku2025@gmail.com",
                 socialAlertProviders = listOf(LoginType.GOOGLE)
             ),
             timerProvider = { 0 },
-            onEmailEvent = {}
+            onAction = {}
         )
     }
 }
@@ -415,12 +416,12 @@ fun EmailVerificationScreen_SocialAlertGooglePreview() {
 fun EmailVerificationScreen_SocialAlertBothPreview() {
     LinkuPreview {
         EmailVerificationScreenContent(
-            emailUiState = EmailUiState(
+            emailUiState = EmailAuthState(
                 email = "linku2025@gmail.com",
                 socialAlertProviders = listOf(LoginType.KAKAO, LoginType.GOOGLE)
             ),
             timerProvider = { 0 },
-            onEmailEvent = {}
+            onAction = {}
         )
     }
 }
@@ -430,7 +431,7 @@ fun EmailVerificationScreen_SocialAlertBothPreview() {
 fun EmailVerificationScreen_CodeErrorPreview() {
     LinkuPreview {
         EmailVerificationScreenContent(
-            emailUiState = EmailUiState(
+            emailUiState = EmailAuthState(
                 email = "linkU2025@gmail.com",
                 code = "230800",
                 isCodeSent = true,
@@ -438,7 +439,7 @@ fun EmailVerificationScreen_CodeErrorPreview() {
                 codeError = "인증번호가 올바르지 않습니다! 다시 시도해주세요."
             ),
             timerProvider = { 179 },
-            onEmailEvent = {}
+            onAction = {}
         )
     }
 }
@@ -448,7 +449,7 @@ fun EmailVerificationScreen_CodeErrorPreview() {
 fun EmailVerificationScreen_TimeExpiredPreview() {
     LinkuPreview {
         EmailVerificationScreenContent(
-            emailUiState = EmailUiState(
+            emailUiState = EmailAuthState(
                 email = "linkU2025@gmail.com",
                 code = "230800",
                 isCodeSent = true,
@@ -457,7 +458,7 @@ fun EmailVerificationScreen_TimeExpiredPreview() {
                 isCodeExpired = true
             ),
             timerProvider = { 0 },
-            onEmailEvent = {}
+            onAction = {}
         )
     }
 }

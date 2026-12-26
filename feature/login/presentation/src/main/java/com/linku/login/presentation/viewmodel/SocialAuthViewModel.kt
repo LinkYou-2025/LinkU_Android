@@ -1,7 +1,6 @@
 package com.linku.login.presentation.viewmodel
 
 import android.content.Context
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.SignUpMethod
@@ -9,10 +8,10 @@ import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.model.LoginResult
 import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Interest
-import com.linku.core.domain.model.auth.Job
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.NicknameCheckState
 import com.linku.core.domain.model.auth.Purpose
+import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.login.domain.usecase.CheckNicknameUseCase
 import com.linku.login.domain.usecase.ClearAuthSessionUseCase
 import com.linku.login.domain.usecase.CompleteSocialProfileUseCase
@@ -23,10 +22,9 @@ import com.linku.login.domain.usecase.RecoverAccountOutcome
 import com.linku.login.domain.usecase.RecoverAccountUseCase
 import com.linku.core.domain.analytics.AnalyticsLogger
 import com.linku.login.presentation.R
-import com.linku.login.presentation.mvi.MviContainer
-import com.linku.login.presentation.mvi.mviContainer
-import com.linku.login.presentation.viewmodel.state.SocialAuthUiEffect
-import com.linku.login.presentation.viewmodel.state.SocialAuthUiState
+import com.linku.login.presentation.viewmodel.state.SocialAuthAction
+import com.linku.login.presentation.viewmodel.state.SocialAuthEvent
+import com.linku.login.presentation.viewmodel.state.SocialAuthState
 import com.linku.login.presentation.viewmodel.state.SocialLoginForm
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -63,8 +61,7 @@ class SocialAuthViewModel @Inject constructor(
     private val getRecentLoginTypeUseCase: GetRecentLoginTypeUseCase,
     private val analyticsLogger: AnalyticsLogger,
     @param:ApplicationContext private val context: Context
-) : ViewModel(),
-    MviContainer<SocialAuthUiState, SocialAuthUiEffect> by mviContainer(SocialAuthUiState()) {
+) : BaseViewModel<SocialAuthState, SocialAuthAction, SocialAuthEvent>(SocialAuthState()) {
 
     companion object {
         private const val TAG = "SocialAuthViewModel"
@@ -83,6 +80,27 @@ class SocialAuthViewModel @Inject constructor(
         loadRecentLoginType()
     }
 
+    override fun onAction(action: SocialAuthAction) {
+        when (action) {
+            is SocialAuthAction.KakaoAuthenticated -> loginWithKakao(action.token)
+            is SocialAuthAction.GoogleAuthenticated -> loginWithGoogle(action.token)
+            SocialAuthAction.SocialAuthenticationFailed -> notifySocialLoginFailed()
+            SocialAuthAction.RecoverAccountClicked -> recoverAccount()
+            SocialAuthAction.KeepWithdrawnClicked -> keepWithdrawn()
+            SocialAuthAction.RecoverModalDismissed -> dismissRecoverModal()
+            is SocialAuthAction.AgreeTermsChanged -> updateForm { it.copy(agreeTerms = action.agree) }
+            is SocialAuthAction.AgreePrivacyChanged -> updateForm { it.copy(agreePrivacy = action.agree) }
+            is SocialAuthAction.AgreeMarketingChanged -> updateForm { it.copy(agreeMarketing = action.agree) }
+            is SocialAuthAction.NicknameChanged -> onNicknameChanged(action.nickname)
+            is SocialAuthAction.GenderChanged -> onGenderChanged(action.gender)
+            is SocialAuthAction.JobChanged -> updateForm { it.copy(job = action.job) }
+            is SocialAuthAction.PurposeToggled -> togglePurpose(action.purpose)
+            is SocialAuthAction.InterestToggled -> toggleInterest(action.interest)
+            is SocialAuthAction.CompleteProfileClicked ->
+                completeSocialProfile(action.socialToken, action.loginType)
+        }
+    }
+
     /**
      * 로그인 화면에 "최근 로그인" 말풍선을 표시하기 위해 마지막으로 로그인했던 수단을 불러옵니다.
      */
@@ -99,17 +117,10 @@ class SocialAuthViewModel @Inject constructor(
         }
     }
 
-    fun setAgreeAll(v: Boolean) =
-        updateForm { it.copy(agreeTerms = v, agreePrivacy = v, agreeMarketing = v) }
-
-    fun setAgreeTerms(agree: Boolean) = updateForm { it.copy(agreeTerms = agree) }
-    fun setAgreePrivacy(agree: Boolean) = updateForm { it.copy(agreePrivacy = agree) }
-    fun setAgreeMarketing(agree: Boolean) = updateForm { it.copy(agreeMarketing = agree) }
-
     /**
      * 카카오 인증 플랫폼 토큰 세션을 기반으로 원격 엔드포인트에 소셜 로그인을 요청합니다.
      */
-    fun loginWithKakao(token: String) {
+    private fun loginWithKakao(token: String) {
         viewModelScope.launch {
             updateState { copy(isLoading = true, error = null) }
             Timber.tag(TAG).d("[카카오 로그인 트랜잭션 수립]")
@@ -123,7 +134,7 @@ class SocialAuthViewModel @Inject constructor(
                 onFailure = { error ->
                     Timber.tag(TAG).e(error, "카카오 로그인 실패: ${error.displayMessage}")
                     updateState { copy(isLoading = false, error = error.displayMessage) }
-                    postSideEffect(SocialAuthUiEffect.ShowToast(error.displayMessage))
+                    sendEvent(SocialAuthEvent.ShowToast(error.displayMessage))
                 }
             )
         }
@@ -132,7 +143,7 @@ class SocialAuthViewModel @Inject constructor(
     /**
      * 구글 고유 인가 자격 명세를 기반으로 원격 엔드포인트에 소셜 로그인을 요청합니다.
      */
-    fun loginWithGoogle(token: String) {
+    private fun loginWithGoogle(token: String) {
         viewModelScope.launch {
             updateState { copy(isLoading = true, error = null) }
             Timber.tag(TAG).d("[구글 로그인 트랜잭션 수립]")
@@ -146,22 +157,22 @@ class SocialAuthViewModel @Inject constructor(
                 onFailure = { error ->
                     Timber.tag(TAG).e(error, "구글 로그인 실패: ${error.displayMessage}")
                     updateState { copy(isLoading = false, error = error.displayMessage) }
-                    postSideEffect(SocialAuthUiEffect.ShowToast(error.displayMessage))
+                    sendEvent(SocialAuthEvent.ShowToast(error.displayMessage))
                 }
             )
         }
     }
 
     /**
-     * 인증 성공 후 전달받은 회원의 가입 영속 상태(TEMP / ACTIVE / INACTIVE)를 판별하여 화면 흐름(Side Effect)을 제어합니다.
+     * 인증 성공 후 전달받은 회원의 가입 영속 상태(TEMP / ACTIVE / INACTIVE)를 판별하여 화면 흐름(Event)을 제어합니다.
      */
     private suspend fun handleLoginRoute(result: LoginResult) {
         when (result.status) {
             "TEMP" -> {
                 Timber.tag(TAG).d("신규 TEMP 회원 감지 -> 로컬 세션 초기화 및 온보딩 입력 플로우 지시")
                 clearAuthSessionUseCase()
-                postSideEffect(
-                    SocialAuthUiEffect.NavigateToAdditionalInfo(
+                sendEvent(
+                    SocialAuthEvent.NavigateToAdditionalInfo(
                         result,
                         currentSocialProvider
                     )
@@ -176,7 +187,7 @@ class SocialAuthViewModel @Inject constructor(
 
             else -> {
                 Timber.tag(TAG).d("기존 ACTIVE 회원 감지 -> 로컬 토큰 자동 동기화 완료 상태로 홈 진입 지시")
-                postSideEffect(SocialAuthUiEffect.NavigateToHome(result))
+                sendEvent(SocialAuthEvent.NavigateToHome(result))
             }
         }
     }
@@ -186,7 +197,7 @@ class SocialAuthViewModel @Inject constructor(
      * 복구 전용 accessToken을 이용해 `users/recover`를 호출하고, 성공하면 정상 로그인과
      * 동일하게 홈으로 이동시킴.
      */
-    fun recoverAccount() {
+    private fun recoverAccount() {
         viewModelScope.launch {
             val pendingResult = state.value.pendingLoginResult
             val outcome = recoverAccountUseCase(
@@ -201,14 +212,14 @@ class SocialAuthViewModel @Inject constructor(
             when (outcome) {
                 RecoverAccountOutcome.Recovered -> {
                     Timber.tag(TAG).d("계정 복구 성공")
-                    pendingResult?.let { postSideEffect(SocialAuthUiEffect.NavigateToHome(it)) }
+                    pendingResult?.let { sendEvent(SocialAuthEvent.NavigateToHome(it)) }
                 }
 
                 RecoverAccountOutcome.Ignored -> Unit
 
                 is RecoverAccountOutcome.Failed -> {
                     Timber.tag(TAG).e(outcome.error, "계정 복구 실패 (유예기간 만료 등)")
-                    postSideEffect(SocialAuthUiEffect.ShowToast("계정 복구에 실패했습니다. 다시 시도해주세요."))
+                    sendEvent(SocialAuthEvent.ShowToast("계정 복구에 실패했습니다. 다시 시도해주세요."))
                 }
             }
         }
@@ -218,7 +229,7 @@ class SocialAuthViewModel @Inject constructor(
      * 복구 모달에서 "탈퇴 유지"를 선택했을 때 호출됨. 로그인 응답으로 임시 저장해둔
      * 세션(복구 전용 토큰)을 지우고 로그인 화면에 그대로 남김.
      */
-    fun keepWithdrawn() {
+    private fun keepWithdrawn() {
         viewModelScope.launch {
             clearAuthSessionUseCase()
             updateState { copy(showRecoverModal = false, pendingLoginResult = null) }
@@ -226,7 +237,7 @@ class SocialAuthViewModel @Inject constructor(
     }
 
     /** 복구 모달을 순수 UI적으로만 닫음(외부 영역 클릭 등). 세션은 건드리지 않음. */
-    fun dismissRecoverModal() {
+    private fun dismissRecoverModal() {
         updateState { copy(showRecoverModal = false) }
     }
 
@@ -235,8 +246,8 @@ class SocialAuthViewModel @Inject constructor(
      * 서버 API 실패([loginWithKakao]/[loginWithGoogle]의 onFailure)와 달리, 이 경우는 서버 응답 자체가
      * 없으므로 [ApiError]의 표시 메시지 대신 고정 문구를 사용합니다.
      */
-    fun notifySocialLoginFailed() {
-        postSideEffect(SocialAuthUiEffect.ShowToast(context.getString(R.string.error_social_login_failed)))
+    private fun notifySocialLoginFailed() {
+        sendEvent(SocialAuthEvent.ShowToast(context.getString(R.string.error_social_login_failed)))
     }
 
     /**
@@ -251,7 +262,7 @@ class SocialAuthViewModel @Inject constructor(
     /**
      * 사용자가 온보딩 입력 폼에서 닉네임 문자열을 수정할 때 호출되는 상태 변경 메서드입니다.
      */
-    fun onNicknameChanged(nickname: String) {
+    private fun onNicknameChanged(nickname: String) {
         if (nickname == state.value.socialLoginForm.nickname) return
 
         val isValid = isValidNickname(nickname)
@@ -305,14 +316,12 @@ class SocialAuthViewModel @Inject constructor(
     /**
      * 성별 선택 컴포넌트의 상태가 변경되거나 확정될 때 단일 UiState를 동기화하는 메서드입니다.
      */
-    fun onGenderChanged(gender: Gender) {
+    private fun onGenderChanged(gender: Gender) {
         updateForm { it.copy(gender = gender) }
         Timber.tag(TAG).d("성별 선택 상태 업데이트 완료: $gender")
     }
 
-    fun onJobChanged(value: Job) = updateForm { it.copy(job = value) }
-
-    fun togglePurpose(purpose: Purpose) {
+    private fun togglePurpose(purpose: Purpose) {
         updateForm { form ->
             val currentList = form.purposes
             val updatedList =
@@ -321,7 +330,7 @@ class SocialAuthViewModel @Inject constructor(
         }
     }
 
-    fun toggleInterest(interest: Interest) {
+    private fun toggleInterest(interest: Interest) {
         updateForm { form ->
             val currentList = form.interests
             val updatedList =
@@ -329,8 +338,6 @@ class SocialAuthViewModel @Inject constructor(
             form.copy(interests = updatedList)
         }
     }
-
-    fun clearError() = updateState { copy(error = null) }
 
     /**
      * 입력 수집된 온보딩 성향 프로필 폼 패키지를 취합하여 서버에 소셜 프로필 설정 완성 처리를 최종 확정 요청합니다.
@@ -340,7 +347,7 @@ class SocialAuthViewModel @Inject constructor(
      * 로그인 시점에 세팅된 `currentSocialProvider`를 그대로 참조할 수 없음(항상 초기값 [LoginType.NONE]).
      * 그래서 로그인 단계에서 `SavedStateHandle`로 넘겨받은 값을 파라미터로 명시적으로 전달받음.
      */
-    fun completeSocialProfile(socialToken: String, loginType: LoginType) {
+    private fun completeSocialProfile(socialToken: String, loginType: LoginType) {
         val form = state.value.socialLoginForm
         if (form.nickname.isBlank() || state.value.nicknameCheckState != NicknameCheckState.Available) {
             Timber.tag(TAG).w("필수 가입 온보딩 명세 누락 우회 차단 예외 발생")
@@ -375,17 +382,17 @@ class SocialAuthViewModel @Inject constructor(
                         SignUpMethod.from(loginType)?.let { method ->
                             analyticsLogger.log(AnalyticsEvent.SignUp(method))
                         }
-                        postSideEffect(SocialAuthUiEffect.CompleteProfileSuccess)
+                        sendEvent(SocialAuthEvent.CompleteProfileSuccess)
                     } else {
                         val message = "프로필 저장 처리에 실패하였습니다."
                         updateState { copy(error = message) }
-                        postSideEffect(SocialAuthUiEffect.ShowToast(message))
+                        sendEvent(SocialAuthEvent.ShowToast(message))
                     }
                 },
                 onFailure = { error ->
                     Timber.tag(TAG).e(error, "온보딩 프로필 전송 중 원격 예외 발생")
                     updateState { copy(isLoading = false, error = error.displayMessage) }
-                    postSideEffect(SocialAuthUiEffect.ShowToast(error.displayMessage))
+                    sendEvent(SocialAuthEvent.ShowToast(error.displayMessage))
                 }
             )
         }
