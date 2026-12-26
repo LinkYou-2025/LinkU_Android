@@ -10,7 +10,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import java.time.Clock
 import javax.inject.Singleton
 
 @Module
@@ -31,9 +30,4 @@ object DatabaseModule {
 
     @Provides
     fun provideApiCacheDao(database: LinkuDatabase): ApiCacheDao = database.apiCacheDao()
-
-    /** 올해 판단을 테스트에서 고정할 수 있도록 시계를 주입합니다. */
-    @Provides
-    @Singleton
-    fun provideClock(): Clock = Clock.systemDefaultZone()
 }

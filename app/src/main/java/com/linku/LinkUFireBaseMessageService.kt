@@ -6,7 +6,7 @@ import android.graphics.BitmapFactory
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.linku.core.di.ApplicationScope
+import com.linku.di.ApplicationScope
 import com.linku.core.repository.AlarmRepository
 import com.linku.core.preference.NotificationPreference
 import dagger.hilt.android.AndroidEntryPoint

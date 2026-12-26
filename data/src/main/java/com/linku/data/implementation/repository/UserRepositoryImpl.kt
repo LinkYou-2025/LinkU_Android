@@ -6,7 +6,7 @@ import com.linku.core.model.auth.Interest
 import com.linku.core.model.auth.Purpose
 import com.linku.core.model.auth.RecoverResult
 import com.linku.core.repository.UserRepository
-import com.linku.data.api.ServerApi
+import com.linku.data.api.UserApi
 import com.linku.data.api.dto.auth.login.RecoverUserRequestDTO
 import com.linku.data.api.dto.user.DeleteUserRequestDTO
 import com.linku.data.api.dto.user.UpdateUserProfileRequestDTO
@@ -25,7 +25,7 @@ import kotlin.onSuccess
 import timber.log.Timber
 
 class UserRepositoryImpl @Inject constructor(
-    private val serverApi: ServerApi,
+    private val userApi: UserApi,
     private val authPreference: AuthPreference,
     private val curationHistoryDao: CurationHistoryDao,
     private val apiCacheDao: ApiCacheDao,
@@ -48,7 +48,7 @@ class UserRepositoryImpl @Inject constructor(
         Timber.tag(TAG).d("[유저 정보 가져오기 시도] userId=$userId")
 
         safeApiCall(
-            apiCall = { serverApi.getUserInfo() }
+            apiCall = { userApi.getUserInfo() }
         ).map { dto ->
             UserInfo(
                 nickname = dto.nickName.orEmpty(),
@@ -84,7 +84,7 @@ class UserRepositoryImpl @Inject constructor(
         )
 
         return safeApiCallUnit {
-            serverApi.updateUserInfo(dto)
+            userApi.updateUserInfo(dto)
         }.onSuccess {
             // 수정 전에 출발한 진행 중 조회와 합쳐지면 수정 전 값을 받으므로, 이후 호출은 새로 조회하게 합니다.
             invalidateInFlightRequests()
@@ -98,7 +98,7 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteUser(reason: String): Result<Unit> {
-        val result = safeApiCallUnit { serverApi.deleteUser(DeleteUserRequestDTO(reason)) }
+        val result = safeApiCallUnit { userApi.deleteUser(DeleteUserRequestDTO(reason)) }
         if (result.isFailure) {
             Timber.tag(TAG).e(result.exceptionOrNull(), "[회원 탈퇴 실패]")
             return result
@@ -128,7 +128,7 @@ class UserRepositoryImpl @Inject constructor(
         val savedDeviceType = authPreference.getDeviceType()
 
         return safeApiCall {
-            serverApi.recoverUser(
+            userApi.recoverUser(
                 RecoverUserRequestDTO(
                     deviceId = savedDeviceId,
                     deviceType = savedDeviceType
@@ -153,7 +153,7 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun getNickname(): Result<String> = nicknameFlight.run {
         Timber.tag(TAG).d("닉네임 api 호출 시도중")
         safeApiCall {
-            serverApi.checkNickname()
+            userApi.checkNickname()
         }.map { dto ->
             dto.nickname
         }.onSuccess {
@@ -176,7 +176,7 @@ class UserRepositoryImpl @Inject constructor(
             val deviceId = authPreference.getDeviceId()
             Timber.tag(TAG).d("[로그아웃 시도] deviceId=$deviceId")
 
-            val result = safeApiCallUnit { serverApi.logout(deviceId) }
+            val result = safeApiCallUnit { userApi.logout(deviceId) }
             val error = result.exceptionOrNull()
             if (result.isFailure && !isSessionAlreadyInvalid(error)) {
                 throw error ?: IllegalStateException("로그아웃 실패")
@@ -207,7 +207,7 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateMarketingTerms(): Result<Unit> {
-        return safeApiCallUnit { serverApi.updateMarketingTerms() }
+        return safeApiCallUnit { userApi.updateMarketingTerms() }
             .onSuccess {
                 Timber.tag(TAG).d("[마케팅 업데이트 성공]")
             }.onFailure {
@@ -216,7 +216,7 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun checkMarketingTermsAgreed(): Result<Boolean> {
-        return safeApiCall { serverApi.checkTermsStatus() }
+        return safeApiCall { userApi.checkTermsStatus() }
             .map { dto ->
                 dto.termsStatus.marketing
             }

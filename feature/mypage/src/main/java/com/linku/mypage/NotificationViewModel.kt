@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.linku.core.error.AppError
 import com.linku.core.model.alarm.AlarmSetting
 import com.linku.core.repository.AlarmRepository
-import com.linku.core.system.PermissionChecker
+import com.linku.mypage.system.PermissionChecker
 import com.linku.core.usecase.FirstPushAlarmAllowedUseCase
 import com.linku.core.preference.NotificationPreference
 import com.linku.mypage.intent.ConfirmFirstPushPermission

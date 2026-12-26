@@ -2,7 +2,7 @@ package com.linku.data.implementation.repository
 
 import com.linku.core.model.InvitationInfo
 import com.linku.core.repository.InvitationRepository
-import com.linku.data.api.ServerApi
+import com.linku.data.api.InvitationApi
 import com.linku.data.api.safeApiCall
 import com.linku.data.mapper.toDomain
 import javax.inject.Inject
@@ -14,10 +14,10 @@ import javax.inject.Inject
  * API 및 네트워크 오류는 상위 계층에서 처리할 수 있도록 그대로 전파합니다.
  * 초대 토큰은 공유 폴더 접근에 사용되는 민감 정보이므로 원문을 로그에 남기지 않습니다.
  *
- * @property serverApi 공유 폴더 초대 조회 및 수락 API를 제공하는 서버 인터페이스
+ * @property invitationApi 공유 폴더 초대 조회 및 수락 API를 제공하는 서버 인터페이스
  */
 class InvitationRepositoryImpl @Inject constructor(
-    private val serverApi: ServerApi
+    private val invitationApi: InvitationApi
 ) : InvitationRepository {
 
     /**
@@ -30,7 +30,7 @@ class InvitationRepositoryImpl @Inject constructor(
     override suspend fun getInvitationInfo(token: String): InvitationInfo {
         // 초대 토큰은 접근 자격 정보이므로 요청 및 오류 로그에 원문을 남기지 않습니다.
         return safeApiCall {
-            serverApi.getInvitationInfo(token)
+            invitationApi.getInvitationInfo(token)
         }.fold(
             // API DTO는 데이터 계층 밖으로 노출하지 않고 Repository에서 도메인 모델로 변환합니다.
             onSuccess = { it.toDomain() },
@@ -48,7 +48,7 @@ class InvitationRepositoryImpl @Inject constructor(
     override suspend fun acceptInvitation(token: String): Long {
         // 초대 토큰은 로그에 남기지 않고 성공 시 서버가 반환한 폴더 식별자만 전달합니다.
         return safeApiCall {
-            serverApi.acceptInvitation(token)
+            invitationApi.acceptInvitation(token)
         }.fold(
             onSuccess = { it },
             // 변환된 오류는 상위 유스케이스가 결과 상태로 분류하도록 그대로 전파합니다.

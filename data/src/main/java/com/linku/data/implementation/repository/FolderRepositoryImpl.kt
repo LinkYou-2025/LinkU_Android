@@ -13,7 +13,8 @@ import com.linku.core.model.ParentFolderSort
 import com.linku.core.model.SharedFolderInfo
 import com.linku.core.model.SharedFolderSimpleInfo
 import com.linku.core.repository.FolderRepository
-import com.linku.data.api.ServerApi
+import com.linku.data.api.FolderApi
+import com.linku.data.api.LinkuApi
 import com.linku.data.api.dto.folder.FolderCreateRequestDTO
 import com.linku.data.api.dto.folder.FolderTreeResponseDTO
 import com.linku.data.api.dto.folder.FolderUpdateRequestDTO
@@ -29,7 +30,8 @@ import javax.inject.Inject
 import timber.log.Timber
 
 class FolderRepositoryImpl @Inject constructor(
-    private val serverApi: ServerApi,
+    private val folderApi: FolderApi,
+    private val linkuApi: LinkuApi,
     private val folderSortPreference: FolderSortPreference,
 ) : FolderRepository {
 
@@ -50,7 +52,7 @@ class FolderRepositoryImpl @Inject constructor(
 
             safeApiCall(
                 apiCall = {
-                    serverApi.updateBookmark(
+                    folderApi.updateBookmark(
                         folderId,
                         UpdateBookmarkRequestDTO(isBookmarked)
                     )
@@ -82,7 +84,7 @@ class FolderRepositoryImpl @Inject constructor(
             Timber.tag("FolderRepositoryImpl").d("getParentfolders try")
 
             safeApiCall(
-                apiCall = { serverApi.getParentfolders(sort ?: ParentFolderSort.NAME.query) }
+                apiCall = { folderApi.getParentfolders(sort ?: ParentFolderSort.NAME.query) }
             ).onSuccess { dtoList ->
                 folderList = dtoList.map { it.toDomain() }
             }.onFailure {
@@ -106,7 +108,7 @@ class FolderRepositoryImpl @Inject constructor(
         Timber.tag("FolderRepositoryImpl").d("getParentFoldersBySort sort: ${sort.query}")
 
         return safeApiCall {
-            serverApi.getParentFoldersBySort(sort.query)
+            folderApi.getParentFoldersBySort(sort.query)
         }.map { dtoList ->
             dtoList.map { it.toDomain() }
         }.getOrThrow()
@@ -128,7 +130,7 @@ class FolderRepositoryImpl @Inject constructor(
             Timber.tag("FolderRepositoryImpl").d("getSubfolders try")
 
             safeApiCall(
-                apiCall = { serverApi.getSubfolders(parentFolderId) }
+                apiCall = { folderApi.getSubfolders(parentFolderId) }
             ).onSuccess { dto ->
                 folderList = dto.map { it.toDomain(parentFolderIdFallback = parentFolderId) }
             }.onFailure {
@@ -163,7 +165,7 @@ class FolderRepositoryImpl @Inject constructor(
             Timber.tag("FolderRepositoryImpl").d("getLinksFolders try")
 
             safeApiCall(
-                apiCall = { serverApi.getLinksFolders(folderId, limit, cursor, sort) }
+                apiCall = { folderApi.getLinksFolders(folderId, limit, cursor, sort) }
             ).onSuccess { response ->
                 Timber.tag("FolderRepositoryImpl").d("getLinksFolders response: $response")
 
@@ -201,7 +203,7 @@ class FolderRepositoryImpl @Inject constructor(
             ),
             pagingSourceFactory = {
                 FolderLinksPagingSource(
-                    folderApi = serverApi,
+                    folderApi = folderApi,
                     folderId = folderId,
                 )
             },
@@ -221,7 +223,7 @@ class FolderRepositoryImpl @Inject constructor(
 
             safeApiCall(
                 apiCall = {
-                    serverApi.createSubfolder(
+                    folderApi.createSubfolder(
                         parentFolderId,
                         FolderCreateRequestDTO(folderName)
                     )
@@ -256,7 +258,7 @@ class FolderRepositoryImpl @Inject constructor(
 
             safeApiCall(
                 apiCall = {
-                    serverApi.updateSubfolder(
+                    folderApi.updateSubfolder(
                         folderId,
                         FolderUpdateRequestDTO(folderName)
                     )
@@ -284,7 +286,7 @@ class FolderRepositoryImpl @Inject constructor(
         try {
             Timber.tag("FolderRepositoryImpl").d("deleteSubfolder try")
 
-            safeApiCallUnit { serverApi.deleteSubfolder(folderId) }
+            safeApiCallUnit { folderApi.deleteSubfolder(folderId) }
                 .onFailure { throw it }
 
             Timber.tag("FolderRepositoryImpl").d("deleteSubfolder well done")
@@ -306,7 +308,7 @@ class FolderRepositoryImpl @Inject constructor(
             Timber.tag("FolderRepositoryImpl").d("getSharedFolders try")
 
             safeApiCall(
-                apiCall = { serverApi.getSharedFolders() }
+                apiCall = { folderApi.getSharedFolders() }
             ).onSuccess { dtoList ->
                 folderList = dtoList.map { it.toDomain() }
             }.onFailure {
@@ -321,7 +323,7 @@ class FolderRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getOwnedSharedFolders(): List<OwnedSharedFolderInfo> {
-        return safeApiCall { serverApi.getMySharedFolders() }
+        return safeApiCall { folderApi.getMySharedFolders() }
             .getOrThrow()
             .map { response ->
                 OwnedSharedFolderInfo(
@@ -335,7 +337,7 @@ class FolderRepositoryImpl @Inject constructor(
     override suspend fun leaveOwnedSharedFolder(folderId: Long) {
         Timber.tag("FolderRepositoryImpl").d("leaveOwnedSharedFolder folderId: $folderId")
 
-        safeApiCallUnit { serverApi.leaveOwnedSharedFolder(folderId) }
+        safeApiCallUnit { folderApi.leaveOwnedSharedFolder(folderId) }
             .getOrThrow()
     }
 
@@ -345,7 +347,7 @@ class FolderRepositoryImpl @Inject constructor(
         try {
             Timber.tag("FolderRepositoryImpl").d("leaveReceivedSharedFolder try")
 
-            safeApiCallUnit { serverApi.leaveReceivedSharedFolder(folderId) }
+            safeApiCallUnit { folderApi.leaveReceivedSharedFolder(folderId) }
                 .onFailure { throw it }
 
             Timber.tag("FolderRepositoryImpl").d("leaveReceivedSharedFolder well done")
@@ -367,7 +369,7 @@ class FolderRepositoryImpl @Inject constructor(
             Timber.tag("FolderRepositoryImpl").d("setFolderViewerPermission try")
 
             safeApiCall(
-                apiCall = { serverApi.setFolderViewerPermission(folderId) }
+                apiCall = { folderApi.setFolderViewerPermission(folderId) }
             ).onSuccess {
                 response = it.toDomain()
                 Timber.tag("FolderRepositoryImpl").d("setFolderViewerPermission response: $response")
@@ -394,7 +396,7 @@ class FolderRepositoryImpl @Inject constructor(
             Timber.tag("FolderRepositoryImpl").d("setFolderPrivatePermission try")
 
             safeApiCall(
-                apiCall = { serverApi.setFolderPrivate(folderId) }
+                apiCall = { folderApi.setFolderPrivate(folderId) }
             ).onSuccess {
                 response = it.toDomain()
                 Timber.tag("FolderRepositoryImpl").d("setFolderPrivatePermission response: $response")
@@ -421,7 +423,7 @@ class FolderRepositoryImpl @Inject constructor(
             Timber.tag("FolderRepositoryImpl").d("getFolderViewers try")
 
             safeApiCall(
-                apiCall = { serverApi.getFolderViewers(folderId) }
+                apiCall = { folderApi.getFolderViewers(folderId) }
             ).onSuccess { dtoList ->
                 response = dtoList.map { it.toDomain() }
             }.onFailure {
@@ -448,7 +450,7 @@ class FolderRepositoryImpl @Inject constructor(
 
             safeApiCall(
                 apiCall = {
-                    serverApi.updateViewerPermission(
+                    folderApi.updateViewerPermission(
                         folderId, userFolderId,
                         body.toRequestDto()
                     )
@@ -484,7 +486,7 @@ class FolderRepositoryImpl @Inject constructor(
 
             safeApiCall(
                 apiCall = {
-                    serverApi.updateLinkFolder(
+                    linkuApi.updateLinkFolder(
                         linku.userLinkuId,
                         UpdateLinkFolderDTO(folderId)
                     )
@@ -512,7 +514,7 @@ class FolderRepositoryImpl @Inject constructor(
         Timber.tag("FolderRepositoryImpl").d("deleteLink userLinkuId: $userLinkuId")
 
         safeApiCallUnit {
-            serverApi.deleteLink(userLinkuId = userLinkuId)
+            linkuApi.deleteLink(userLinkuId = userLinkuId)
         }.getOrThrow()
     }
 
@@ -540,7 +542,7 @@ class FolderRepositoryImpl @Inject constructor(
             safeApiCall(
                 apiCall = {
                     Timber.tag("FolderRepositoryImpl").d("getMyFolderTree getMyFolders api")
-                    serverApi.getMyFolders()
+                    folderApi.getMyFolders()
                 }
             ).onSuccess {
                 tree = folderTreeConverter(it)
@@ -579,7 +581,7 @@ class FolderRepositoryImpl @Inject constructor(
             safeApiCall(
                 apiCall = {
                     Timber.tag("FolderRepositoryImpl").d("makeInvitationLink makeInvitationLinkApi api")
-                    serverApi.makeInvitationLinkApi(folderId)
+                    folderApi.makeInvitationLinkApi(folderId)
                 }
             ).onSuccess {
                 link = it
@@ -603,7 +605,7 @@ class FolderRepositoryImpl @Inject constructor(
         try {
             Timber.tag("FolderRepositoryImpl").d("deactivateInvitationLink try")
 
-            safeApiCallUnit { serverApi.deactivateInvitationLink(folderId) }
+            safeApiCallUnit { folderApi.deactivateInvitationLink(folderId) }
                 .onFailure { throw it }
 
             Timber.tag("FolderRepositoryImpl").d("deactivateInvitationLink well done")

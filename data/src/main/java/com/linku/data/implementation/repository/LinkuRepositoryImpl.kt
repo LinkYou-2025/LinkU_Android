@@ -10,7 +10,7 @@ import com.linku.core.model.TempImageFile
 import com.linku.core.model.link.LinkCheckResult
 import com.linku.core.model.search.LinkuSearchInfo
 import com.linku.core.repository.LinkuRepository
-import com.linku.data.api.ServerApi
+import com.linku.data.api.LinkuApi
 import com.linku.data.api.safeApiCall
 import com.linku.data.api.safeApiCallUnit
 import kotlinx.coroutines.flow.Flow
@@ -24,11 +24,11 @@ import javax.inject.Inject
 
 /*
 * 여기는 인증이 필요한 모든 api의 시작으로 뷰모델은 토큰/인증/리프레쉬를 모르도록 설계함.
-* 모든 인증처리는 여기 withAuth()에서 시작함. withAuth() 최초 호출 지점은 여기임.
+* 인증 헤더와 토큰 재발급은 @AuthClient Retrofit이 처리함.
 * */
 
 class LinkuRepositoryImpl @Inject constructor(
-    private val serverApi: ServerApi,
+    private val linkuApi: LinkuApi,
 ): LinkuRepository {
     // 빈 문자열(또는 공백) -> null 정리용
     private fun String?.nullIfBlank(): String? =
@@ -81,7 +81,7 @@ class LinkuRepositoryImpl @Inject constructor(
 
         safeApiCall(
             apiCall = {
-                serverApi.addLink(
+                linkuApi.addLink(
                     image = imagePart,
                     linku = linkuBody,
                     memo = memoBody,
@@ -116,7 +116,7 @@ class LinkuRepositoryImpl @Inject constructor(
         lateinit var result: LinkCheckResult
 
         safeApiCall(
-            apiCall = { serverApi.checkLink(url = url) }
+            apiCall = { linkuApi.checkLink(url = url) }
         ).onSuccess { dto ->
             val isExist = requireNotNull(dto.isExist) {
                 "링크 존재 여부 응답에 isExist가 없습니다."
@@ -144,7 +144,7 @@ class LinkuRepositoryImpl @Inject constructor(
 
         safeApiCall(
             apiCall = {
-                serverApi.recommendLink(
+                linkuApi.recommendLink(
                     situationId = situationId,
                     emotionId = emotionId,
                     cursor = cursor,
@@ -180,11 +180,11 @@ class LinkuRepositoryImpl @Inject constructor(
 
     // 최근 열람 링크 조회
     override suspend fun getRecentLinks(limit: Int): List<LinkSimpleInfo> {
-        // 홈에서 가장 먼저 호출하는 api 여기서 withAuth 처음 진입함.
+        // 홈에서 가장 먼저 호출하는 인증 요청임.
         var result = emptyList<LinkSimpleInfo>()
 
         safeApiCall(
-            apiCall = { serverApi.recentLinks(limit = limit) }
+            apiCall = { linkuApi.recentLinks(limit = limit) }
         ).onSuccess { dtoList ->
             result = dtoList.map { dto ->
                 LinkSimpleInfo(
@@ -213,7 +213,7 @@ class LinkuRepositoryImpl @Inject constructor(
         lateinit var result: LinkResultInfo
 
         safeApiCall(
-            apiCall = { serverApi.viewDetailLink(userLinkuId = userLinkuId) }
+            apiCall = { linkuApi.viewDetailLink(userLinkuId = userLinkuId) }
         ).onSuccess {
             result = LinkResultInfo(
                 userId = it.userId,
@@ -256,7 +256,7 @@ class LinkuRepositoryImpl @Inject constructor(
             ),
             pagingSourceFactory = {
                 LinkuSearchPagingSource(
-                    linkuApi = serverApi,
+                    linkuApi = linkuApi,
                     searchQuery = searchQuery,
                 )
             },
@@ -299,7 +299,7 @@ class LinkuRepositoryImpl @Inject constructor(
 
         safeApiCall(
             apiCall = {
-                serverApi.updateLink(
+                linkuApi.updateLink(
                     userLinkuId = userLinkuId,
                     memo = memoPart,
                     emotionId = emotionPart,
@@ -347,7 +347,7 @@ class LinkuRepositoryImpl @Inject constructor(
      */
     override suspend fun deleteLink(userLinkuId: Long) {
         safeApiCallUnit {
-            serverApi.deleteLink(userLinkuId = userLinkuId)
+            linkuApi.deleteLink(userLinkuId = userLinkuId)
         }.getOrThrow()
     }
 }

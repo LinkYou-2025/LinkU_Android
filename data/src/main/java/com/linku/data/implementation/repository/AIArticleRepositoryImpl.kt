@@ -7,25 +7,25 @@ import com.linku.core.model.AiArticle
 import com.linku.core.model.AiArticleLink
 import com.linku.core.model.CategoryType
 import com.linku.core.repository.AIArticleRepository
-import com.linku.data.api.ServerApi
+import com.linku.data.api.AIArticleApi
 import com.linku.data.api.safeApiCall
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 
 /**
- * [ServerApi]를 통해 AI 요약 상세와 요약된 링크 목록을 제공하는 저장소 구현체입니다.
+ * [AIArticleApi]를 통해 AI 요약 상세와 요약된 링크 목록을 제공하는 저장소 구현체입니다.
  *
- * @property serverApi AI 요약 및 링크 서버 API
+ * @property aiArticleApi AI 요약 및 링크 서버 API
  */
 class AIArticleRepositoryImpl @Inject constructor(
-    private val serverApi: ServerApi,
+    private val aiArticleApi: AIArticleApi,
 ) : AIArticleRepository {
 
     /** 선택한 링크의 AI 요약 상세를 조회합니다. */
     override suspend fun getAiArticle(userLinkuId: Long): AiArticle {
         return safeApiCall(
             apiCall = {
-                serverApi.getAiArticle(userLinkuId = userLinkuId)
+                aiArticleApi.getAiArticle(userLinkuId = userLinkuId)
             }
         ).fold(
             onSuccess = { dto ->
@@ -72,7 +72,7 @@ class AIArticleRepositoryImpl @Inject constructor(
             pagingSourceFactory = {
                 // 필터가 바뀐 경우 새 Pager가 독립된 PagingSource를 생성하여 커서를 첫 페이지부터 시작합니다.
                 AiArticleLinkPagingSource(
-                    aiArticleApi = serverApi,
+                    aiArticleApi = aiArticleApi,
                     category = category,
                 )
             },

@@ -1,11 +1,14 @@
 package com.linku.data.di.api
 
 import com.linku.data.BuildConfig
+import com.linku.data.api.AIArticleApi
 import com.linku.data.api.AuthApi
 import com.linku.data.api.AuthClient
+import com.linku.data.api.CategoryApi
+import com.linku.data.api.LinkuApi
 import com.linku.data.api.PublicClient
-import com.linku.data.api.ServerApi
 import com.linku.data.api.TokenAuthenticator
+import com.linku.data.api.UserApi
 import com.linku.data.api.withNetworkTiming
 import com.linku.core.preference.AuthPreference
 import com.squareup.moshi.Moshi
@@ -128,13 +131,46 @@ object ServerApiModule {
         retrofit.create(AuthApi::class.java)
 
     /**
-     * 액세스 토큰 인증이 적용된 서버 API 구현체를 제공합니다.
+     * 회원 정보 API 구현체를 제공합니다.
      *
      * @param retrofit [AuthClient]로 구분된 인증 Retrofit
-     * @return 인증이 필요한 서버 요청에 사용하는 [ServerApi]
+     * @return 회원 정보 요청에 사용하는 [UserApi]
      */
     @Provides
     @Singleton
-    fun provideServerApi(@AuthClient retrofit: Retrofit): ServerApi =
-        retrofit.create(ServerApi::class.java)
+    fun provideUserApi(@AuthClient retrofit: Retrofit): UserApi =
+        retrofit.create(UserApi::class.java)
+
+    /**
+     * 링크 API 구현체를 제공합니다.
+     *
+     * @param retrofit [AuthClient]로 구분된 인증 Retrofit
+     * @return 링크 요청에 사용하는 [LinkuApi]
+     */
+    @Provides
+    @Singleton
+    fun provideLinkuApi(@AuthClient retrofit: Retrofit): LinkuApi =
+        retrofit.create(LinkuApi::class.java)
+
+    /**
+     * 카테고리 API 구현체를 제공합니다.
+     *
+     * @param retrofit [AuthClient]로 구분된 인증 Retrofit
+     * @return 카테고리 요청에 사용하는 [CategoryApi]
+     */
+    @Provides
+    @Singleton
+    fun provideCategoryApi(@AuthClient retrofit: Retrofit): CategoryApi =
+        retrofit.create(CategoryApi::class.java)
+
+    /**
+     * AI 요약 API 구현체를 제공합니다.
+     *
+     * @param retrofit [AuthClient]로 구분된 인증 Retrofit
+     * @return AI 요약 요청에 사용하는 [AIArticleApi]
+     */
+    @Provides
+    @Singleton
+    fun provideAIArticleApi(@AuthClient retrofit: Retrofit): AIArticleApi =
+        retrofit.create(AIArticleApi::class.java)
 }

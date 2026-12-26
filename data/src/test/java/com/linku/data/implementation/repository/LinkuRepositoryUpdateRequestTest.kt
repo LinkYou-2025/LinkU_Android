@@ -1,7 +1,7 @@
 package com.linku.data.implementation.repository
 
 import com.linku.core.model.TempImageFile
-import com.linku.data.api.ServerApi
+import com.linku.data.api.LinkuApi
 import com.linku.data.di.repository.MoshiModule
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.test.runTest
@@ -143,16 +143,16 @@ class LinkuRepositoryUpdateRequestTest {
             }
             .build()
 
-        val serverApi = Retrofit.Builder()
+        val linkuApi = Retrofit.Builder()
             .baseUrl(TEST_BASE_URL)
             .client(client)
             .addConverterFactory(
                 MoshiConverterFactory.create(createMoshi()),
             )
             .build()
-            .create(ServerApi::class.java)
+            .create(LinkuApi::class.java)
 
-        return LinkuRepositoryImpl(serverApi = serverApi)
+        return LinkuRepositoryImpl(linkuApi = linkuApi)
     }
 
     /**

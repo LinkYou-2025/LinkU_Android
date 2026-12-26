@@ -2,7 +2,7 @@ package com.linku.data.implementation.repository
 
 import com.linku.core.model.CategoryColorList
 import com.linku.core.repository.CategoryRepository
-import com.linku.data.api.ServerApi
+import com.linku.data.api.CategoryApi
 import com.linku.data.api.dto.folder.UpdateCategoryColorRequestDTO
 import com.linku.data.api.safeApiCall
 import com.linku.data.api.safeApiCallUnit
@@ -11,7 +11,7 @@ import javax.inject.Inject
 import timber.log.Timber
 
 class CategoryRepositoryImpl @Inject constructor(
-    private val serverApi: ServerApi
+    private val categoryApi: CategoryApi
 ) : CategoryRepository {
 
     // 카테고리 색깔 조회
@@ -25,7 +25,7 @@ class CategoryRepositoryImpl @Inject constructor(
             Timber.tag("CategoryRepositoryImpl").d("try")
 
             safeApiCall(
-                apiCall = { serverApi.getCategoryColor() }
+                apiCall = { categoryApi.getCategoryColor() }
             ).onSuccess { dtoList ->
                 categoryColorList = dtoList.map { it.toDomain() }
                 Timber.tag("CategoryRepositoryImpl").d("try result: $categoryColorList")
@@ -53,7 +53,7 @@ class CategoryRepositoryImpl @Inject constructor(
             Timber.tag("CategoryRepositoryImpl").d("try")
 
             val result = safeApiCallUnit {
-                serverApi.updateCategoryColor(categoryId, UpdateCategoryColorRequestDTO(body))
+                categoryApi.updateCategoryColor(categoryId, UpdateCategoryColorRequestDTO(body))
             }
 
             Timber.tag("CategoryRepositoryImpl").d("try well done: $result")

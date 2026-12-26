@@ -38,4 +38,9 @@ fun provideCurationRepository(
         moshi = moshi,
     )
 }
+
+    /** 올해 판단을 테스트에서 고정할 수 있도록 시계를 주입합니다. */
+    @Provides
+    @Singleton
+    fun provideClock(): Clock = Clock.systemDefaultZone()
 }

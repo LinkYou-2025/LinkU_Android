@@ -1,7 +1,7 @@
 package com.linku.data.implementation.repository
 
 import com.linku.core.error.ApiError
-import com.linku.data.api.ServerApi
+import com.linku.data.api.LinkuApi
 import com.linku.data.di.repository.MoshiModule
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
@@ -78,16 +78,16 @@ class LinkuRepositoryDeleteResponseTest {
             }
             .build()
 
-        val serverApi = Retrofit.Builder()
+        val linkuApi = Retrofit.Builder()
             .baseUrl(TEST_BASE_URL)
             .client(client)
             .addConverterFactory(
                 MoshiConverterFactory.create(MoshiModule.provideMoshi()),
             )
             .build()
-            .create(ServerApi::class.java)
+            .create(LinkuApi::class.java)
 
-        return LinkuRepositoryImpl(serverApi = serverApi)
+        return LinkuRepositoryImpl(linkuApi = linkuApi)
     }
 
     private companion object {
