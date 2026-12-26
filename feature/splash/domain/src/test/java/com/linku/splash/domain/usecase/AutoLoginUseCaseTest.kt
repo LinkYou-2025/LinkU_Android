@@ -49,4 +49,15 @@ class AutoLoginUseCaseTest {
         assertTrue(AutoLoginUseCase(preference)() is AutoLoginState.Failed)
         assertFalse(preference.cleared)
     }
+
+    /** 로그인 상태를 읽다 예외가 나면 화면에서 기록할 수 있도록 원인을 그대로 담는지 검증합니다. */
+    @Test
+    fun `로그인 상태를 읽다 예외가 나면 원인을 담은 실패를 반환한다`() = runTest {
+        val cause = IllegalStateException("network")
+        val preference = FakeAuthPreference(loggedIn = flow { throw cause })
+
+        val result = AutoLoginUseCase(preference)()
+
+        assertEquals(AutoLoginState.Failed(cause = cause), result)
+    }
 }
