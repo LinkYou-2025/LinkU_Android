@@ -24,7 +24,7 @@ import com.linku.core.designsystem.theme.LocalColorTheme
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.home.presentation.component.NoticeTitleSection
 import com.linku.home.presentation.component.markdown.LinkUMarkdownText
-import com.linku.home.presentation.model.NoticeUiState
+import com.linku.home.presentation.model.NoticeState
 import com.linku.home.presentation.ui.alarm.component.AlarmTopBar
 import com.linku.home.presentation.viewmodel.NoticeViewModel
 
@@ -33,7 +33,7 @@ fun NoticeScreen(
     onBack: () -> Unit,
     viewModel: NoticeViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     BackHandler {
         onBack()
@@ -41,14 +41,14 @@ fun NoticeScreen(
 
     NoticeScreenContent(
         onBack = onBack,
-        uiState = uiState
+        state = state
     )
 }
 
 @Composable
 fun NoticeScreenContent(
     modifier: Modifier = Modifier,
-    uiState: NoticeUiState,
+    state: NoticeState,
     onBack: () -> Unit
 ) {
     Column(
@@ -67,8 +67,8 @@ fun NoticeScreenContent(
         Spacer(Modifier.height(40.dp))
 
         NoticeTitleSection(
-            title = uiState.detail.title,
-            noticeDate = uiState.detail.noticeDate
+            title = state.detail.title,
+            noticeDate = state.detail.noticeDate
         )
 
         Spacer(Modifier.height(12.dp))
@@ -78,7 +78,7 @@ fun NoticeScreenContent(
         Spacer(Modifier.height(23.dp))
 
         LinkUMarkdownText(
-            text = uiState.detail.content,
+            text = state.detail.content,
             modifier = Modifier.fillMaxSize(),
             color = LocalColorTheme.current.gray[800],
             fontSize = 15.sp
@@ -92,7 +92,7 @@ fun NoticeScreenContent(
 private fun NoticeScreenPreview() {
     LinkuPreview {
         NoticeScreenContent(
-            uiState = NoticeUiState(
+            state = NoticeState(
                 detail = AlarmDetail(
                     title = "링큐 서비스 점검 안내",
                     noticeDate = "2024.03.15"

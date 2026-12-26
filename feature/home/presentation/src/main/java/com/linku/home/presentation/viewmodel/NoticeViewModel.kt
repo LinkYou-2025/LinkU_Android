@@ -1,41 +1,45 @@
 package com.linku.home.presentation.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.repository.AlarmRepository
-import com.linku.home.presentation.model.NoticeUiState
+import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.home.presentation.model.NoticeState
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * 공지 알림의 상세 내용을 조회하는 ViewModel입니다.
+ *
+ * @param repository 알림 상세를 조회
+ * @param savedStateHandle 이동 경로로 전달받은 `targetId`
+ */
 @HiltViewModel
 class NoticeViewModel @Inject constructor(
     private val repository: AlarmRepository,
     savedStateHandle: SavedStateHandle
-) : ViewModel() {
-    private val _uiState = MutableStateFlow(NoticeUiState())
-    val uiState = _uiState.asStateFlow()
+) : BaseViewModel<NoticeState, Nothing, Nothing>(NoticeState()) {
 
     init {
         val alarmId = savedStateHandle.get<Long>("targetId") ?: 0L
         loadNoticeDetail(alarmId)
     }
 
+    // 화면에서 처리를 맡길 입력이 없음
+    override fun onAction(action: Nothing) = Unit
+
     private fun loadNoticeDetail(alarmId: Long) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            updateState { copy(isLoading = true) }
 
             repository.getAlarmDetail(alarmId)
                 .fold(
                     onSuccess = { detail ->
-                        _uiState.update { it.copy(isLoading = false, detail = detail) }
+                        updateState { copy(isLoading = false, detail = detail) }
                     },
                     onFailure = { e ->
-                        _uiState.update { it.copy(isLoading = false, error = e.message) }
+                        updateState { copy(isLoading = false, error = e.message) }
                     }
                 )
         }

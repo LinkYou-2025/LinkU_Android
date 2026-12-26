@@ -1,108 +1,112 @@
 package com.linku.mypage.presentation
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.repository.UserRepository
-import com.linku.mypage.presentation.intent.MarketingAgreeIntent
+import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.mypage.presentation.action.MarketingAgreeAction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.consumeAsFlow
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import timber.log.Timber
 
+/**
+ * 마케팅 수신 동의 상태를 조회하고 바꾸는 ViewModel입니다.
+ *
+ * @param userRepository 마케팅 수신 동의 상태를 조회하고 저장
+ */
 @HiltViewModel
 class MarketingAgreeViewModel @Inject constructor(
     private val userRepository: UserRepository,
-) : ViewModel() {
+) : BaseViewModel<MarketingAgreeState, MarketingAgreeAction, MarketingAgreeEvent>(MarketingAgreeState()) {
 
-    // UI 이벤트(Intent) 입력 큐
-    private val intentChannel = Channel<MarketingAgreeIntent>(Channel.BUFFERED)
-
-    private val _state = MutableStateFlow(MarketingAgreeState())
-    val state = _state.asStateFlow()
-
-    // 1회성 UI 이벤트 전달용 채널
-    private val _sideEffect = Channel<MarketingAgreeSideEffect>(Channel.BUFFERED)
-    val sideEffect = _sideEffect.receiveAsFlow()
+    // 사용자 입력을 들어온 순서대로 하나씩 처리하는 큐
+    private val actionChannel = Channel<MarketingAgreeAction>(Channel.BUFFERED)
 
     init {
-        processIntents()
+        processActions()
     }
 
-    fun sendIntent(intent: MarketingAgreeIntent) {
-        intentChannel.trySend(intent)
+    override fun onAction(action: MarketingAgreeAction) {
+        // 연타한 요청이 겹치면 화면과 서버의 값이 어긋날 수 있어 큐에 넣기만 함
+        actionChannel.trySend(action)
     }
 
-    private fun processIntents() {
+    private fun processActions() {
         viewModelScope.launch {
-            intentChannel.consumeAsFlow()
-                .collect { handleIntent(it) }
+            actionChannel.consumeAsFlow()
+                .collect { handleAction(it) }
         }
     }
 
-    private suspend fun handleIntent(intent: MarketingAgreeIntent) = when (intent) {
-        is MarketingAgreeIntent.InitialLoad -> loadMarketingStatus()
-        is MarketingAgreeIntent.ToggleMarketingAgree -> toggleMarketingAgree()
+    private suspend fun handleAction(action: MarketingAgreeAction) = when (action) {
+        is MarketingAgreeAction.InitialLoad -> loadMarketingStatus()
+        is MarketingAgreeAction.ToggleMarketingAgree -> toggleMarketingAgree()
     }
 
     private suspend fun loadMarketingStatus() {
-        _state.update { it.copy(isLoading = true) }
+        updateState { copy(isLoading = true) }
 
         userRepository.checkMarketingTermsAgreed().fold(
             onSuccess = { isAgreed ->
-                _state.update {
-                    it.copy(isLoading = false, isLoaded = true, isAgreed = isAgreed)
+                updateState {
+                    copy(isLoading = false, isLoaded = true, isAgreed = isAgreed)
                 }
             },
             onFailure = { throwable ->
-                _state.update { it.copy(isLoading = false, isLoaded = false) }
+                updateState { copy(isLoading = false, isLoaded = false) }
                 Timber.tag("MarketingAgreeViewModel").e(throwable, "마케팅 동의 상태 조회 실패")
-                _sideEffect.send(
-                    MarketingAgreeSideEffect.ShowToast("마케팅 동의 상태를 불러오지 못했어요.")
+                sendEvent(
+                    MarketingAgreeEvent.ShowToast("마케팅 동의 상태를 불러오지 못했어요.")
                 )
             }
         )
     }
 
     private suspend fun toggleMarketingAgree() {
-        if (!_state.value.isLoaded) {
+        if (!state.value.isLoaded) {
             loadMarketingStatus()
-            if (!_state.value.isLoaded) return
+            if (!state.value.isLoaded) return
         }
 
         // 낙관적 업데이트 후 실패 시 롤백
-        val previous = _state.value.isAgreed
+        val previous = state.value.isAgreed
         val toggled = !previous
 
-        _state.update { it.copy(isAgreed = toggled) }
+        updateState { copy(isAgreed = toggled) }
 
         userRepository.updateMarketingTerms().fold(
             onSuccess = {
                 val message = if (toggled) "마케팅 동의가 선택되었습니다." else "마케팅 동의가 해지되었습니다."
-                _sideEffect.send(MarketingAgreeSideEffect.ShowToast(message))
+                sendEvent(MarketingAgreeEvent.ShowToast(message))
             },
             onFailure = { throwable ->
-                _state.update { it.copy(isAgreed = previous) }
+                updateState { copy(isAgreed = previous) }
                 Timber.tag("MarketingAgreeViewModel").e(throwable, "마케팅 동의 업데이트 실패")
-                _sideEffect.send(
-                    MarketingAgreeSideEffect.ShowToast("마케팅 동의 처리에 실패했어요. 잠시 후에 다시 시도해주세요.")
+                sendEvent(
+                    MarketingAgreeEvent.ShowToast("마케팅 동의 처리에 실패했어요. 잠시 후에 다시 시도해주세요.")
                 )
             }
         )
     }
 }
 
+/**
+ * 마케팅 수신 동의 화면의 상태
+ *
+ * @property isLoading 동의 상태 조회 중 여부
+ * @property isLoaded 조회 성공 여부. `false`면 동의 상태를 바꾸기 전에 다시 조회함
+ * @property isAgreed 마케팅 수신 동의 여부
+ */
 data class MarketingAgreeState(
     val isLoading: Boolean = false,
     val isLoaded: Boolean = false,
     val isAgreed: Boolean = false,
 )
 
-sealed interface MarketingAgreeSideEffect {
-    data class ShowToast(val message: String) : MarketingAgreeSideEffect
+/** 마케팅 수신 동의 화면에서 한 번만 처리할 이벤트입니다. */
+sealed interface MarketingAgreeEvent {
+    /** 조회나 저장 결과를 토스트로 알림 */
+    data class ShowToast(val message: String) : MarketingAgreeEvent
 }

@@ -8,7 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linku.core.domain.model.alarm.AlarmDetail
 import com.linku.core.designsystem.theme.ThemeProvider
-import com.linku.home.presentation.model.NoticeUiState
+import com.linku.home.presentation.model.NoticeState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,7 +31,7 @@ class NoticeScreenContentTest {
         compose.setContent {
             ThemeProvider {
                 NoticeScreenContent(
-                    uiState = NoticeUiState(detail = detail),
+                    state = NoticeState(detail = detail),
                     onBack = { backCount++ },
                 )
             }

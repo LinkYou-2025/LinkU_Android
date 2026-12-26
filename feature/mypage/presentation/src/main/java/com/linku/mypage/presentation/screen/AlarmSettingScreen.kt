@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,20 +42,21 @@ import com.linku.core.designsystem.theme.LocalFontTheme
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.util.ReportScaffoldBackground
 import com.linku.core.designsystem.alarm.AlarmAllowDialog
-import com.linku.mypage.presentation.AlarmSettingUiState
-import com.linku.mypage.presentation.NotificationEffect
+import com.linku.core.presentation.mvi.ObserveAsEvents
+import com.linku.mypage.presentation.NotificationEvent
+import com.linku.mypage.presentation.NotificationState
 import com.linku.mypage.presentation.NotificationViewModel
 import com.linku.mypage.presentation.component.notification.NotificationSwitch
 import com.linku.mypage.presentation.component.notification.SubNotificationSwitch
 import com.linku.mypage.presentation.component.notification.SystemAlarmTab
-import com.linku.mypage.presentation.intent.ConfirmFirstPushPermission
-import com.linku.mypage.presentation.intent.NotificationIntent
-import com.linku.mypage.presentation.intent.RefreshSystemAlarm
-import com.linku.mypage.presentation.intent.ToggleAll
-import com.linku.mypage.presentation.intent.ToggleCuration
-import com.linku.mypage.presentation.intent.ToggleFolder
-import com.linku.mypage.presentation.intent.ToggleLink
-import com.linku.mypage.presentation.intent.ToggleNotice
+import com.linku.mypage.presentation.action.ConfirmFirstPushPermission
+import com.linku.mypage.presentation.action.NotificationAction
+import com.linku.mypage.presentation.action.RefreshSystemAlarm
+import com.linku.mypage.presentation.action.ToggleAll
+import com.linku.mypage.presentation.action.ToggleCuration
+import com.linku.mypage.presentation.action.ToggleFolder
+import com.linku.mypage.presentation.action.ToggleLink
+import com.linku.mypage.presentation.action.ToggleNotice
 import com.linku.mypage.presentation.util.OnResumeEffect
 
 @Composable
@@ -64,20 +64,18 @@ fun AlarmSettingScreen(
     onBackClick: () -> Unit,
     viewModel: NotificationViewModel,
 ) {
-    val state by viewModel.notificationState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var showPushAlarmDialog by remember { mutableStateOf(false) }
 
-    // Side Effect 수신
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is NotificationEffect.ShowToast ->
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
-                is NotificationEffect.ShowPushAlarmDialog ->
-                    showPushAlarmDialog = true
-            }
+    // 이벤트 수신
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is NotificationEvent.ShowToast ->
+                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            is NotificationEvent.ShowPushAlarmDialog ->
+                showPushAlarmDialog = true
         }
     }
 
@@ -86,7 +84,7 @@ fun AlarmSettingScreen(
             onDismissRequest = { showPushAlarmDialog = false },
             onConfirmation = {
                 showPushAlarmDialog = false
-                viewModel.sendIntent(ConfirmFirstPushPermission)
+                viewModel.onAction(ConfirmFirstPushPermission)
             }
         )
     }
@@ -95,23 +93,21 @@ fun AlarmSettingScreen(
     // 시스템 알림 설정 상태를 최신 값으로 갱신
     // 사용자가 시스템 알람 화면에서 알람 설정을 바꾸고 앱으로 돌아오는 상황에 대응
     OnResumeEffect {
-        viewModel.sendIntent(RefreshSystemAlarm)
+        viewModel.onAction(RefreshSystemAlarm)
     }
 
     AlarmSettingScreenContent(
         state = state,
         onBackClick = onBackClick,
-        onIntent = { intent ->
-            viewModel.sendIntent(intent)
-        } // Intent가 발생하면 ViewModel의 Channel로 전달
+        onAction = viewModel::onAction
     )
 }
 
 @Composable
 private fun AlarmSettingScreenContent(
-    state: AlarmSettingUiState,
+    state: NotificationState,
     onBackClick: () -> Unit,
-    onIntent: (NotificationIntent) -> Unit
+    onAction: (NotificationAction) -> Unit
 ) {
     ReportScaffoldBackground(LocalColorTheme.current.gray[100])
 
@@ -179,7 +175,7 @@ private fun AlarmSettingScreenContent(
             NotificationSwitch(
                 title = "모든 푸시 알림",
                 checked = state.alarmToggleUiState.isAllEnabled,
-                onCheckedChange = { onIntent(ToggleAll(it)) }
+                onCheckedChange = { onAction(ToggleAll(it)) }
             )
 
             if (state.alarmToggleUiState.isAllEnabled) {
@@ -188,7 +184,7 @@ private fun AlarmSettingScreenContent(
                 SubNotificationSwitch(
                     title = "링크 활동 알림",
                     checked = state.alarmToggleUiState.isLinkEnabled,
-                    onCheckedChange = { onIntent(ToggleLink(it)) }
+                    onCheckedChange = { onAction(ToggleLink(it)) }
                 )
 
                 Spacer(modifier = Modifier.height(15.dp))
@@ -196,7 +192,7 @@ private fun AlarmSettingScreenContent(
                 SubNotificationSwitch(
                     title = "폴더 공유 및 권한 알림",
                     checked = state.alarmToggleUiState.isFolderEnabled,
-                    onCheckedChange = { onIntent(ToggleFolder(it)) }
+                    onCheckedChange = { onAction(ToggleFolder(it)) }
                 )
 
                 Spacer(modifier = Modifier.height(15.dp))
@@ -204,7 +200,7 @@ private fun AlarmSettingScreenContent(
                 SubNotificationSwitch(
                     title = "AI 큐레이션 알림",
                     checked = state.alarmToggleUiState.isCurationEnabled,
-                    onCheckedChange = { onIntent(ToggleCuration(it)) }
+                    onCheckedChange = { onAction(ToggleCuration(it)) }
                 )
 
                 Spacer(modifier = Modifier.height(15.dp))
@@ -212,7 +208,7 @@ private fun AlarmSettingScreenContent(
                 SubNotificationSwitch(
                     title = "공지 및 서비스 알림",
                     checked = state.alarmToggleUiState.isNoticeEnabled,
-                    onCheckedChange = { onIntent(ToggleNotice(it)) }
+                    onCheckedChange = { onAction(ToggleNotice(it)) }
                 )
             }
         }
@@ -224,7 +220,7 @@ private fun AlarmSettingScreenContent(
 private fun AlarmSettingScreenPreview() {
     ThemeProvider {
         AlarmSettingScreenContent(
-            state = AlarmSettingUiState(
+            state = NotificationState(
                 isSystemAlarmAllowed = true,
                 alarmToggleUiState = AlarmSetting(
                     isAllEnabled = true,
@@ -235,7 +231,7 @@ private fun AlarmSettingScreenPreview() {
                 )
             ),
             onBackClick = {},
-            onIntent = {}
+            onAction = {}
         )
     }
 }

@@ -4,10 +4,16 @@ plugins {
 
 android {
     namespace = "com.linku.mypage.presentation"
+
+    testOptions {
+        // 알림 허용 여부를 묻는 Android API가 기본값을 돌려주게 함
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
     implementation(project(":feature:mypage:domain"))
+    testImplementation(testFixtures(project(":core:domain")))
 
     implementation(libs.androidx.appcompat)
     implementation(libs.material)

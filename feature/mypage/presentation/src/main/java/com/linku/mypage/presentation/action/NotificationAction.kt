@@ -1,19 +1,19 @@
-package com.linku.mypage.presentation.intent
+package com.linku.mypage.presentation.action
 
 import com.linku.core.domain.model.alarm.AlarmSetting
 import com.linku.core.domain.model.alarm.AlarmType
 
-// Intent 최상위 인터페이스
-sealed interface NotificationIntent
+/** 알림 설정 화면에서 ViewModel에 처리를 맡기는 입력의 최상위 타입입니다. */
+sealed interface NotificationAction
 
 /**
  * LinkU 서비스 내 각종 알림(전체, 링크, 폴더, 큐레이션, 공지사항)의 설정 상태를
- * 변경하기 위한 인텐트 인터페이스입니다.
+ * 변경하기 위한 액션 인터페이스입니다.
  *
  * @property enabled 변경하고자 하는 알림의 활성화 상태값
  * @property alarmType 변경 대상이 되는 알림의 종류 ([AlarmType])
  */
-sealed interface LinkuNotificationIntent : NotificationIntent {
+sealed interface LinkuNotificationAction : NotificationAction {
     val enabled: Boolean
     val alarmType: AlarmType
 
@@ -22,7 +22,7 @@ sealed interface LinkuNotificationIntent : NotificationIntent {
 
 data class ToggleAll(
     override val enabled: Boolean
-) : LinkuNotificationIntent {
+) : LinkuNotificationAction {
     override val alarmType = AlarmType.ALL
 
     override fun reduce(setting: AlarmSetting): AlarmSetting {
@@ -38,7 +38,7 @@ data class ToggleAll(
 
 data class ToggleLink(
     override val enabled: Boolean
-) : LinkuNotificationIntent {
+) : LinkuNotificationAction {
     override val alarmType = AlarmType.LINK
 
     override fun reduce(setting: AlarmSetting): AlarmSetting {
@@ -50,7 +50,7 @@ data class ToggleLink(
 
 data class ToggleFolder(
     override val enabled: Boolean
-) : LinkuNotificationIntent {
+) : LinkuNotificationAction {
     override val alarmType = AlarmType.FOLDER
 
     override fun reduce(setting: AlarmSetting): AlarmSetting {
@@ -62,7 +62,7 @@ data class ToggleFolder(
 
 data class ToggleCuration(
     override val enabled: Boolean
-) : LinkuNotificationIntent {
+) : LinkuNotificationAction {
     override val alarmType = AlarmType.CURATION
 
     override fun reduce(setting: AlarmSetting): AlarmSetting {
@@ -74,7 +74,7 @@ data class ToggleCuration(
 
 data class ToggleNotice(
     override val enabled: Boolean
-) : LinkuNotificationIntent {
+) : LinkuNotificationAction {
     override val alarmType = AlarmType.NOTICE
 
     override fun reduce(setting: AlarmSetting): AlarmSetting {
@@ -84,6 +84,6 @@ data class ToggleNotice(
     }
 }
 
-data object RefreshSystemAlarm : NotificationIntent
+data object RefreshSystemAlarm : NotificationAction
 
-data object ConfirmFirstPushPermission : NotificationIntent
+data object ConfirmFirstPushPermission : NotificationAction

@@ -14,8 +14,9 @@ import androidx.navigation.compose.rememberNavController
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.Purpose
+import com.linku.core.presentation.mvi.ObserveAsEvents
+import com.linku.mypage.presentation.action.MarketingAgreeAction
 import com.linku.mypage.presentation.intent.EditUserInfoIntent
-import com.linku.mypage.presentation.intent.MarketingAgreeIntent
 import com.linku.mypage.presentation.screen.AILinkuListRoute
 import com.linku.mypage.presentation.screen.AccountSettingScreen
 import com.linku.mypage.presentation.screen.AlarmSettingScreen
@@ -92,7 +93,7 @@ fun MyPageApp(
     LaunchedEffect(Unit) {
         viewModel.loadUserInfo()
         viewModel.checkUnreadAlarm()
-        marketingViewModel.sendIntent(MarketingAgreeIntent.InitialLoad)
+        marketingViewModel.onAction(MarketingAgreeAction.InitialLoad)
     }
     //기존
 //    LaunchedEffect(Unit) {
@@ -381,12 +382,10 @@ fun MyPageApp(
         composable("marketingAgree") {
             val marketingState by marketingViewModel.state.collectAsStateWithLifecycle()
 
-            LaunchedEffect(Unit) {
-                marketingViewModel.sideEffect.collect { effect ->
-                    when (effect) {
-                        is MarketingAgreeSideEffect.ShowToast ->
-                            Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
-                    }
+            ObserveAsEvents(marketingViewModel.events) { event ->
+                when (event) {
+                    is MarketingAgreeEvent.ShowToast ->
+                        Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
             }
 
@@ -394,7 +393,7 @@ fun MyPageApp(
                 onBackClick = { navController.popBackStack() },
                 isChecked = marketingState.isAgreed,
                 onToggleClick = {
-                    marketingViewModel.sendIntent(MarketingAgreeIntent.ToggleMarketingAgree)
+                    marketingViewModel.onAction(MarketingAgreeAction.ToggleMarketingAgree)
                 },
             )
         }
