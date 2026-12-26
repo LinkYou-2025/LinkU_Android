@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- 카드의 회색 더보기와 미확인 공지에 쓰던 경로를 유지합니다. -->
-    <item type="drawable" name="ic_more_app_home_link_common_menu">@drawable/ic_more_design_mypage_common_menu</item>
-    <item type="drawable" name="ic_notice_home_alarm">@drawable/ic_notice_mypage_notice_list</item>
-</resources>
