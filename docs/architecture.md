@@ -44,7 +44,7 @@ flowchart TD
 | 네트워크 구성, 공유 저장소와 환경설정 구현 | [`:core:data`](../core/data/build.gradle.kts)가 `:core:domain`의 계약을 구현한다. 인증이 필요한 Retrofit은 [ServerApiModule](../core/data/src/main/java/com/linku/core/data/di/api/ServerApiModule.kt)이 `@AuthClient`로 제공한다. |
 | Room DB, 엔티티, DAO | [`:core:database`](../core/database/build.gradle.kts). 스키마 파일도 이 모듈에 둔다. |
 | 테마, 스타일, 자산, 여러 기능이 쓰는 UI | [`:core:design-system`](../core/design-system/build.gradle.kts). [기본 버튼](../core/design-system/src/main/java/com/linku/core/designsystem/component/GradientButtonCore.kt)과 [링크 카드](../core/design-system/src/main/java/com/linku/core/designsystem/card/LinkCardItem.kt)도 여기에 있다. |
-| 화면 코드가 함께 쓰는 도구와 약관 문구 | [`:core:presentation`](../core/presentation/build.gradle.kts). URL 검사와 이미지 주소 보정을 제공한다. |
+| ViewModel의 기반 클래스, 화면 코드가 함께 쓰는 도구와 약관 문구 | [`:core:presentation`](../core/presentation/build.gradle.kts). [화면 상태와 이벤트](#화면-상태와-이벤트)의 공통 코드와 URL 검사, 이미지 주소 보정을 제공한다. |
 | 화면 사이의 이동 계약 | [`:core:navigation`](../core/navigation/build.gradle.kts) |
 
 패키지와 네임스페이스는 모듈 경로를 따른다. `:app`은 `com.linku`, `:core:<이름>`은 `com.linku.core.<이름>`, `:feature:<기능>:<레이어>`는 `com.linku.<기능>.<레이어>`다. 디자인 시스템만 하이픈을 빼고 `com.linku.core.designsystem`을 쓴다.
@@ -85,6 +85,23 @@ Kotlin의 import 외에 XML의 부모 테마와 실행 시 불러오는 이미�
 - **Coil 3 이미지** — [파일](../feature/file/presentation/build.gradle.kts)·[큐레이션](../feature/curation/presentation/build.gradle.kts)·[링크](../feature/link/presentation/build.gradle.kts)는 Coil 3의 Compose API를 사용하고 SVG 디코더를 `runtimeOnly(libs.coil.svg)`로 공급한다. 링크와 [앱](../app/build.gradle.kts)은 각각 `runtimeOnly(libs.coil.network.okhttp)`를 선언한다. 앱이 직접 선언한 이유는 파일과 큐레이션의 네트워크 이미지 요청이 링크 기능에 의존하지 않게 하기 위해서다.
 - **Paging** — 검색에서는 `:core:domain`이 `Flow<PagingData<LinkuSearchInfo>>` 반환 계약을 정의하고 [`:core:data`의 저장소](../core/data/src/main/java/com/linku/core/data/implementation/repository/LinkuRepositoryImpl.kt)가 `Pager`를 만든다. `collectAsLazyPagingItems()`로 결과를 수집하는 [검색 화면](../feature/search/presentation/build.gradle.kts)이 Paging Runtime과 Paging Compose를 직접 선언한다. `:core:design-system`은 Paging을 직접 선언하지 않는다.
 
+## 화면 상태와 이벤트
+
+새 ViewModel은 [`BaseViewModel<S, A, E>`](../core/presentation/src/main/java/com/linku/core/presentation/mvi/BaseViewModel.kt)을 상속하고 `state`, `events`, `onAction`만 공개한다. 타입 이름은 `<화면>State`, `<화면>Action`, `<화면>Event`로 짓는다. [CurationDetailViewModel](../feature/curation/presentation/src/main/java/com/linku/curation/presentation/viewModel/CurationDetailViewModel.kt)이 셋을 모두 쓰는 예다.
+
+| 구분 | 담는 내용 | 다루는 방법 |
+| --- | --- | --- |
+| 상태(`S`) | 로딩, 목록, 오류처럼 화면에 계속 보이는 정보 | 하나의 `data class`에 모으고 ViewModel 안에서 `updateState`로만 바꾼다. 페이징 목록은 따로 공개할 수 있다. |
+| 액션(`A`) | 입력, 재시도처럼 ViewModel에 처리를 맡기는 사용자 입력 | 화면이 `onAction` 하나로 전달한다. |
+| 이벤트(`E`) | 요청 결과에 따른 이동과 토스트처럼 한 번만 처리할 일 | ViewModel이 `sendEvent`로 보내고 화면이 [`ObserveAsEvents`](../core/presentation/src/main/java/com/linku/core/presentation/mvi/ObserveAsEvents.kt)로 받는다. |
+
+- **필요 없는 타입은 만들지 않는다.** 맡길 입력이나 이벤트가 없으면 그 자리에 `Nothing`을 넣는다.
+- **바로 정할 수 있는 이동은 화면이 콜백으로 요청한다.** 처리 결과를 기다리거나 ViewModel의 판단이 필요한 이동만 이벤트로 보낸다.
+- **한 ViewModel의 이벤트는 한 곳에서만 수집한다.** 이벤트마다 수집자 하나만 받으므로, 여러 화면이 동시에 수집하면 다른 화면이 결과를 가져간다. 화면이 보이지 않는 동안 생긴 이벤트는 보관했다가 다시 보일 때 처리한다.
+- **순서가 중요한 저장 요청은 하나씩 처리한다.** 알림 설정과 마케팅 동의는 `onAction`에서 내부 채널에 넣기만 하고, 앞선 요청이 끝난 뒤 다음 요청을 보낸다.
+
+아직 이 규칙을 따르지 않는 ViewModel은 [예외 표](#현재-예외와-재검토-시점)에 있다.
+
 ## 검색으로 보는 화면 조립과 상태 소유권
 
 홈과 파일은 검색 기능에 의존하지 않고 같은 검색 시트를 연다. 실행 시 `:app`이 [공유 ViewModel](../app/src/main/java/com/linku/AppViewModels.kt)을 준비하고 [AppNavHost](../app/src/main/java/com/linku/navigation/AppNavHost.kt)가 두 그래프에 `onSearchOpen = searchViewModel::openSearch`를 넘긴다. [AppShell](../app/src/main/java/com/linku/navigation/AppShell.kt)은 같은 ViewModel로 하단 바까지 덮는 오버레이를 한 곳에서 조립한다.
@@ -118,6 +135,10 @@ SearchOverlay(
 | [MainScreen](../app/src/main/java/com/linku/MainScreen.kt), [LinkuNavigationBar](../app/src/main/java/com/linku/component/LinkuNavigationBar.kt)와 [가운데 버튼](../app/src/main/java/com/linku/component/LinkuNavigationBarFAB.kt)은 `:app`에 있다. | [탭 항목](../app/src/main/java/com/linku/navigation/LinkuNavigationItem.kt)이 제목과 아이콘 규격을 함께 전달한다. 이 입력과 이동·복원 동작을 유지하고 독립 규격만 `:core:design-system`으로 분리했다. 탭 입력을 재설계할 때 시각 UI를 디자인 시스템으로 옮길지 재검토한다. |
 | `FileViewModel`이 Retrofit의 `HttpException`을 직접 처리한다. | `:feature:file:presentation`에만 Retrofit 의존을 남겼다. 오류 처리를 바꿀 때 도메인 오류로 대체하고 의존을 없앤다. |
 | `DeepLinkError`는 파일 기능만 쓰지만 `:core:domain`에 있다. | 상위 타입 `BaseError`가 `sealed`라 다른 모듈에서 상속할 수 없다. 오류 타입을 다시 설계할 때 옮긴다. |
+| 파일 기능의 `FileViewModel`, `DeepLinkHandlerViewModel`, `DeleteStateViewModel`, `EditStateViewModel`, `FolderStateViewModel`, `LeaveStateViewModel`은 `BaseViewModel`을 쓰지 않는다. | 한 화면에 모인 ViewModel을 합치고 `FileViewModel`을 나누는 작업과 함께 전환한다. |
+| `MainViewModel`, `HomeViewModel`, `LinkViewModel`, `SearchViewModel`, `MyPageViewModel`은 `BaseViewModel`을 쓰지 않는다. | [AppViewModels](../app/src/main/java/com/linku/AppViewModels.kt)에 묶여 여러 화면이 함께 쓴다. 이 공유 구조를 해체할 때 전환한다. |
+| `MyPageEditViewModel`, `AlarmViewModel`, `AILinkuListViewModel`, `AIArticleViewModel`, `SplashViewModel`은 `BaseViewModel`을 쓰지 않는다. | 상태가 나뉘어 있거나 없고 콜백, 페이징, 다른 ViewModel과 얽혀 있다. `AppViewModels`를 해체할 때 함께 검토한다. |
+| 로그인의 `LoginViewModel`, `ResetPasswordViewModel`, `SocialAuthViewModel`은 상태, 액션, 이벤트 타입을 공개한다. | `AppViewModels`가 `LoginViewModel`을 참조하고, 공개 클래스는 `internal` 타입을 넣은 `BaseViewModel`을 상속할 수 없다. `AppViewModels`를 해체할 때 세 ViewModel과 함께 `internal`로 좁힌다. |
 
 ## 변경 후 확인
 
