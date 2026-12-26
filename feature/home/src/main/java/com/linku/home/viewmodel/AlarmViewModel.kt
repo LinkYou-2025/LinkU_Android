@@ -1,6 +1,5 @@
 package com.linku.home.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
@@ -23,6 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 @HiltViewModel
 class AlarmViewModel @Inject constructor(
@@ -31,7 +31,7 @@ class AlarmViewModel @Inject constructor(
 ) : ViewModel() {
 
     init {
-        Log.d("AlarmList", "AlarmViewModel 인스턴스 생성")
+        Timber.tag("AlarmList").d("AlarmViewModel 인스턴스 생성")
     }
 
     // 사이드 이펙트용 채널
@@ -101,11 +101,11 @@ class AlarmViewModel @Inject constructor(
             alarmRepository.readAlarm(alarm.id)
                 .fold(
                     onSuccess = {
-                        Log.d("AlarmList", "알람 읽음 처리 완료")
+                        Timber.tag("AlarmList").d("알람 읽음 처리 완료")
                     },
                     onFailure = {
                         _readAlarmIds.update { ids -> ids - alarm.id }
-                        Log.e("AlarmList", "알람 읽음 처리 실패", it)
+                        Timber.tag("AlarmList").e(it, "알람 읽음 처리 실패")
                     }
                 )
         }

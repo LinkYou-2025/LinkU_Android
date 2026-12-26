@@ -1,6 +1,5 @@
 package com.linku.home
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -46,6 +45,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -163,7 +163,7 @@ class HomeViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                Log.e("HomeVM", "clipboard banner preparation failed", error)
+                Timber.tag("HomeVM").e(error, "clipboard banner preparation failed")
             }
         }
     }
@@ -215,7 +215,7 @@ class HomeViewModel @Inject constructor(
                     categoryLoaded = true
                 }
                 .onFailure {
-                    Log.e("HomeVM", "loadCategoryColors failed", it)
+                    Timber.tag("HomeVM").e(it, "loadCategoryColors failed")
                 }
         }
     }
@@ -239,7 +239,7 @@ class HomeViewModel @Inject constructor(
                         userInfo.myLinku < MIN_RECOMMENDATION_LINK_COUNT
                 }
                 .onFailure { e ->
-                    Log.e("HomeVM", "loadUserBasics failed", e)
+                    Timber.tag("HomeVM").e(e, "loadUserBasics failed")
                 }
         }
     }
@@ -482,7 +482,7 @@ class HomeViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                Log.e("HomeVM", "loadRecentLinks failed", error)
+                Timber.tag("HomeVM").e(error, "loadRecentLinks failed")
 
                 if (requestId == recentLinksRequestId) {
                     _recentLinksUiState.value = _recentLinksUiState.value.copy(

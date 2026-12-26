@@ -4,7 +4,6 @@ package com.linku.login
 
 
 import android.content.Context
-import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +65,7 @@ import com.linku.login.viewmodel.SocialAuthViewModel
 import com.linku.login.viewmodel.state.SocialAuthUiEffect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 
 private const val TAG = "LoginScreen"
@@ -84,13 +84,11 @@ private fun handleKakaoLogin(
     val callback: (OAuthToken?, Throwable?) -> Unit = { token, error ->
         if (error != null) {
             // 실패 시
-            Log.e(TAG, "카카오계정으로 로그인 실패", error)
+            Timber.tag(TAG).e(error, "카카오계정으로 로그인 실패")
             viewModel.notifySocialLoginFailed()
         } else if (token != null) {
             // 카카오 sdk가 토큰을 받아오면 밑에 뷰모델 호출
             viewModel.loginWithKakao(token.accessToken) //뷰모델에서 로그인 상태 확인 함수 사용용으로 1줄 추가함.
-            Log.i(TAG, "카카오계정으로 로그인 성공 ${token.accessToken}")
-            //Log.i(TAG, "카카오톡으로 로그인 성공 ${token.accessToken}")
         }
     }
 
@@ -100,7 +98,7 @@ private fun handleKakaoLogin(
         UserApiClient.instance.loginWithKakaoTalk(context) { token, error ->
             // 실패하면 -> 앱으로 로그인 & 성공하면 viewModel.loginWithKakao() 호출
             if (error != null) {
-                Log.e(TAG, "카카오톡으로 로그인 실패", error)
+                Timber.tag(TAG).e(error, "카카오톡으로 로그인 실패")
                 // 사용자가 카카오톡 설치 후 디바이스 권한 요청 화면에서 로그인을 취소한 경우,
                 // 의도적인 로그인 취소로 보고 카카오계정으로 로그인 시도 없이 로그인 취소로 처리 (예: 뒤로 가기)
                 // ClientErrorCause.Cancelled 외에도 AuthErrorCause.ACCESS_DENIED로 오는 경우가 있어 함께 취소로 처리함.
@@ -115,8 +113,6 @@ private fun handleKakaoLogin(
             // 카카오톡 없음 -> 바로 카카오계정
             else if (token != null) {
                 viewModel.loginWithKakao(token.accessToken) // 로그인 성공시 호출함.
-                Log.i(TAG, "카카오톡으로 로그인 성공 ${token.accessToken}")
-                //Log.i(TAG, "카카오톡으로 로그인 성공 ${token.accessToken}")
             }
         }
     } else {
@@ -165,7 +161,7 @@ fun LoginScreen(
                 }
 
                 is SocialAuthUiEffect.NavigateToAdditionalInfo -> {
-                    Log.d(TAG, "MVI Effect 수령: TEMP 유저 -> 온보딩 위임 콜백 트리거")
+                    Timber.tag(TAG).d("MVI Effect 수령: TEMP 유저 -> 온보딩 위임 콜백 트리거")
                     onNavigateToSocialOnboarding(effect.loginResult.accessToken, effect.loginType)
                 }
 
@@ -325,7 +321,7 @@ fun LoginScreen(
                         } catch (e: CancellationException) {
                             throw e  // 화면 이탈 등으로 인한 정상 취소, 에러 아님
                         } catch (e: Exception) {
-                            Log.e("GoogleLogin", "구글 로그인 실패: ${e.message}")
+                            Timber.tag("GoogleLogin").e(e, "구글 로그인 실패")
                             viewModel.notifySocialLoginFailed()
                         }
                     }

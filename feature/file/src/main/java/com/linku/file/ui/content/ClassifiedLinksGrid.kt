@@ -1,6 +1,5 @@
 package com.linku.file.ui.content
 
-import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +48,7 @@ import com.linku.file.R
 import com.linku.file.ui.item.LinkItemLayout
 import com.linku.file.ui.item.items.EmptyLinkItemLayout
 import kotlinx.coroutines.flow.flowOf
+import timber.log.Timber
 
 /**
  * 링크 카드 행 사이에 적용되는 기본 세로 간격(dp)입니다.
@@ -137,7 +137,7 @@ internal fun ClassifiedLinksGrid(
                         // 실제 링크 카드와 동일한 셀 점유율을 사용해 그리드 정렬을 맞춥니다.
                         .fillMaxSize()
                         .noRippleClickable {
-                            Log.d("LinksGrid", "링크 추가하기 클릭")
+                            Timber.tag("LinksGrid").d("링크 추가하기 클릭")
                             // 미분류 링크가 있으면 분류 바텀시트를 열고, 없으면 안내 모달을 띄웁니다.
                             if (hasNotCategorizationLinks) {
                                 onLinkCategorizationClick()

@@ -3,8 +3,6 @@ package com.linku.mypage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.repository.UserRepository
-import com.linku.core.util.logging.LinkuLog
-import com.linku.core.util.logging.e
 import com.linku.mypage.intent.MarketingAgreeIntent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -15,6 +13,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 @HiltViewModel
 class MarketingAgreeViewModel @Inject constructor(
@@ -62,7 +61,7 @@ class MarketingAgreeViewModel @Inject constructor(
             },
             onFailure = { throwable ->
                 _state.update { it.copy(isLoading = false, isLoaded = false) }
-                LinkuLog.e("MarketingAgreeViewModel", "마케팅 동의 상태 조회 실패", throwable)
+                Timber.tag("MarketingAgreeViewModel").e(throwable, "마케팅 동의 상태 조회 실패")
                 _sideEffect.send(
                     MarketingAgreeSideEffect.ShowToast("마케팅 동의 상태를 불러오지 못했어요.")
                 )
@@ -89,7 +88,7 @@ class MarketingAgreeViewModel @Inject constructor(
             },
             onFailure = { throwable ->
                 _state.update { it.copy(isAgreed = previous) }
-                LinkuLog.e("MarketingAgreeViewModel", "마케팅 동의 업데이트 실패", throwable)
+                Timber.tag("MarketingAgreeViewModel").e(throwable, "마케팅 동의 업데이트 실패")
                 _sideEffect.send(
                     MarketingAgreeSideEffect.ShowToast("마케팅 동의 처리에 실패했어요. 잠시 후에 다시 시도해주세요.")
                 )

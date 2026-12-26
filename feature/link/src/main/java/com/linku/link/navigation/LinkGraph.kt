@@ -1,7 +1,6 @@
 package com.linku.link.navigation
 
 import android.net.Uri
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,8 +24,6 @@ import com.linku.core.model.CategoryType
 import com.linku.core.model.EmotionType
 import com.linku.core.model.LinkItemInfo
 import com.linku.core.navigation.LinkuRoute
-import com.linku.core.util.logging.LinkuLog
-import com.linku.core.util.logging.e
 import com.linku.core.util.toImageUrl
 import com.linku.design.category.fixedColorStyle
 import com.linku.design.category.toCategoryColorStyleMap
@@ -44,6 +41,7 @@ import com.linku.link.viewmodel.LinkViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /**
  * 링크 저장, 링크 상세, 공유폴더 링크 상세 화면을 내비게이션 그래프에 등록합니다.
@@ -124,11 +122,7 @@ fun NavGraphBuilder.linkGraph(
                         }
                     },
                     onFailed = { error ->
-                        Log.e(
-                            "SaveLink",
-                            "failed",
-                            error,
-                        )
+                        Timber.tag("SaveLink").e(error, "failed")
                     },
                 )
             },
@@ -268,11 +262,7 @@ fun NavGraphBuilder.linkGraph(
                                     selectedDetailImageUri?.toTempFile(context)
                                 }
                             }.getOrElse { error ->
-                                LinkuLog.e(
-                                    "LinkDetail",
-                                    "selected image conversion failed",
-                                    error,
-                                )
+                                Timber.tag("LinkDetail").e(error, "selected image conversion failed")
                                 onFailed()
                                 return@launch
                             }
@@ -292,11 +282,7 @@ fun NavGraphBuilder.linkGraph(
                                     onSuccess()
                                 },
                                 onFailed = { error ->
-                                    LinkuLog.e(
-                                        "LinkDetail",
-                                        "update failed",
-                                        error,
-                                    )
+                                    Timber.tag("LinkDetail").e(error, "update failed")
                                     onFailed()
                                 },
                             )

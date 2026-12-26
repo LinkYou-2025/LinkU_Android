@@ -77,10 +77,6 @@ import com.linku.core.model.EmotionType
 import com.linku.core.model.JobType
 import com.linku.core.model.Situation
 import com.linku.core.model.SituationOptions
-import com.linku.core.util.caller.getCaller
-import com.linku.core.util.logging.LinkuLog
-import com.linku.core.util.logging.d
-import com.linku.core.util.logging.e
 import com.linku.design.component.GradientButtonStyle
 import com.linku.design.modifier.noRippleClickable
 import com.linku.design.theme.ThemeProvider
@@ -103,6 +99,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+import timber.log.Timber
 
 private enum class LinkDetailDropdownType {
     CATEGORY,
@@ -333,7 +330,6 @@ fun LinkDetailScreen(
 ) {
     val colors = MaterialTheme.linkuColors
     val font = MaterialTheme.linkuFont.font
-    val caller = getCaller()
 
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
@@ -754,13 +750,16 @@ fun LinkDetailScreen(
                         error = painterResource(R.drawable.img_link_detail_default),
                         fallback = painterResource(R.drawable.img_link_detail_default),
                         onLoading = {
-                            LinkuLog.d(caller) { "loading: ${selectedImageUri ?: imageUrl}" }
+                            Timber.tag("LinkDetailScreen.kt")
+                                .d("[LinkDetailScreen] loading: ${selectedImageUri ?: imageUrl}")
                         },
                         onSuccess = {
-                            LinkuLog.d(caller) { "success: ${selectedImageUri ?: imageUrl}" }
+                            Timber.tag("LinkDetailScreen.kt")
+                                .d("[LinkDetailScreen] success: ${selectedImageUri ?: imageUrl}")
                         },
                         onError = { state ->
-                            LinkuLog.e(caller, state.result.throwable) { "error: ${selectedImageUri ?: imageUrl}" }
+                            Timber.tag("LinkDetailScreen.kt")
+                                .e(state.result.throwable, "[LinkDetailScreen] error: ${selectedImageUri ?: imageUrl}")
                         },
                         modifier = Modifier
                             .fillMaxWidth()

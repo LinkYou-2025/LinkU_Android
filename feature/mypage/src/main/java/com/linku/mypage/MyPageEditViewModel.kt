@@ -1,6 +1,5 @@
 package com.linku.mypage
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.error.ApiError
@@ -23,6 +22,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 // 회원 정보 수정(내 정보 수정 / 맞춤정보 설정) 화면 전용 뷰모델.
 // 마이페이지 메인 화면 상태(MyPageViewModel)와 분리해 수정 로직만 담당함.
@@ -140,7 +140,7 @@ class MyPageEditViewModel @Inject constructor(
                     else -> NicknameCheckState.Error(appError.displayMessage)
                 }
                 _uiEditState.value = _uiEditState.value.copy(nicknameCheckState = nextState)
-                Log.e("MyPageEditViewModel", "닉네임 중복 체크 실패", exception)
+                Timber.tag("MyPageEditViewModel").e(exception, "닉네임 중복 체크 실패")
             }
         )
     }

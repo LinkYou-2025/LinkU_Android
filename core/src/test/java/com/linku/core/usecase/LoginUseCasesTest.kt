@@ -153,7 +153,7 @@ class LoginUseCasesTest {
     fun `auto login fails when not logged in`() = runTest {
         val useCase = AutoLoginUseCase(FakeAuthPreference(loggedIn = flowOf(false)))
 
-        assertEquals(AutoLoginState.Failed, useCase())
+        assertEquals(AutoLoginState.Failed(), useCase())
     }
 
     /** 코루틴 취소는 삼키지 않고 그대로 다시 던지는지 검증합니다. */
@@ -171,7 +171,7 @@ class LoginUseCasesTest {
     fun `auto login fails without clearing when reading the login state fails`() = runTest {
         val preference = FakeAuthPreference(loggedIn = flow { throw IllegalStateException("network") })
 
-        assertEquals(AutoLoginState.Failed, AutoLoginUseCase(preference)())
+        assertTrue(AutoLoginUseCase(preference)() is AutoLoginState.Failed)
         assertFalse(preference.cleared)
     }
 

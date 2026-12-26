@@ -19,6 +19,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import javax.inject.Singleton
+import timber.log.Timber
 
 /**
  * 서버 통신에 사용하는 Retrofit, OkHttp 및 API 구현체를 Hilt 싱글턴으로 제공합니다.
@@ -36,7 +37,7 @@ object ServerApiModule {
      * (토큰/개인정보가 로그에 남지 않도록).
      */
     private fun httpLoggingInterceptor() = HttpLoggingInterceptor { message ->
-        android.util.Log.d("OkHttp", message)
+        Timber.tag("OkHttp").d(message)
     }.apply {
         level = if (BuildConfig.DEBUG) {
             HttpLoggingInterceptor.Level.BODY

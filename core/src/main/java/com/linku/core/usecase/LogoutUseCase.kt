@@ -1,7 +1,5 @@
 package com.linku.core.usecase
 
-import android.util.Log
-import com.linku.core.BuildConfig
 import com.linku.core.repository.AlarmRepository
 import com.linku.core.repository.UserRepository
 import kotlinx.coroutines.CancellationException
@@ -25,10 +23,6 @@ class LogoutUseCase @Inject constructor(
         // FCM 토큰 조회 후 서버에서 삭제 (실패해도 로그아웃은 계속 진행)
         val token = alarmRepository.getFCMTokenFromFCM()
             .getOrNull()
-
-        if (BuildConfig.DEBUG) {
-            Log.d("FCM", "로그아웃 시 FCM 토큰: $token")
-        }
 
         if (token != null) {
             alarmRepository.deleteFcmToken(token)

@@ -12,7 +12,6 @@ import com.linku.core.repository.CurationRepository
 import com.linku.data.api.CurationApi
 import com.linku.data.api.safeApiCall
 import com.linku.data.mapper.CurationMapper.toDomain
-import android.util.Log
 import com.linku.core.model.curation.LinkByKeyWord
 import com.linku.core.preference.AuthPreference
 import com.linku.data.local.CurationHistoryDao
@@ -27,6 +26,7 @@ import com.squareup.moshi.Types
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
+import timber.log.Timber
 
 
 class CurationRepositoryImpl @Inject constructor(
@@ -42,7 +42,7 @@ class CurationRepositoryImpl @Inject constructor(
         return safeApiCall {
             curationApi.getSections(month)
         }.onSuccess { dtos ->
-            Log.d("CurationRepositoryImpl", "getSections dto: $dtos")
+            Timber.tag("CurationRepositoryImpl").d("getSections dto: $dtos")
         }.map { dtos ->
             dtos.map { it.toDomain() }
         }
@@ -63,9 +63,9 @@ class CurationRepositoryImpl @Inject constructor(
         return safeApiCall {
             curationApi.getLatestCuration()
         }.onSuccess { dto ->
-            Log.d("CurationRepositoryImpl", "getLatestCuration dto: $dto")
+            Timber.tag("CurationRepositoryImpl").d("getLatestCuration dto: $dto")
         }.onFailure { e ->
-            Log.e("CurationRepositoryImpl", "getLatestCuration 실패: ${e.message}")  // 추가
+            Timber.tag("CurationRepositoryImpl").e(e, "getLatestCuration 실패")  // 추가
         }.map { it.toDomain() }
     }
 

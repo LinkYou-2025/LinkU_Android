@@ -1,6 +1,5 @@
 package com.linku.login.viewmodel
 
-import android.util.Log
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 
 @HiltViewModel
@@ -97,7 +97,6 @@ internal class EmailAuthViewModel @Inject constructor(
         val email = state.value.email.trim()
         // 이미 코드가 발송된 상태(=코드 입력 화면)에서 다시 호출되면 재요청/다시요청 버튼에 의한 재발송임.
         val isResend = state.value.isCodeSent
-        Log.d("EmailAuthVM", "sendEmailCode() called. email=$email, isResend=$isResend")
 
         // 버튼에서 막고 있기는 한데 그래도 혹시 모르는 방어 코드
         if (email.isBlank()) {
@@ -127,7 +126,7 @@ internal class EmailAuthViewModel @Inject constructor(
                     startTimer()
                 },
                 onFailure = { error ->
-                    Log.e("EmailAuthVM", "sendEmailCode 실패", error)
+                    Timber.tag("EmailAuthVM").e(error, "sendEmailCode 실패")
 
                     // 소셜 로그인으로 이미 가입된 이메일은 인증 코드 발송 실패 문구 대신
                     // 별도의 alert로 소셜 로그인을 안내해야 하므로 여기서 먼저 분기함.
@@ -160,7 +159,6 @@ internal class EmailAuthViewModel @Inject constructor(
     private fun verifyEmailCode() {
         val email = state.value.email.trim()
         val code = state.value.code.trim()
-        Log.d("EmailAuthVM", "verifyEmailCode() called. email=$email, code=$code")
 
         // 인증 코드 누락 방어
         if (code.isBlank()) {
@@ -189,7 +187,7 @@ internal class EmailAuthViewModel @Inject constructor(
                     postSideEffect(EmailUiEffect.NavigateToPassword(email))
                 },
                 onFailure = { error ->
-                    Log.e("EmailAuthVM", "verifyEmailCode 실패", error)
+                    Timber.tag("EmailAuthVM").e(error, "verifyEmailCode 실패")
 
                     if (error is ApiError.User.ExpiredVerificationCode) {
                         // 로컬 타이머보다 서버가 먼저 만료를 감지한 경우. 로컬 타이머 만료(startTimer())와

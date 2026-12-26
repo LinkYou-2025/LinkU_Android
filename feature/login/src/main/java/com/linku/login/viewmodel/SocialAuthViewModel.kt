@@ -1,7 +1,6 @@
 package com.linku.login.viewmodel
 
 import android.content.Context
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.analytics.AnalyticsEvent
@@ -39,6 +38,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 /**
  * 소셜 로그인(카카오, 구글) 통합 세션을 제어하고, TEMP 회원의 온보딩 필수 프로필 설정 폼을 제어하는
@@ -112,7 +112,7 @@ class SocialAuthViewModel @Inject constructor(
     fun loginWithKakao(token: String) {
         viewModelScope.launch {
             updateState { copy(isLoading = true, error = null) }
-            Log.d(TAG, "[카카오 로그인 트랜잭션 수립]")
+            Timber.tag(TAG).d("[카카오 로그인 트랜잭션 수립]")
 
             loginWithKakaoUseCase(token).foldApp(
                 onSuccess = { result ->
@@ -121,7 +121,7 @@ class SocialAuthViewModel @Inject constructor(
                     handleLoginRoute(result)
                 },
                 onFailure = { error ->
-                    Log.e(TAG, "카카오 로그인 실패: ${error.displayMessage}", error)
+                    Timber.tag(TAG).e(error, "카카오 로그인 실패: ${error.displayMessage}")
                     updateState { copy(isLoading = false, error = error.displayMessage) }
                     postSideEffect(SocialAuthUiEffect.ShowToast(error.displayMessage))
                 }
@@ -135,7 +135,7 @@ class SocialAuthViewModel @Inject constructor(
     fun loginWithGoogle(token: String) {
         viewModelScope.launch {
             updateState { copy(isLoading = true, error = null) }
-            Log.d(TAG, "[구글 로그인 트랜잭션 수립]")
+            Timber.tag(TAG).d("[구글 로그인 트랜잭션 수립]")
 
             loginWithGoogleUseCase(token).foldApp(
                 onSuccess = { result ->
@@ -144,11 +144,7 @@ class SocialAuthViewModel @Inject constructor(
                     handleLoginRoute(result)
                 },
                 onFailure = { error ->
-                    Log.e(
-                        TAG,
-                        "구글 로그인 실패: ${error.displayMessage}",
-                        error
-                    )
+                    Timber.tag(TAG).e(error, "구글 로그인 실패: ${error.displayMessage}")
                     updateState { copy(isLoading = false, error = error.displayMessage) }
                     postSideEffect(SocialAuthUiEffect.ShowToast(error.displayMessage))
                 }
@@ -162,7 +158,7 @@ class SocialAuthViewModel @Inject constructor(
     private suspend fun handleLoginRoute(result: LoginResult) {
         when (result.status) {
             "TEMP" -> {
-                Log.d(TAG, "신규 TEMP 회원 감지 -> 로컬 세션 초기화 및 온보딩 입력 플로우 지시")
+                Timber.tag(TAG).d("신규 TEMP 회원 감지 -> 로컬 세션 초기화 및 온보딩 입력 플로우 지시")
                 clearAuthSessionUseCase()
                 postSideEffect(
                     SocialAuthUiEffect.NavigateToAdditionalInfo(
@@ -174,12 +170,12 @@ class SocialAuthViewModel @Inject constructor(
 
             "INACTIVE" -> {
                 // 탈퇴 유예기간 계정 -> 홈으로 보내지 않고 복구 여부를 묻는 모달을 띄움.
-                Log.d(TAG, "탈퇴 유예기간 계정 감지 -> 복구 모달 노출")
+                Timber.tag(TAG).d("탈퇴 유예기간 계정 감지 -> 복구 모달 노출")
                 updateState { copy(showRecoverModal = true, pendingLoginResult = result) }
             }
 
             else -> {
-                Log.d(TAG, "기존 ACTIVE 회원 감지 -> 로컬 토큰 자동 동기화 완료 상태로 홈 진입 지시")
+                Timber.tag(TAG).d("기존 ACTIVE 회원 감지 -> 로컬 토큰 자동 동기화 완료 상태로 홈 진입 지시")
                 postSideEffect(SocialAuthUiEffect.NavigateToHome(result))
             }
         }
@@ -204,14 +200,14 @@ class SocialAuthViewModel @Inject constructor(
 
             when (outcome) {
                 RecoverAccountOutcome.Recovered -> {
-                    Log.d(TAG, "계정 복구 성공")
+                    Timber.tag(TAG).d("계정 복구 성공")
                     pendingResult?.let { postSideEffect(SocialAuthUiEffect.NavigateToHome(it)) }
                 }
 
                 RecoverAccountOutcome.Ignored -> Unit
 
                 is RecoverAccountOutcome.Failed -> {
-                    Log.e(TAG, "계정 복구 실패 (유예기간 만료 등)", outcome.error)
+                    Timber.tag(TAG).e(outcome.error, "계정 복구 실패 (유예기간 만료 등)")
                     postSideEffect(SocialAuthUiEffect.ShowToast("계정 복구에 실패했습니다. 다시 시도해주세요."))
                 }
             }
@@ -300,7 +296,7 @@ class SocialAuthViewModel @Inject constructor(
                     else -> NicknameCheckState.Error(error.displayMessage)
                 }
                 updateState { copy(nicknameCheckState = nextCheckState) }
-                Log.e(TAG, "닉네임 중복 체크 실패", error)
+                Timber.tag(TAG).e(error, "닉네임 중복 체크 실패")
             }
         )
 
@@ -311,7 +307,7 @@ class SocialAuthViewModel @Inject constructor(
      */
     fun onGenderChanged(gender: Gender) {
         updateForm { it.copy(gender = gender) }
-        Log.d(TAG, "성별 선택 상태 업데이트 완료: $gender")
+        Timber.tag(TAG).d("성별 선택 상태 업데이트 완료: $gender")
     }
 
     fun onJobChanged(value: Job) = updateForm { it.copy(job = value) }
@@ -347,13 +343,13 @@ class SocialAuthViewModel @Inject constructor(
     fun completeSocialProfile(socialToken: String, loginType: LoginType) {
         val form = state.value.socialLoginForm
         if (form.nickname.isBlank() || state.value.nicknameCheckState != NicknameCheckState.Available) {
-            Log.w(TAG, "필수 가입 온보딩 명세 누락 우회 차단 예외 발생")
+            Timber.tag(TAG).w("필수 가입 온보딩 명세 누락 우회 차단 예외 발생")
             return
         }
 
         viewModelScope.launch {
             updateState { copy(isLoading = true, error = null) }
-            Log.d(TAG, "[소셜 온보딩 프로필 폼 주머니 기반 서버 동기화 트랜잭션 개시]")
+            Timber.tag(TAG).d("[소셜 온보딩 프로필 폼 주머니 기반 서버 동기화 트랜잭션 개시]")
 
             val termsMap = mapOf(
                 "TERMS_OF_USE" to form.agreeTerms,
@@ -375,7 +371,7 @@ class SocialAuthViewModel @Inject constructor(
                     updateState { copy(isLoading = false) }
                     if (isSuccess) {
                         // 응답 토큰으로 로그인 세션 저장(자동 로그인)까지 리포지토리에서 이미 끝난 상태.
-                        Log.d(TAG, "소셜 프로필 동기화 전면 성공 - 자동 로그인 완료")
+                        Timber.tag(TAG).d("소셜 프로필 동기화 전면 성공 - 자동 로그인 완료")
                         SignUpMethod.from(loginType)?.let { method ->
                             analyticsLogger.log(AnalyticsEvent.SignUp(method))
                         }
@@ -387,7 +383,7 @@ class SocialAuthViewModel @Inject constructor(
                     }
                 },
                 onFailure = { error ->
-                    Log.e(TAG, "온보딩 프로필 전송 중 원격 예외 발생", error)
+                    Timber.tag(TAG).e(error, "온보딩 프로필 전송 중 원격 예외 발생")
                     updateState { copy(isLoading = false, error = error.displayMessage) }
                     postSideEffect(SocialAuthUiEffect.ShowToast(error.displayMessage))
                 }

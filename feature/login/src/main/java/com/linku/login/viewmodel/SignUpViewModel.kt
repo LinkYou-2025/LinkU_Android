@@ -1,6 +1,5 @@
 package com.linku.login.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.analytics.AnalyticsEvent
@@ -29,6 +28,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 
 @HiltViewModel
@@ -184,7 +184,7 @@ internal class SignUpViewModel @Inject constructor(
                     updateState {
                         copy(nicknameStep = nicknameStep.copy(nicknameCheckState = nextCheckState))
                     }
-                    Log.e("SignUpViewModel", "닉네임 중복 체크 실패", error)
+                    Timber.tag("SignUpViewModel").e(error, "닉네임 중복 체크 실패")
                 }
             )
         }
@@ -279,7 +279,6 @@ internal class SignUpViewModel @Inject constructor(
             try {
                 _signUpState.value = SignUpState.Loading
                 val form = state.value.signUpForm
-                Log.d("SignUpViewModel", "[회원가입 요청] $form")
 
                 val termsMap = mapOf(
                     "TERMS_OF_USE" to form.agreeTerms,
@@ -298,7 +297,7 @@ internal class SignUpViewModel @Inject constructor(
                     termsMap = termsMap
                 ).foldApp(
                     onSuccess = { result ->
-                        Log.d("SignUpViewModel", "[회원가입 성공] userId=${result.userId}")
+                        Timber.tag("SignUpViewModel").d("[회원가입 성공] userId=${result.userId}")
                         // 회원가입 응답 토큰으로 자동 로그인 세션 저장까지 리포지토리에서 이미 끝난 상태.
                         analyticsLogger.log(AnalyticsEvent.SignUp(SignUpMethod.EMAIL))
                         _signUpState.value = SignUpState.Success
@@ -307,7 +306,7 @@ internal class SignUpViewModel @Inject constructor(
                     onFailure = { error ->
                         _signUpState.value = SignUpState.Error(error.displayMessage)
                         postSideEffect(SignUpEffect.ShowToast(error.displayMessage))
-                        Log.e("SignUpViewModel", "회원가입 실패: ${error.displayMessage}")
+                        Timber.tag("SignUpViewModel").e("회원가입 실패: ${error.displayMessage}")
                     }
                 )
             } finally {

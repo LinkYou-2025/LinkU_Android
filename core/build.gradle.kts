@@ -6,9 +6,6 @@ plugins {
 android {
     namespace = "com.linku.core"
 
-    buildFeatures {
-        buildConfig = true
-    }
     testOptions {
         // 단위 테스트에서 android.util.Log 같은 프레임워크 호출이 예외 대신 기본값을 돌려주게 함.
         unitTests.isReturnDefaultValues = true

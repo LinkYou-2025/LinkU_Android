@@ -1,12 +1,12 @@
 package com.linku.file.viewmodel.folder.state
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.linku.core.model.FolderSimpleInfo
 import com.linku.core.model.LinkItemInfo
+import timber.log.Timber
 
 enum class FolderState {
     TOP,        // 최상위 폴더(TopFolderGrid)
@@ -126,7 +126,7 @@ class FolderStateViewModel : ViewModel() {
     var readyToUpdateTopFolder by mutableStateOf<FolderSimpleInfo?>(null)
         private set
     fun updateReadyToUpdateTopFolder(newFolder: FolderSimpleInfo?) {
-        Log.d("readyToUpdateTopFolder", newFolder.toString())
+        Timber.tag("readyToUpdateTopFolder").d(newFolder.toString())
         readyToUpdateTopFolder = newFolder
     }
 
@@ -134,7 +134,7 @@ class FolderStateViewModel : ViewModel() {
     var readyToUpdateBottomFolder by mutableStateOf<FolderSimpleInfo?>(null)
         private set
     fun updateReadyToUpdateBottomFolder(newFolder: FolderSimpleInfo?) {
-        Log.d("readyToUpdateBottomFolder", newFolder.toString())
+        Timber.tag("readyToUpdateBottomFolder").d(newFolder.toString())
         readyToUpdateBottomFolder = newFolder
     }
 
@@ -147,7 +147,7 @@ class FolderStateViewModel : ViewModel() {
     var topMenuExpanded by mutableStateOf(false)
         private set
     fun updateTopMenuExpanded(newState: Boolean) {
-        Log.d("topMenuExpanded", newState.toString())
+        Timber.tag("topMenuExpanded").d(newState.toString())
         topMenuExpanded = newState
     }
 
@@ -155,7 +155,7 @@ class FolderStateViewModel : ViewModel() {
     var bottomMenuExpanded by mutableStateOf(false)
         private set
     fun updateBottomMenuExpanded(newState: Boolean) {
-        Log.d("bottomMenuExpanded", newState.toString())
+        Timber.tag("bottomMenuExpanded").d(newState.toString())
         bottomMenuExpanded = newState
     }
 
@@ -167,7 +167,7 @@ class FolderStateViewModel : ViewModel() {
     var topFolderEditBottomSheetVisible by mutableStateOf(false)
         private set
     fun updateTopFolderEditBottomSheetVisible(newState: Boolean) {
-        Log.d("topFolderEditBottomSheetVisible", newState.toString())
+        Timber.tag("topFolderEditBottomSheetVisible").d(newState.toString())
         topFolderEditBottomSheetVisible = newState
     }
 
@@ -175,7 +175,7 @@ class FolderStateViewModel : ViewModel() {
     var newFolderBottomSheetVisible by mutableStateOf(false)
         private set
     fun updateNewFolderBottomSheetVisible(newState: Boolean) {
-        Log.d("newFolderBottomSheetVisible", newState.toString())
+        Timber.tag("newFolderBottomSheetVisible").d(newState.toString())
         newFolderBottomSheetVisible = newState
     }
 
@@ -183,7 +183,7 @@ class FolderStateViewModel : ViewModel() {
     var bottomFolderEditBottomSheetVisible by mutableStateOf(false)
         private set
     fun updateBottomFolderEditBottomSheetVisible(newState: Boolean) {
-        Log.d("bottomFolderEditBottomSheetVisible", newState.toString())
+        Timber.tag("bottomFolderEditBottomSheetVisible").d(newState.toString())
         bottomFolderEditBottomSheetVisible = newState
     }
 
@@ -191,7 +191,7 @@ class FolderStateViewModel : ViewModel() {
     var linkCategorizationBottomSheetVisible by mutableStateOf(false)
         private set
     fun updateLinkCategorizationBottomSheetVisible(newState: Boolean) {
-        Log.d("linkCategorizationBottomSheetVisible", newState.toString())
+        Timber.tag("linkCategorizationBottomSheetVisible").d(newState.toString())
         linkCategorizationBottomSheetVisible = newState
     }
 
@@ -209,12 +209,12 @@ class FolderStateViewModel : ViewModel() {
     }
 
     fun updateShareBottomSheetVisible(newState: Boolean) {
-        Log.d("shareBottomSheetVisible", newState.toString())
+        Timber.tag("shareBottomSheetVisible").d(newState.toString())
         if (newState) openShareBottomSheet() else shareBottomSheetVisible = false
     }
 
     fun resetSharedFolderState() {
-        Log.d("FolderStateViewModel", "resetSharedFolderState")
+        Timber.tag("FolderStateViewModel").d("resetSharedFolderState")
 
         navigationState = FileNavigationState.PersonalTop
         readyToUpdateTopFolder = null

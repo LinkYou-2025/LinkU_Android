@@ -1,6 +1,5 @@
 package com.linku.data.implementation.repository
 
-import android.util.Log
 import com.linku.core.model.CategoryColorList
 import com.linku.core.repository.CategoryRepository
 import com.linku.data.api.ServerApi
@@ -9,6 +8,7 @@ import com.linku.data.api.safeApiCall
 import com.linku.data.api.safeApiCallUnit
 import com.linku.data.mapper.toDomain
 import javax.inject.Inject
+import timber.log.Timber
 
 class CategoryRepositoryImpl @Inject constructor(
     private val serverApi: ServerApi
@@ -17,27 +17,27 @@ class CategoryRepositoryImpl @Inject constructor(
     // 카테고리 색깔 조회
     override suspend fun getCategoryColor(
     ): List<CategoryColorList> {
-        Log.d("CategoryRepositoryImpl", "getCategoryList")
+        Timber.tag("CategoryRepositoryImpl").d("getCategoryList")
 
         var categoryColorList: List<CategoryColorList> = emptyList()
 
         try {
-            Log.d("CategoryRepositoryImpl", "try")
+            Timber.tag("CategoryRepositoryImpl").d("try")
 
             safeApiCall(
                 apiCall = { serverApi.getCategoryColor() }
             ).onSuccess { dtoList ->
                 categoryColorList = dtoList.map { it.toDomain() }
-                Log.d("CategoryRepositoryImpl", "try result: $categoryColorList")
+                Timber.tag("CategoryRepositoryImpl").d("try result: $categoryColorList")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("CategoryRepositoryImpl", "error: $e")
+            Timber.tag("CategoryRepositoryImpl").d(e, "error")
             return emptyList()
         }
 
-        Log.d("CategoryRepositoryImpl", "categoryList: $categoryColorList")
+        Timber.tag("CategoryRepositoryImpl").d("categoryList: $categoryColorList")
 
         return categoryColorList
     }
@@ -47,20 +47,20 @@ class CategoryRepositoryImpl @Inject constructor(
         categoryId: Long,
         body: Long
     ) {
-        Log.d("CategoryRepositoryImpl", "updateCategoryColor")
+        Timber.tag("CategoryRepositoryImpl").d("updateCategoryColor")
 
         try {
-            Log.d("CategoryRepositoryImpl", "try")
+            Timber.tag("CategoryRepositoryImpl").d("try")
 
             val result = safeApiCallUnit {
                 serverApi.updateCategoryColor(categoryId, UpdateCategoryColorRequestDTO(body))
             }
 
-            Log.d("CategoryRepositoryImpl", "try well done: $result")
+            Timber.tag("CategoryRepositoryImpl").d("try well done: $result")
         } catch (e: Exception) {
-            Log.d("CategoryRepositoryImpl", "error: $e")
+            Timber.tag("CategoryRepositoryImpl").d(e, "error")
         }
 
-        Log.d("CategoryRepositoryImpl", "updateCategoryColor return")
+        Timber.tag("CategoryRepositoryImpl").d("updateCategoryColor return")
     }
 }

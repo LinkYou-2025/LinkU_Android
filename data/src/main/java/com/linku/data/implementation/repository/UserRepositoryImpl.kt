@@ -1,14 +1,11 @@
 package com.linku.data.implementation.repository
 
-import android.util.Log
 import com.linku.core.error.ApiError
 import com.linku.core.model.UserInfo
 import com.linku.core.model.auth.Interest
 import com.linku.core.model.auth.Purpose
 import com.linku.core.model.auth.RecoverResult
 import com.linku.core.repository.UserRepository
-import com.linku.core.util.logging.LinkuLog
-import com.linku.core.util.logging.d
 import com.linku.data.api.ServerApi
 import com.linku.data.api.dto.auth.login.RecoverUserRequestDTO
 import com.linku.data.api.dto.user.DeleteUserRequestDTO
@@ -25,6 +22,7 @@ import com.linku.data.local.ApiCacheDao
 import com.linku.data.local.CurationHistoryDao
 import javax.inject.Inject
 import kotlin.onSuccess
+import timber.log.Timber
 
 class UserRepositoryImpl @Inject constructor(
     private val serverApi: ServerApi,
@@ -47,7 +45,7 @@ class UserRepositoryImpl @Inject constructor(
     private val nicknameFlight = SingleFlight<Result<String>>()
 
     override suspend fun getUserInfo(userId: Long): Result<UserInfo> = userInfoFlight.run {
-        Log.d(TAG, "[유저 정보 가져오기 시도] userId=$userId")
+        Timber.tag(TAG).d("[유저 정보 가져오기 시도] userId=$userId")
 
         safeApiCall(
             apiCall = { serverApi.getUserInfo() }
@@ -102,7 +100,7 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun deleteUser(reason: String): Result<Unit> {
         val result = safeApiCallUnit { serverApi.deleteUser(DeleteUserRequestDTO(reason)) }
         if (result.isFailure) {
-            Log.e(TAG, "[회원 탈퇴 실패] ${result.exceptionOrNull()?.message}")
+            Timber.tag(TAG).e(result.exceptionOrNull(), "[회원 탈퇴 실패]")
             return result
         }
 
@@ -118,13 +116,13 @@ class UserRepositoryImpl @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "[회원 탈퇴 세션 정리 실패] ${e.message}")
+            Timber.tag(TAG).e(e, "[회원 탈퇴 세션 정리 실패]")
             Result.failure(e)
         }
     }
 
     override suspend fun recoverUser(): Result<RecoverResult> {
-        LinkuLog.d(TAG, "[계정 복구 시도]")
+        Timber.tag(TAG).d("[계정 복구 시도]")
 
         val savedDeviceId = authPreference.getDeviceId()
         val savedDeviceType = authPreference.getDeviceType()
@@ -143,7 +141,7 @@ class UserRepositoryImpl @Inject constructor(
                 refreshToken = dto.refreshToken
             )
         }.onSuccess { result ->
-            LinkuLog.d(TAG, "[계정 복구 성공] 정식 토큰 저장")
+            Timber.tag(TAG).d("[계정 복구 성공] 정식 토큰 저장")
             authPreference.updateAccessToken(
                 accessToken = result.accessToken,
                 refreshToken = result.refreshToken
@@ -153,17 +151,16 @@ class UserRepositoryImpl @Inject constructor(
 
     // 닉네임 조회
     override suspend fun getNickname(): Result<String> = nicknameFlight.run {
-        LinkuLog.d(TAG, "닉네임 api 호출 시도중")
+        Timber.tag(TAG).d("닉네임 api 호출 시도중")
         safeApiCall {
             serverApi.checkNickname()
         }.map { dto ->
             dto.nickname
         }.onSuccess {
-            Log.d(TAG, "[닉네임 조회 성공] nickname=$it")
             // 오프라인 대비. 온라인에서 받을 때마다 갱신되므로 닉네임 변경도 반영됨
             runCatching { authPreference.saveNickname(it) }
         }.onFailure {
-            Log.e(TAG, "[닉네임 조회 실패] ${it.message}")
+            Timber.tag(TAG).e(it, "[닉네임 조회 실패]")
         }.recoverCatching { error ->
             // 서버 조회에 실패하면 마지막으로 받은 닉네임을 대신 사용
             authPreference.getCachedNickname() ?: throw error
@@ -177,7 +174,7 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun logout(): Result<Unit> {
         return try {
             val deviceId = authPreference.getDeviceId()
-            Log.d(TAG, "[로그아웃 시도] deviceId=$deviceId")
+            Timber.tag(TAG).d("[로그아웃 시도] deviceId=$deviceId")
 
             val result = safeApiCallUnit { serverApi.logout(deviceId) }
             val error = result.exceptionOrNull()
@@ -192,12 +189,12 @@ class UserRepositoryImpl @Inject constructor(
             _cachedUserInfo.value = null
             // 다음에 로그인하는 계정이 이전 계정의 진행 중 조회 결과를 받지 않도록 끊습니다.
             invalidateInFlightRequests()
-            Log.d(TAG, "로그아웃 완료")
+            Timber.tag(TAG).d("로그아웃 완료")
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "[로그아웃 실패] ${e.message}")
+            Timber.tag(TAG).e(e, "[로그아웃 실패]")
             Result.failure(e)
         }
     }
@@ -212,9 +209,9 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun updateMarketingTerms(): Result<Unit> {
         return safeApiCallUnit { serverApi.updateMarketingTerms() }
             .onSuccess {
-                LinkuLog.d(TAG, "[마케팅 업데이트 성공]")
+                Timber.tag(TAG).d("[마케팅 업데이트 성공]")
             }.onFailure {
-                LinkuLog.d(TAG, "[마케팅 업데이트 실패]")
+                Timber.tag(TAG).d("[마케팅 업데이트 실패]")
             }
     }
 
@@ -224,9 +221,9 @@ class UserRepositoryImpl @Inject constructor(
                 dto.termsStatus.marketing
             }
             .onSuccess {
-                LinkuLog.d(TAG, "약관 상태 조회 성공")
+                Timber.tag(TAG).d("약관 상태 조회 성공")
             }.onFailure {
-                LinkuLog.d(TAG, "약관 상태 조회 실패")
+                Timber.tag(TAG).d("약관 상태 조회 실패")
             }
     }
 

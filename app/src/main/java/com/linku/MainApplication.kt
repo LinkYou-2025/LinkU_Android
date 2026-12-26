@@ -4,15 +4,19 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
-import android.util.Log
 import com.kakao.sdk.common.KakaoSdk
 import dagger.hilt.android.HiltAndroidApp
+import timber.log.Timber
 
 @HiltAndroidApp
 class MainApplication: Application() {
     override fun onCreate() {
         super.onCreate()
-        Log.d("DEBUG", "✅ MainApplication 실행됨")
+        // 릴리스에는 등록된 Tree가 없어 로그가 출력되지 않음. 다른 초기화의 로그도 남도록 가장 먼저 등록
+        if (BuildConfig.DEBUG) {
+            Timber.plant(Timber.DebugTree())
+        }
+        Timber.tag("DEBUG").d("✅ MainApplication 실행됨")
         KakaoSdk.init(this, BuildConfig.KAKAO_NATIVE_APP_KEY)
         createNotificationChannels()
 

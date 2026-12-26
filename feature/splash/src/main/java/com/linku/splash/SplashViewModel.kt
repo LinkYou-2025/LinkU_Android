@@ -11,6 +11,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -62,6 +63,12 @@ class SplashViewModel @Inject constructor(
 
             autoLoginTried = true
             val result = autoLoginUseCase()
+
+            // 로그인한 적이 없어 실패한 경우에는 원인이 없으므로 예외가 났을 때만 기록
+            if (result is AutoLoginState.Failed && result.cause != null) {
+                Timber.tag("SplashViewModel").e(result.cause, "자동 로그인 실패")
+            }
+
             _destination.send(
                 if (result is AutoLoginState.Success) SplashDestination.Home else SplashDestination.Login
             )

@@ -1,6 +1,5 @@
 package com.linku.file.ui.link
 
-import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -62,6 +61,7 @@ import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
 import com.linku.feature.component.BrushText
 import java.time.OffsetDateTime
+import timber.log.Timber
 
 private fun emotionDisplayName(id: Long?): String? = EmotionType.fromValue(id)?.tagName
 
@@ -140,7 +140,7 @@ fun SaveLinkResultScreen(
 
     // isAiLoading 값이 바뀔 때마다 로그 찍기
     LaunchedEffect(isAiLoading) {
-        Log.d("SaveLinkResultScreen", "isAiLoading changed -> $isAiLoading")
+        Timber.tag("SaveLinkResultScreen").d("isAiLoading changed -> $isAiLoading")
     }
 
     // 서버에서 내려온 최신 카테고리 이름(순서 보장)을 사용
@@ -586,7 +586,7 @@ fun SaveLinkResultScreen(
 //                                // 없으면 API 요청 → isAiLoading=true 동안 모달 표시
 //                                onRequestAiSummary()
 //                            }
-                            Log.d("SaveLinkResultScreen", "AI 버튼 클릭! hasContent=$hasContent, isAiLoading=$isAiLoading")
+                            Timber.tag("SaveLinkResultScreen").d("AI 버튼 클릭! hasContent=$hasContent, isAiLoading=$isAiLoading")
                             if (isAiLoading) return@clickable
                             if (hasContent) {
                                 // 이미 키워드/요약 있으면 네트워크 없이 즉시 펼치기
@@ -594,7 +594,7 @@ fun SaveLinkResultScreen(
                             } else {
                                 // 없으면 API 요청 → ViewModel이 isLoadingAiArticle=true로 만들고
                                 // 화면은 로딩 오버레이를 띄워줌
-                                android.util.Log.d("SaveLinkResultScreen", "AI 요청 트리거")
+                                Timber.tag("SaveLinkResultScreen").d("AI 요청 트리거")
                                 currentOnRequestAi.value()
                             }
                         },
@@ -664,7 +664,7 @@ fun SaveLinkResultScreen(
 //                        } else {
 //                            Log.w("SaveLinkResultScreen", "linku 비어있음(상세 아직 로드 전) -> 무시")
 //                        }
-                        Log.d("SaveLinkResultScreen", "링크 버튼 클릭! linku='$linku'")
+                        Timber.tag("SaveLinkResultScreen").d("링크 버튼 클릭! linku='$linku'")
                         // 최신 콜백 호출
                         currentOnOpenLink.value(linku)
                     },

@@ -1,6 +1,5 @@
 package com.linku.core.usecase
 
-import android.util.Log
 import com.linku.core.model.auth.AutoLoginState
 import com.linku.core.preference.AuthPreference
 import kotlinx.coroutines.flow.first
@@ -22,7 +21,7 @@ class AutoLoginUseCase @Inject constructor(
     /**
      * 자동 로그인 가능 여부를 확인합니다.
      *
-     * @return [AutoLoginState.Success] 또는 [AutoLoginState.Failed]
+     * @return [AutoLoginState.Success] 또는 [AutoLoginState.Failed]. 확인 중 예외가 나면 실패에 원인을 담습니다.
      */
     suspend operator fun invoke(): AutoLoginState {
         return try {
@@ -30,21 +29,15 @@ class AutoLoginUseCase @Inject constructor(
             val isAlreadyLoggedIn = authPreference.isLoggedIn.first()
 
             if (!isAlreadyLoggedIn) {
-                AutoLoginState.Failed
+                AutoLoginState.Failed()
             } else {
-                Log.d(TAG, "자동 로그인 성공")
                 AutoLoginState.Success
             }
         } catch (e: CancellationException) {
             throw e // 코루틴 취소는 삼키지 않고 다시 던진다
         } catch (e: Exception) {
             // 나머지는 절대 logout 하지 않음
-            Log.e(TAG, "자동 로그인 실패: ${e.message}")
-            AutoLoginState.Failed
+            AutoLoginState.Failed(cause = e)
         }
-    }
-
-    private companion object {
-        const val TAG = "AutoLoginUseCase"
     }
 }

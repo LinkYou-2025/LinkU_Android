@@ -1,6 +1,5 @@
 package com.linku.file
 
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -71,6 +70,7 @@ import com.linku.file.viewmodel.shared.state.SharedFolderLeaveState
 import com.linku.file.viewmodel.shared.state.SharedFolderLoadState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 private const val FILE_FAB_EDIT_FOLDER_ID = "edit-folder"
 private const val FILE_FAB_SHARE_FOLDER_ID = "share-folder"
@@ -113,14 +113,14 @@ fun FileScreen(
     val colors = MaterialTheme.linkuColors
     val context = LocalContext.current
 
-    Log.d("FileScreen", "FileScreen")
+    Timber.tag("FileScreen").d("FileScreen")
     // 한 번만 데이터 로딩 (최초 진입 시)
     LaunchedEffect(Unit) {
-        Log.d("FileScreen", "LaunchedEffect")
+        Timber.tag("FileScreen").d("LaunchedEffect")
         fileViewModel.loadParentFoldersBySavedSort()
         fileViewModel.loadNickname()
         fileViewModel.getCategoryColor()
-        Log.d("FileScreen", "LaunchedEffect end")
+        Timber.tag("FileScreen").d("LaunchedEffect end")
     }
 
     // TODO: 로컬에서 변경 시에만 구조에 따라 api 호출되도록 하기
@@ -131,7 +131,7 @@ fun FileScreen(
     LaunchedEffect(folderTree) {
     }*/
 
-    Log.d("FileScreen", "FileScreen")
+    Timber.tag("FileScreen").d("FileScreen")
 
     val scope = rememberCoroutineScope()
     val nickname by fileViewModel.nickname.collectAsStateWithLifecycle()
@@ -816,11 +816,11 @@ fun FileScreen(
                 } catch (e: SameNameException) {
                     sameNameExceptionModalVisible = true
                 } catch (e: Exception) {
-                    Log.d("NewBottomFolderBottomSheet", "onTextDeliver catch: $e.message")
+                    Timber.tag("NewBottomFolderBottomSheet").d(e, "onTextDeliver catch")
                 }
             }
 
-            Log.d("NewBottomFolderBottomSheet", "onTextDeliver end")
+            Timber.tag("NewBottomFolderBottomSheet").d("onTextDeliver end")
         },
         folderStateViewModel = folderStateViewModel
     )
@@ -842,11 +842,11 @@ fun FileScreen(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.d("BottomFolderEditBottomSheet", "onTextDeliver catch: $e.message")
+                    Timber.tag("BottomFolderEditBottomSheet").d(e, "onTextDeliver catch")
                 }
             }
 
-            Log.d("BottomFolderEditBottomSheet", "onTextDeliver end")
+            Timber.tag("BottomFolderEditBottomSheet").d("onTextDeliver end")
         },
         folderStateViewModel = folderStateViewModel
     )

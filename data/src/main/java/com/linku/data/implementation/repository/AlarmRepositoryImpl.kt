@@ -1,6 +1,5 @@
 package com.linku.data.implementation.repository
 
-import android.util.Log
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -20,6 +19,7 @@ import com.linku.data.mapper.AlarmMapper.toDomain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import timber.log.Timber
 
 
 class AlarmRepositoryImpl @Inject constructor(
@@ -54,7 +54,7 @@ class AlarmRepositoryImpl @Inject constructor(
         }.onSuccess { dto ->
             // isAllEnabled만 캐싱
             notificationPreference.setMasterNotificationEnabled(dto.isAllEnabled)
-            Log.d("FCM", "푸시 활성화 여부 ${dto.isAllEnabled}")
+            Timber.tag("FCM").d("푸시 활성화 여부 ${dto.isAllEnabled}")
         }.map {
             it.toDomain()
         }
@@ -77,7 +77,7 @@ class AlarmRepositoryImpl @Inject constructor(
     override suspend fun registerFCMToken(
         token: String
     ): Result<Unit> {
-        Log.d("FCM", "registerFCMToken 진입")
+        Timber.tag("FCM").d("registerFCMToken 진입")
 
         return safeApiCallUnit {
             alarmApi.registerFcmToken(
@@ -85,9 +85,9 @@ class AlarmRepositoryImpl @Inject constructor(
             )
         }.onSuccess {
             notificationPreference.setFcmTokenRegistered(true)
-            Log.d("FCM", "fcm 토큰 서버 전송 완료")
+            Timber.tag("FCM").d("fcm 토큰 서버 전송 완료")
         }.onFailure { e ->
-            Log.e("FCM", "fcm 토큰 서버 전송 실패: ${e::class.simpleName} - ${e.message}")
+            Timber.tag("FCM").e(e, "fcm 토큰 서버 전송 실패")
         }
     }
 
@@ -101,7 +101,7 @@ class AlarmRepositoryImpl @Inject constructor(
 
     override suspend fun readAlarm(alarmId: Long): Result<Unit> {
         return safeApiCallUnit {
-            Log.d("AlarmList","알람 읽음 처리 완료")
+            Timber.tag("AlarmList").d("알람 읽음 처리 완료")
             alarmApi.readAlarm(alarmId)
         }
     }
@@ -123,9 +123,9 @@ class AlarmRepositoryImpl @Inject constructor(
             notificationPreference.setFcmTokenRegistered(false)
             notificationPreference.setPushPermissionRequested(false)
             notificationPreference.setMasterNotificationEnabled(false)
-            Log.d("FCM", "fcm 토큰 삭제 완료")
+            Timber.tag("FCM").d("fcm 토큰 삭제 완료")
         }.onFailure { e ->
-            Log.e("FCM", "fcm 토큰 삭제 실패: ${e::class.simpleName} - ${e.message}")
+            Timber.tag("FCM").e(e, "fcm 토큰 삭제 실패")
         }
     }
 

@@ -2,7 +2,6 @@ package com.linku.data.api
 
 import com.linku.core.error.ApiError
 import com.linku.core.error.NetworkError
-import android.util.Log
 import com.linku.data.api.dto.auth.refreshToken.ReissueRequestDTO
 import com.linku.data.api.dto.auth.refreshToken.RefreshTokenResponseDTO
 import com.linku.core.preference.AuthPreference
@@ -15,6 +14,7 @@ import okhttp3.Response
 import okhttp3.Route
 import javax.inject.Inject
 import javax.inject.Singleton
+import timber.log.Timber
 
 
 @Singleton
@@ -30,11 +30,11 @@ class TokenAuthenticator @Inject constructor(
 
     override fun authenticate(route: Route?, response: Response): Request? {
         if (responseCount(response) >= 2) {
-            Log.e(TAG, "[토큰 재발급 실패] 재시도 횟수 초과")
+            Timber.tag(TAG).e("[토큰 재발급 실패] 재시도 횟수 초과")
             return null
         }
 
-        Log.d(TAG, "[401 감지] 토큰 재발급 시도")
+        Timber.tag(TAG).d("[401 감지] 토큰 재발급 시도")
 
         return runBlocking {
             refreshMutex.withLock {
@@ -44,7 +44,7 @@ class TokenAuthenticator @Inject constructor(
                     if (currentToken.isNotBlank() &&
                         response.request.header("Authorization") != "Bearer $currentToken"
                     ) {
-                        Log.d(TAG, "[토큰 이미 갱신됨] 새 토큰으로 재시도")
+                        Timber.tag(TAG).d("[토큰 이미 갱신됨] 새 토큰으로 재시도")
                         return@withLock response.request.newBuilder()
                             .header("Authorization", "Bearer $currentToken")
                             .build()
@@ -52,25 +52,25 @@ class TokenAuthenticator @Inject constructor(
 
                     val refreshToken = authPreference.getRefreshToken()
                     if (refreshToken.isNullOrBlank()) {
-                        Log.e(TAG, "[토큰 재발급 실패] refreshToken 없음")
+                        Timber.tag(TAG).e("[토큰 재발급 실패] refreshToken 없음")
                         return@withLock null
                     }
 
                     val deviceId = authPreference.getDeviceId()
                     if (deviceId.isBlank()) {
-                        Log.e(TAG, "[토큰 재발급 실패] deviceId 없음")
+                        Timber.tag(TAG).e("[토큰 재발급 실패] deviceId 없음")
                         return@withLock null
                     }
 
                     val newTokens = when(val result = reissueOnce(refreshToken, deviceId)) {
                         is ReissueResult.Success -> result.tokens
                         is ReissueResult.Rejected -> {
-                            Log.e(TAG, "[토큰 재발급 실패] 서버가 재발급을 거절했습니다. 세션을 정리합니다.")
+                            Timber.tag(TAG).e("[토큰 재발급 실패] 서버가 재발급을 거절했습니다. 세션을 정리합니다.")
                             authPreference.clear()
                             return@withLock null
                         }
                         is ReissueResult.Unavailable -> {
-                            Log.e(TAG, "[토큰 재발급 실패] 서버가 일시적으로 응답하지 않습니다.")
+                            Timber.tag(TAG).e("[토큰 재발급 실패] 서버가 일시적으로 응답하지 않습니다.")
                             return@withLock null
                         }
                     }
@@ -84,7 +84,7 @@ class TokenAuthenticator @Inject constructor(
                         refreshToken = newRefreshToken
                     )
 
-                    Log.d(TAG, "[토큰 재발급 성공] 원래 요청 재시도")
+                    Timber.tag(TAG).d("[토큰 재발급 성공] 원래 요청 재시도")
 
 
                     response.request.newBuilder()
@@ -92,7 +92,7 @@ class TokenAuthenticator @Inject constructor(
                         .build()
 
                 } catch (e: Exception) {
-                    Log.e(TAG, "[토큰 재발급 실패] ${e.message}")
+                    Timber.tag(TAG).e(e, "[토큰 재발급 실패]")
                     null
                 }
             }

@@ -2,7 +2,6 @@ package com.linku
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -11,6 +10,7 @@ import com.linku.core.model.alarm.AlarmType
 import com.linku.design.theme.ThemeProvider
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import timber.log.Timber
 
 /**
  * 앱의 Compose UI를 시작하고 Activity 수준의 Intent를 관리합니다.
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Log.d("_MainActivity", "onCreate")
+        Timber.tag("_MainActivity").d("onCreate")
         handleIntent(intent)
 
         //WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         // 이후 Activity.intent 조회에서도 가장 최근에 받은 Intent를 반환하도록 교체합니다.
         setIntent(intent)
 
-        Log.d("_MainActivity", "onNewIntent")
+        Timber.tag("_MainActivity").d("onNewIntent")
         handleIntent(intent)
     }
 

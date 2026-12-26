@@ -1,6 +1,5 @@
 package com.linku.mypage
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.model.UserInfo
@@ -17,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 @HiltViewModel
 class MyPageViewModel @Inject constructor(
@@ -99,14 +99,14 @@ class MyPageViewModel @Inject constructor(
         onError: (String) -> Unit
     ) {
         viewModelScope.launch {
-            Log.d("MyPageViewModel", "🚀 회원 탈퇴 중...")
+            Timber.tag("MyPageViewModel").d("🚀 회원 탈퇴 중...")
             userRepository.deleteUser(reason).fold(
                 onSuccess = {
-                    Log.d("MyPageViewModel", "✅ 회원 탈퇴 성공")
+                    Timber.tag("MyPageViewModel").d("✅ 회원 탈퇴 성공")
                     onSuccess()
                 },
                 onFailure = { e ->
-                    Log.e("MyPageViewModel", "❌ 회원 탈퇴 실패")
+                    Timber.tag("MyPageViewModel").e("❌ 회원 탈퇴 실패")
                     onError("회원 탈퇴에 실패했습니다: ${e.message}")
                 }
             )

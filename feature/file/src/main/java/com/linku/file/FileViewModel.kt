@@ -1,7 +1,6 @@
 package com.linku.file
 
 import android.net.Uri
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -68,6 +67,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import javax.inject.Inject
+import timber.log.Timber
 
 /**
  * 파일 화면에서 폴더, 링크, 공유 상태와 관련 비동기 작업을 관리하는 ViewModel입니다.
@@ -308,9 +308,9 @@ class FileViewModel @Inject constructor(
 
     // ==== [AI 요약 호출] ====
     fun loadAiArticle(userLinkuId: Long) {
-        Log.d("FileVM", "loadAiArticle 진입: userLinkuId=$userLinkuId, 현재 isLoading=${_isLoadingAiArticle.value}")
+        Timber.tag("FileVM").d("loadAiArticle 진입: userLinkuId=$userLinkuId, 현재 isLoading=${_isLoadingAiArticle.value}")
         if (_isLoadingAiArticle.value) {
-            Log.d("FileVM", "이미 로딩중 → 리턴")
+            Timber.tag("FileVM").d("이미 로딩중 → 리턴")
             return
         }
 
@@ -331,11 +331,11 @@ class FileViewModel @Inject constructor(
         aiJob = viewModelScope.launch {
             runCatching { aiArticleRepository.getAiArticle(userLinkuId) }
                 .onSuccess { article ->
-                    Log.d("FileVM", "AI API 성공: $article")
+                    Timber.tag("FileVM").d("AI API 성공: $article")
                     _aiArticleDetail.value = article
                 }
                 .onFailure { e ->
-                    Log.e("FileVM", "AI API 실패", e)
+                    Timber.tag("FileVM").e(e, "AI API 실패")
                     _aiArticleDetail.value = null
                     _errorMessage.value = e.message
                 }
@@ -355,7 +355,7 @@ class FileViewModel @Inject constructor(
 
     // ==== [AI 작업 취소] ====
     fun cancelAiArticleJob() {
-        Log.d("FileVM", "cancelAiArticleJob 호출")
+        Timber.tag("FileVM").d("cancelAiArticleJob 호출")
         aiJob?.cancel()
         aiProgressJob?.cancel()
         _isLoadingAiArticle.value = false
@@ -408,43 +408,43 @@ class FileViewModel @Inject constructor(
 
     // ---------- get method ----------
     fun setLinkDetail(userLinkuId: Long){
-        Log.d("FileViewModel", "setLinkDetail")
+        Timber.tag("FileViewModel").d("setLinkDetail")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "setLinkDetail launch")
+            Timber.tag("FileViewModel").d("setLinkDetail launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "상세 요청 -> userLinkuId = $userLinkuId")
+                Timber.tag("FileViewModel").d("상세 요청 -> userLinkuId = $userLinkuId")
 
                 // 상세만 로드 (AI 자동 호출 제거)
                 val detail = linkuRepository.getLinkDetail(userLinkuId)
-                Log.d("FileViewModel", "상세 응답 -> $detail")
+                Timber.tag("FileViewModel").d("상세 응답 -> $detail")
                 _linkDetail.value = detail
 
                 // 이전 AI 결과는 초기화 (버튼 눌렀을 때만 따로 호출)
                 _aiArticleDetail.value = null
 
             } catch (e: Exception) {
-                Log.e("FileViewModel", "상세 조회 실패", e)
+                Timber.tag("FileViewModel").e(e, "상세 조회 실패")
                 _linkDetail.value = null
                 _errorMessage.value = e.message
             } finally {
-                Log.d("FileViewModel", "setLinkDetail finally")
+                Timber.tag("FileViewModel").d("setLinkDetail finally")
                 stopLoading()
             }
         }
-        Log.d("FileViewModel", "setLinkDetail return")
+        Timber.tag("FileViewModel").d("setLinkDetail return")
     }
 
     // 유저 닉네임 가져오기
     fun loadNickname() {
-        Log.d("FileViewModel", "loadNickname")
+        Timber.tag("FileViewModel").d("loadNickname")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "loadNickname launch")
+            Timber.tag("FileViewModel").d("loadNickname launch")
 
             startLoading()
             _errorMessage.value = null
@@ -455,18 +455,18 @@ class FileViewModel @Inject constructor(
                 val userInfo = userRepository.getUserInfo(userId).getOrThrow()
                 _nickname.value = userInfo.nickname
             }catch (e: Exception){
-                Log.d("FileViewModel", "loadNickname catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "loadNickname catch")
 
                 _errorMessage.value = e.message
             }finally {
-                Log.d("FileViewModel", "loadNickname finally")
+                Timber.tag("FileViewModel").d("loadNickname finally")
 
                 stopLoading()
             }
 
-            Log.d("FileViewModel", "loadNickname end")
+            Timber.tag("FileViewModel").d("loadNickname end")
         }
-        Log.d("FileViewModel", "loadNickname return")
+        Timber.tag("FileViewModel").d("loadNickname return")
     }
 
     /**
@@ -477,7 +477,7 @@ class FileViewModel @Inject constructor(
      * @throws CancellationException 더 최신 정렬 요청으로 현재 조회가 취소된 경우 발생합니다.
      */
     private suspend fun loadParentFolders(sort: ParentFolderSort): Boolean {
-        Log.d("FileViewModel", "loadParentFolders sort: ${sort.query}")
+        Timber.tag("FileViewModel").d("loadParentFolders sort: ${sort.query}")
 
         startLoading()
         _errorMessage.value = null
@@ -490,7 +490,7 @@ class FileViewModel @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e("FileViewModel", "loadParentFolders catch", e)
+            Timber.tag("FileViewModel").e(e, "loadParentFolders catch")
             _errorMessage.value = e.message
             return false
         } finally {
@@ -520,7 +520,7 @@ class FileViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("FileViewModel", "loadParentFoldersBySavedSort catch", e)
+                Timber.tag("FileViewModel").e(e, "loadParentFoldersBySavedSort catch")
                 _errorMessage.value = e.message
             }
         }
@@ -545,7 +545,7 @@ class FileViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("FileViewModel", "persistParentFolderSort catch", e)
+                Timber.tag("FileViewModel").e(e, "persistParentFolderSort catch")
                 if (
                     _parentFolderSort.value == sort &&
                     requestedParentFolderSort == sort
@@ -598,102 +598,102 @@ class FileViewModel @Inject constructor(
 
     // 중분류 전체 불러오기
     fun getParentfolders() {
-        Log.d("FileViewModel", "getParentfolders")
+        Timber.tag("FileViewModel").d("getParentfolders")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "getParentfolders launch")
+            Timber.tag("FileViewModel").d("getParentfolders launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "getParentfolders try")
+                Timber.tag("FileViewModel").d("getParentfolders try")
 
                 val result = folderRepository.getParentfolders()
 
-                Log.d("FileViewModel", "getParentfolders try result: $result")
+                Timber.tag("FileViewModel").d("getParentfolders try result: $result")
 
                 _parentFolders.value = result
 
             } catch (e: Exception) {
-                Log.d("FileViewModel", "getParentfolders catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "getParentfolders catch")
 
                 _errorMessage.value = e.message
 
             } finally {
-                Log.d("FileViewModel", "getParentfolders finally")
+                Timber.tag("FileViewModel").d("getParentfolders finally")
 
                 stopLoading()
 
             }
 
-            Log.d("FileViewModel", "getParentfolders end")
+            Timber.tag("FileViewModel").d("getParentfolders end")
         }
-        Log.d("FileViewModel", "getParentfolders return")
+        Timber.tag("FileViewModel").d("getParentfolders return")
     }
 
     // 중분류 색상 리스트 불러오기
     fun getCategoryColor(){
-        Log.d("FileViewModel", "getCategoryColor")
+        Timber.tag("FileViewModel").d("getCategoryColor")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "getCategoryColor launch")
+            Timber.tag("FileViewModel").d("getCategoryColor launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "getCategoryColor try")
+                Timber.tag("FileViewModel").d("getCategoryColor try")
 
                 _categoryColorMap.value = categoryRepository.getCategoryColor().toCategoryColorStyleMap()
 
-                Log.d("FileViewModel", "getCategoryColor try result: ${_categoryColorMap.value}")
+                Timber.tag("FileViewModel").d("getCategoryColor try result: ${_categoryColorMap.value}")
 
             }catch (e: Exception){
-                Log.d("FileViewModel", "getCategoryColor catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "getCategoryColor catch")
 
                 _errorMessage.value = e.message
             }finally {
-                Log.d("FileViewModel", "getCategoryColor finally")
+                Timber.tag("FileViewModel").d("getCategoryColor finally")
 
                 stopLoading()
             }
         }
 
-        Log.d("FileViewModel", "getCategoryColor return")
+        Timber.tag("FileViewModel").d("getCategoryColor return")
     }
 
     // 하위 폴더 전체 불러오기
     fun getSubfolders(parentFolderId: Long) {
-        Log.d("FileViewModel", "getSubfolders")
+        Timber.tag("FileViewModel").d("getSubfolders")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "getSubfolders launch")
+            Timber.tag("FileViewModel").d("getSubfolders launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "getSubfolders try")
+                Timber.tag("FileViewModel").d("getSubfolders try")
 
                 val result = folderRepository.getSubfolders(parentFolderId)
 
-                Log.d("FileViewModel", "getSubfolders try result: $result")
+                Timber.tag("FileViewModel").d("getSubfolders try result: $result")
 
                 _subFolders.value = result
 
             } catch (e: Exception) {
-                Log.d("FileViewModel", "getSubfolders catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "getSubfolders catch")
 
                 _errorMessage.value = e.message
 
             } finally {
-                Log.d("FileViewModel", "getSubfolders finally")
+                Timber.tag("FileViewModel").d("getSubfolders finally")
 
                 stopLoading()
             }
         }
-        Log.d("FileViewModel", "getSubfolders return")
+        Timber.tag("FileViewModel").d("getSubfolders return")
     }
 
     /**
@@ -755,16 +755,16 @@ class FileViewModel @Inject constructor(
 
     // 링크, 폴더 불러오기
     fun getFoldersAndNotCategorizationLinks(folderId: Long) {
-        Log.d("FileViewModel", "getNotCategorizationLinks")
+        Timber.tag("FileViewModel").d("getNotCategorizationLinks")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "getNotCategorizationLinks launch")
+            Timber.tag("FileViewModel").d("getNotCategorizationLinks launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "getNotCategorizationLinks try")
+                Timber.tag("FileViewModel").d("getNotCategorizationLinks try")
 
                 _subFoldersCursor.value = folderRepository.getLinksFolders(
                     folderId = folderId,
@@ -774,22 +774,22 @@ class FileViewModel @Inject constructor(
                     onGetLinks = { list -> _notCategorizationLinks.value = list.map { it.copy() } }
                 )
 
-                Log.d("FileViewModel", "getNotCategorizationLinks try result: ${_subFolders.value}")
+                Timber.tag("FileViewModel").d("getNotCategorizationLinks try result: ${_subFolders.value}")
 
-                Log.d("FileViewModel", "getNotCategorizationLinks try result: ${_notCategorizationLinks.value}")
+                Timber.tag("FileViewModel").d("getNotCategorizationLinks try result: ${_notCategorizationLinks.value}")
 
             } catch (e: Exception) {
-                Log.d("FileViewModel", "getNotCategorizationLinks catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "getNotCategorizationLinks catch")
 
                 _errorMessage.value = e.message
 
             } finally {
-                Log.d("FileViewModel", "getNotCategorizationLinks finally")
+                Timber.tag("FileViewModel").d("getNotCategorizationLinks finally")
 
                 stopLoading()
             }
         }
-        Log.d("FileViewModel", "getNotCategorizationLinks return")
+        Timber.tag("FileViewModel").d("getNotCategorizationLinks return")
     }
 
     /**
@@ -998,24 +998,24 @@ class FileViewModel @Inject constructor(
         onSuccess: (List<FolderSimpleInfo>) -> Unit,
         onFailure: (Throwable) -> Unit,
     ) {
-        Log.d("FileViewModel", "getFolderTree")
+        Timber.tag("FileViewModel").d("getFolderTree")
 
         folderTreeLoadJob?.cancel()
         val request = viewModelScope.launch {
-            Log.d("FileViewModel", "getFolderTree launch")
+            Timber.tag("FileViewModel").d("getFolderTree launch")
 
             try {
-                Log.d("FileViewModel", "getFolderTree try")
+                Timber.tag("FileViewModel").d("getFolderTree try")
 
                 val loadedFolderTree = folderRepository.getMyFolderTree()
                 _folderTree.value = loadedFolderTree
                 onSuccess(loadedFolderTree)
 
-                Log.d("FileViewModel", "getFolderTree try result: ${folderTree.value}")
+                Timber.tag("FileViewModel").d("getFolderTree try result: ${folderTree.value}")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.d("FileViewModel", "getFolderTree catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "getFolderTree catch")
                 onFailure(e)
             }
         }
@@ -1025,40 +1025,40 @@ class FileViewModel @Inject constructor(
                 folderTreeLoadJob = null
             }
         }
-        Log.d("FileViewModel", "getFolderTree return")
+        Timber.tag("FileViewModel").d("getFolderTree return")
     }
     // ---------- get method ----------
 
     // ---------- fetch method ----------
     // 외부로 소분류 폴더들을 반환하는 메소드
     fun fetchSubfolders(parentFolderId: Long){
-        Log.d("FileViewModel", "fetchSubfolders")
+        Timber.tag("FileViewModel").d("fetchSubfolders")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "fetchSubfolders launch")
+            Timber.tag("FileViewModel").d("fetchSubfolders launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "fetchSubfolders try")
+                Timber.tag("FileViewModel").d("fetchSubfolders try")
 
                 _shareBottomSheetSubFolders.value = folderRepository.getSubfolders(parentFolderId)
 
-                Log.d("FileViewModel", "fetchSubfolders try result: $_shareBottomSheetSubFolders")
+                Timber.tag("FileViewModel").d("fetchSubfolders try result: $_shareBottomSheetSubFolders")
 
             }catch (e: Exception){
-                Log.d("FileViewModel", "fetchSubfolders catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "fetchSubfolders catch")
 
                 _errorMessage.value = e.message
             }
             finally {
-                Log.d("FileViewModel", "fetchSubfolders finally")
+                Timber.tag("FileViewModel").d("fetchSubfolders finally")
 
                 stopLoading()
             }
         }
-        Log.d("FileViewModel", "fetchSubfolders return")
+        Timber.tag("FileViewModel").d("fetchSubfolders return")
     }
     // ---------- fetch method ----------
 
@@ -1068,7 +1068,7 @@ class FileViewModel @Inject constructor(
         parentFolderId: Long,
         folderName: String
     ) = viewModelScope.async {
-        Log.d("FileViewModel", "createSubfolderAsync start")
+        Timber.tag("FileViewModel").d("createSubfolderAsync start")
 
         startLoading()
         _errorMessage.value = null
@@ -1099,16 +1099,16 @@ class FileViewModel @Inject constructor(
 
             _subFolders.update { list -> list + newFolder }
 
-            Log.d("FileViewModel", "createSubfolderAsync success: $newFolder")
+            Timber.tag("FileViewModel").d("createSubfolderAsync success: $newFolder")
 
             // Unit 반환 → await() 성공 시 아무 것도 안 던짐
         } catch (e: SameNameException) {
-            Log.d("FileViewModel", "createSubfolderAsync SameName: ${e.message}")
+            Timber.tag("FileViewModel").d(e, "createSubfolderAsync SameName")
             // ✅ 로컬 중복은 호출자가 처리하게 전파
             throw e
 
         } catch (e: HttpException) {
-            Log.d("FileViewModel", "createSubfolderAsync HttpException: code=${e.code()} msg=${e.message()}")
+            Timber.tag("FileViewModel").d(e, "createSubfolderAsync HttpException: code=${e.code()}")
             if (e.code() == 409) {
                 // ✅ 409만 상위로 전파 → 호출자가 await()에서 잡음
                 throw e
@@ -1118,12 +1118,12 @@ class FileViewModel @Inject constructor(
             }
 
         } catch (e: Exception) {
-            Log.d("FileViewModel", "createSubfolderAsync Exception: ${e.message}")
+            Timber.tag("FileViewModel").d(e, "createSubfolderAsync Exception")
             _errorMessage.value = e.message
 
         } finally {
             stopLoading()
-            Log.d("FileViewModel", "createSubfolderAsync finally")
+            Timber.tag("FileViewModel").d("createSubfolderAsync finally")
         }
     }
     // ---------- create method ----------
@@ -1140,18 +1140,18 @@ class FileViewModel @Inject constructor(
         colorStyle: CategoryColorStyle,
         onFinished: () -> Unit = {},
     ){
-        Log.d("FileViewModel", "updateCategoryColor")
+        Timber.tag("FileViewModel").d("updateCategoryColor")
 
         val categoryId = (categoryColorMap.value.keys.indexOf(categoryName)+1).toLong()
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "updateCategoryColor launch")
+            Timber.tag("FileViewModel").d("updateCategoryColor launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "updateCategoryColor try")
+                Timber.tag("FileViewModel").d("updateCategoryColor try")
 
                 categoryRepository.updateCategoryColor(categoryId, colorId)
 
@@ -1165,22 +1165,22 @@ class FileViewModel @Inject constructor(
                     }
                 }
 
-                Log.d("FileViewModel", "updateCategoryColor try result")
+                Timber.tag("FileViewModel").d("updateCategoryColor try result")
 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception){
-                Log.d("FileViewModel", "updateCategoryColor catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "updateCategoryColor catch")
 
                 _errorMessage.value = e.message
             }finally {
-                Log.d("FileViewModel", "updateCategoryColor finally")
+                Timber.tag("FileViewModel").d("updateCategoryColor finally")
 
                 stopLoading()
                 onFinished()
             }
         }
-        Log.d("FileViewModel", "updateCategoryColor return")
+        Timber.tag("FileViewModel").d("updateCategoryColor return")
     }
 
     // 북마크 등록/해제
@@ -1188,21 +1188,21 @@ class FileViewModel @Inject constructor(
         folderId: Long,
         updateBookmarked: Boolean
     ): Boolean {
-        Log.d("FileViewModel", "updateBookmark")
+        Timber.tag("FileViewModel").d("updateBookmark")
 
         var result = updateBookmarked
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "updateBookmark launch")
+            Timber.tag("FileViewModel").d("updateBookmark launch")
 
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "updateBookmark try")
+                Timber.tag("FileViewModel").d("updateBookmark try")
 
                 result = folderRepository.updateBookmark(folderId, updateBookmarked)
 
-                Log.d("FileViewModel", "updateBookmark try result: $result")
+                Timber.tag("FileViewModel").d("updateBookmark try result: $result")
 
                 _parentFolders.update { list ->
                     list.map { folder ->
@@ -1214,19 +1214,19 @@ class FileViewModel @Inject constructor(
                     }
                 }
 
-                Log.d("FileViewModel", "updateBookmark update well _parentFolders")
+                Timber.tag("FileViewModel").d("updateBookmark update well _parentFolders")
 
             } catch (e: Exception) {
-                Log.d("FileViewModel", "updateBookmark catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "updateBookmark catch")
 
                 _errorMessage.value = e.message
 
                 result = updateBookmarked
             }
 
-            Log.d("FileViewModel", "updateBookmark end")
+            Timber.tag("FileViewModel").d("updateBookmark end")
         }
-        Log.d("FileViewModel", "updateBookmark return")
+        Timber.tag("FileViewModel").d("updateBookmark return")
 
         return result
     }
@@ -1244,7 +1244,7 @@ class FileViewModel @Inject constructor(
         folderName: String,
         onFinished: () -> Unit = {},
     ) = viewModelScope.async {
-        Log.d("FileViewModel", "updateSubfolderAsync start")
+        Timber.tag("FileViewModel").d("updateSubfolderAsync start")
         startLoading()
         _errorMessage.value = null
 
@@ -1269,14 +1269,14 @@ class FileViewModel @Inject constructor(
                 list.map { f -> if (f.folderId == folderId) f.copy(folderName = normalized) else f }
             }
 
-            Log.d("FileViewModel", "updateSubfolderAsync success")
+            Timber.tag("FileViewModel").d("updateSubfolderAsync success")
             // 반환값이 없다면 Unit로 끝 (await() 성공)
         } catch (e: SameNameException) {
-            Log.d("FileViewModel", "updateSubfolderAsync SameNameException: ${e.message}")
+            Timber.tag("FileViewModel").d(e, "updateSubfolderAsync SameNameException")
             // ✅ 비즈니스 예외는 상위에서 처리하도록 그대로 전파
             throw e
         } catch (e: retrofit2.HttpException) {
-            Log.d("FileViewModel", "updateSubfolderAsync HttpException: code=${e.code()} msg=${e.message()}")
+            Timber.tag("FileViewModel").d(e, "updateSubfolderAsync HttpException: code=${e.code()}")
             if (e.code() == 409) {
                 // ✅ 409만 상위로 전파 (호출자가 await()에서 catch)
                 throw SameNameException()
@@ -1287,27 +1287,27 @@ class FileViewModel @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.d("FileViewModel", "updateSubfolderAsync Exception: ${e.message}")
+            Timber.tag("FileViewModel").d(e, "updateSubfolderAsync Exception")
             _errorMessage.value = e.message
             // 필요하면 전파하지 않고 내부 처리로 끝냄
         } finally {
             stopLoading()
             onFinished()
-            Log.d("FileViewModel", "updateSubfolderAsync finally")
+            Timber.tag("FileViewModel").d("updateSubfolderAsync finally")
         }
     }
 
     // 링크 소분류
     suspend fun updateLinkFolder(link: LinkItemInfo, folderId: Long){
-        Log.d("FileViewModel", "updateLinkFolder")
+        Timber.tag("FileViewModel").d("updateLinkFolder")
 
-        Log.d("FileViewModel", "updateLinkFolder launch")
+        Timber.tag("FileViewModel").d("updateLinkFolder launch")
 
         startLoading()
         _errorMessage.value = null
 
         try {
-            Log.d("FileViewModel", "updateLinkFolder try")
+            Timber.tag("FileViewModel").d("updateLinkFolder try")
 
             folderRepository.updateLinkFolder(link, folderId)
 
@@ -1325,20 +1325,20 @@ class FileViewModel @Inject constructor(
                 it.userLinkuId != link.userLinkuId
             }
 
-            Log.d("FileViewModel", "updateLinkFolder try result")
+            Timber.tag("FileViewModel").d("updateLinkFolder try result")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.d("FileViewModel", "updateLinkFolder catch: $e.message")
+            Timber.tag("FileViewModel").d(e, "updateLinkFolder catch")
 
             _errorMessage.value = e.message
         } finally {
-            Log.d("FileViewModel", "updateLinkFolder finally")
+            Timber.tag("FileViewModel").d("updateLinkFolder finally")
 
             stopLoading()
         }
 
-        Log.d("FileViewModel", "updateLinkFolder return")
+        Timber.tag("FileViewModel").d("updateLinkFolder return")
     }
     // ---------- update method ----------
 
@@ -1352,43 +1352,43 @@ class FileViewModel @Inject constructor(
         folderId: Long,
         onFinished: () -> Unit = {},
     ) {
-        Log.d("FileViewModel", "deleteSubfolder")
+        Timber.tag("FileViewModel").d("deleteSubfolder")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "deleteSubfolder launch")
+            Timber.tag("FileViewModel").d("deleteSubfolder launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "deleteSubfolder try")
+                Timber.tag("FileViewModel").d("deleteSubfolder try")
 
                 folderRepository.deleteSubfolder(folderId)
                 _subFolders.value = _subFolders.value.filterIndexed { i, folder -> folder.folderId != folderId }
 
-                Log.d("FileViewModel", "deleteSubfolder try result")
+                Timber.tag("FileViewModel").d("deleteSubfolder try result")
 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.d("FileViewModel", "deleteSubfolder catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "deleteSubfolder catch")
 
                 _errorMessage.value = e.message
 
             } finally {
-                Log.d("FileViewModel", "deleteSubfolder finally")
+                Timber.tag("FileViewModel").d("deleteSubfolder finally")
 
                 stopLoading()
                 onFinished()
             }
 
-            Log.d("FileViewModel", "deleteSubfolder end")
+            Timber.tag("FileViewModel").d("deleteSubfolder end")
             }
-        Log.d("FileViewModel", "deleteSubfolder return")
+        Timber.tag("FileViewModel").d("deleteSubfolder return")
     }
 
     fun deleteLink(userLinkuId: Long) {
-        Log.d("FileViewModel", "deleteLink")
+        Timber.tag("FileViewModel").d("deleteLink")
 
         val requestedFolderId = _folderLinksRequest.value?.folderId
 
@@ -1396,10 +1396,10 @@ class FileViewModel @Inject constructor(
         _errorMessage.value = null
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "deleteLink launch")
+            Timber.tag("FileViewModel").d("deleteLink launch")
 
             try {
-                Log.d("FileViewModel", "deleteLink try")
+                Timber.tag("FileViewModel").d("deleteLink try")
 
                 folderRepository.deleteLink(userLinkuId)
 
@@ -1413,37 +1413,37 @@ class FileViewModel @Inject constructor(
                 }
                 requestedFolderId?.let(::refreshLinks)
 
-                Log.d("FileViewModel", "deleteLink try result")
+                Timber.tag("FileViewModel").d("deleteLink try result")
 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.d("FileViewModel", "deleteLink catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "deleteLink catch")
 
                 _errorMessage.value = e.message
 
             } finally {
-                Log.d("FileViewModel", "deleteLink finally")
+                Timber.tag("FileViewModel").d("deleteLink finally")
 
                 stopLoading()
             }
         }
 
-        Log.d("FileViewModel", "deleteLink return")
+        Timber.tag("FileViewModel").d("deleteLink return")
     }
 
 
     fun deleteNotCategorizationLink(userLinkuId: Long) {
-        Log.d("FileViewModel", "deleteLink")
+        Timber.tag("FileViewModel").d("deleteLink")
 
         startLoading()
         _errorMessage.value = null
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "deleteLink launch")
+            Timber.tag("FileViewModel").d("deleteLink launch")
 
             try {
-                Log.d("FileViewModel", "deleteLink try")
+                Timber.tag("FileViewModel").d("deleteLink try")
 
                 folderRepository.deleteLink(userLinkuId)
 
@@ -1451,15 +1451,15 @@ class FileViewModel @Inject constructor(
                     it.filter { it.userLinkuId != userLinkuId }
                 }
 
-                Log.d("FileViewModel", "deleteLink try result")
+                Timber.tag("FileViewModel").d("deleteLink try result")
 
             } catch (e: Exception) {
-                Log.d("FileViewModel", "deleteLink catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "deleteLink catch")
 
                 _errorMessage.value = e.message
 
             } finally {
-                Log.d("FileViewModel", "deleteLink finally")
+                Timber.tag("FileViewModel").d("deleteLink finally")
 
                 stopLoading()
             }
@@ -1526,37 +1526,37 @@ class FileViewModel @Inject constructor(
      * @return 반환 시점까지 생성된 초대 링크이며, 아직 생성되지 않았거나 실패하면 `null`입니다.
      */
     fun makeInvitationLink(folderId: Long): String? {
-        Log.d("FileViewModel", "makeInvitationLink")
+        Timber.tag("FileViewModel").d("makeInvitationLink")
 
         var link: String? = null
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "makeInvitationLink launch")
+            Timber.tag("FileViewModel").d("makeInvitationLink launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
 
-                Log.d("FileViewModel", "makeInvitationLink try")
+                Timber.tag("FileViewModel").d("makeInvitationLink try")
 
                 val token = folderRepository.makeInvitationLink(folderId)
                 link = buildInvitationLink(token)
 
-                Log.d("FileViewModel", "makeInvitationLink try result: true")
+                Timber.tag("FileViewModel").d("makeInvitationLink try result: true")
 
             } catch (e: Exception) {
-                Log.e("FileViewModel", "makeInvitationLink catch: $e.message")
+                Timber.tag("FileViewModel").e(e, "makeInvitationLink catch")
                 _errorMessage.value = e.message
                 link = null
 
             } finally {
-                Log.d("FileViewModel", "makeInvitationLink finally")
+                Timber.tag("FileViewModel").d("makeInvitationLink finally")
                 stopLoading()
             }
         }
 
-        Log.d("FileViewModel", "makeInvitationLink return")
+        Timber.tag("FileViewModel").d("makeInvitationLink return")
 
         return link
     }
@@ -1576,22 +1576,22 @@ class FileViewModel @Inject constructor(
         onSuccess: (String) -> Unit,
         onFailure: (Throwable) -> Unit = {}
     ) {
-        Log.d("FileViewModel", "createInvitationLink")
+        Timber.tag("FileViewModel").d("createInvitationLink")
 
         invitationLinkCreateJob?.cancel()
         val request = viewModelScope.launch {
-            Log.d("FileViewModel", "createInvitationLink launch")
+            Timber.tag("FileViewModel").d("createInvitationLink launch")
 
             try {
                 val link = buildInvitationLink(folderRepository.makeInvitationLink(folderId))
                 analyticsLogger.log(AnalyticsEvent.FolderShared(ShareMethod.DEEPLINK))
                 onSuccess(link)
 
-                Log.d("FileViewModel", "createInvitationLink result: true")
+                Timber.tag("FileViewModel").d("createInvitationLink result: true")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("FileViewModel", "createInvitationLink catch: $e")
+                Timber.tag("FileViewModel").e(e, "createInvitationLink catch")
                 onFailure(e)
             }
         }
@@ -1613,7 +1613,7 @@ class FileViewModel @Inject constructor(
     }
 
     fun deactivateInvitationLink(folderId: Long) {
-        Log.d("FileViewModel", "deactivateInvitationLink")
+        Timber.tag("FileViewModel").d("deactivateInvitationLink")
 
         viewModelScope.launch {
             startLoading()
@@ -1622,7 +1622,7 @@ class FileViewModel @Inject constructor(
             try {
                 folderRepository.deactivateInvitationLink(folderId)
             } catch (e: Exception) {
-                Log.e("FileViewModel", "deactivateInvitationLink catch: $e")
+                Timber.tag("FileViewModel").e(e, "deactivateInvitationLink catch")
                 _errorMessage.value = e.message
             } finally {
                 stopLoading()
@@ -1631,7 +1631,7 @@ class FileViewModel @Inject constructor(
     }
 
     fun getInvitationInfo(token: String) {
-        Log.d("FileViewModel", "getInvitationInfo")
+        Timber.tag("FileViewModel").d("getInvitationInfo")
 
         viewModelScope.launch {
             startLoading()
@@ -1646,7 +1646,7 @@ class FileViewModel @Inject constructor(
 
                 _invitationInfo.value = invitationRepository.getInvitationInfo(token)
             } catch (e: Exception) {
-                Log.e("FileViewModel", "getInvitationInfo catch: $e")
+                Timber.tag("FileViewModel").e(e, "getInvitationInfo catch")
                 _errorMessage.value = e.message
             } finally {
                 stopLoading()
@@ -1656,16 +1656,16 @@ class FileViewModel @Inject constructor(
 
     // 폴더 공유 받기
     fun receiveSharedFolder(folderId: Long){
-        Log.d("FileViewModel", "receiveSharedFolder")
+        Timber.tag("FileViewModel").d("receiveSharedFolder")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "receiveSharedFolder launch")
+            Timber.tag("FileViewModel").d("receiveSharedFolder launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "receiveSharedFolder try")
+                Timber.tag("FileViewModel").d("receiveSharedFolder try")
 
                 val userId = authPreference.getUserId()
 
@@ -1677,18 +1677,18 @@ class FileViewModel @Inject constructor(
 
                 _sharedTopFolders.value = folderRepository.getSharedFolders()
 
-                Log.d("FileViewModel", "receiveSharedFolder well done")
+                Timber.tag("FileViewModel").d("receiveSharedFolder well done")
             }catch (e: Exception){
-                Log.d("FileViewModel", "receiveSharedFolder catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "receiveSharedFolder catch")
 
                 _errorMessage.value = e.message
             }finally {
-                Log.d("FileViewModel", "receiveSharedFolder finally")
+                Timber.tag("FileViewModel").d("receiveSharedFolder finally")
 
                 stopLoading()
             }
         }
-        Log.d("FileViewModel", "receiveSharedFolder return")
+        Timber.tag("FileViewModel").d("receiveSharedFolder return")
     }
 
     /**
@@ -1704,11 +1704,11 @@ class FileViewModel @Inject constructor(
     suspend fun receiveSharedFolderInvitation(
         token: String,
     ): AcceptSharedFolderInvitationResult {
-        Log.d("FileViewModel", "receiveSharedFolderInvitation")
+        Timber.tag("FileViewModel").d("receiveSharedFolderInvitation")
 
         receiveSharedFolderInvitationJob?.cancel()
         val request = viewModelScope.async(start = CoroutineStart.LAZY) {
-            Log.d("FileViewModel", "receiveSharedFolderInvitation launch")
+            Timber.tag("FileViewModel").d("receiveSharedFolderInvitation launch")
 
             startLoading()
             _errorMessage.value = null
@@ -1726,12 +1726,12 @@ class FileViewModel @Inject constructor(
 
                 result.updateSharedFolderInvitationState()
 
-                Log.d("FileViewModel", "receiveSharedFolderInvitation well done")
+                Timber.tag("FileViewModel").d("receiveSharedFolderInvitation well done")
                 result
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.d("FileViewModel", "receiveSharedFolderInvitation catch: $e")
+                Timber.tag("FileViewModel").d(e, "receiveSharedFolderInvitation catch")
                 _errorMessage.value = e.message
                 AcceptSharedFolderInvitationResult.Failure(e)
             } finally {
@@ -1784,21 +1784,21 @@ class FileViewModel @Inject constructor(
     }
     // 공개 전환
     fun folderToShare(folder: FolderSimpleInfo){
-        Log.d("FileViewModel", "folderToShare")
+        Timber.tag("FileViewModel").d("folderToShare")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "folderToShare launch")
+            Timber.tag("FileViewModel").d("folderToShare launch")
 
             startLoading()
             _errorMessage.value = null
 
             try {
-                Log.d("FileViewModel", "folderToShare try")
+                Timber.tag("FileViewModel").d("folderToShare try")
 
                 val isPrivate = folder.isSharing == "private"
 
                 if (isPrivate) {
-                    Log.d("FileViewModel", "folderToShare isPrivate true")
+                    Timber.tag("FileViewModel").d("folderToShare isPrivate true")
 
                     //folderRepository.setFolderPublicPermission(folder.folderId)
 
@@ -1812,18 +1812,18 @@ class FileViewModel @Inject constructor(
                         }
                     }
                 }
-                Log.d("FileViewModel", "folderToShare try result")
+                Timber.tag("FileViewModel").d("folderToShare try result")
             } catch (e: Exception) {
-                Log.d("FileViewModel", "folderToShare catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "folderToShare catch")
 
                 _errorMessage.value = e.message
             } finally {
-                Log.d("FileViewModel", "folderToShare finally")
+                Timber.tag("FileViewModel").d("folderToShare finally")
 
                 stopLoading()
             }
         }
-        Log.d("FileViewModel", "folderToShare return")
+        Timber.tag("FileViewModel").d("folderToShare return")
 
     }
     /**
@@ -1835,21 +1835,21 @@ class FileViewModel @Inject constructor(
         folder: FolderSimpleInfo,
         onFinished: () -> Unit = {},
     ){
-        Log.d("FileViewModel", "folderToPrivate")
+        Timber.tag("FileViewModel").d("folderToPrivate")
 
         viewModelScope.launch {
-            Log.d("FileViewModel", "folderToPrivate launch")
+            Timber.tag("FileViewModel").d("folderToPrivate launch")
 
             startLoading()
             _errorMessage.value = null
 
             try{
-                Log.d("FileViewModel", "folderToPrivate try")
+                Timber.tag("FileViewModel").d("folderToPrivate try")
 
                 val isSharing = folder.isSharing == "share"
 
                 if(isSharing){
-                    Log.d("FileViewModel", "folderToPrivate isSharing true")
+                    Timber.tag("FileViewModel").d("folderToPrivate isSharing true")
 
                     folderRepository.setFolderPrivatePermission(folder.folderId)
 
@@ -1864,21 +1864,21 @@ class FileViewModel @Inject constructor(
                     }
                 }
 
-                Log.d("FileViewModel", "folderToPrivate try result")
+                Timber.tag("FileViewModel").d("folderToPrivate try result")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception){
-                Log.d("FileViewModel", "folderToPrivate catch: $e.message")
+                Timber.tag("FileViewModel").d(e, "folderToPrivate catch")
 
                 _errorMessage.value = e.message
             }finally {
-                Log.d("FileViewModel", "folderToPrivate finally")
+                Timber.tag("FileViewModel").d("folderToPrivate finally")
 
                 stopLoading()
                 onFinished()
             }
         }
-        Log.d("FileViewModel", "folderToPrivate return")
+        Timber.tag("FileViewModel").d("folderToPrivate return")
     }
 
     // ---------- share method ----------

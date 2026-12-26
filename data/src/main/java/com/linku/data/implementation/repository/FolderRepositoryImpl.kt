@@ -1,6 +1,5 @@
 package com.linku.data.implementation.repository
 
-import android.util.Log
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -27,6 +26,7 @@ import com.linku.data.mapper.toRequestDto
 import com.linku.data.preference.FolderSortPreference
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
+import timber.log.Timber
 
 class FolderRepositoryImpl @Inject constructor(
     private val serverApi: ServerApi,
@@ -41,12 +41,12 @@ class FolderRepositoryImpl @Inject constructor(
         folderId: Long,
         isBookmarked: Boolean
     ): Boolean {
-        Log.d("FolderRepositoryImpl", "updateBookmark folderId: $folderId, isBookmarked: $isBookmarked")
+        Timber.tag("FolderRepositoryImpl").d("updateBookmark folderId: $folderId, isBookmarked: $isBookmarked")
 
         var folderResponse = false
 
         try {
-            Log.d("FolderRepositoryImpl", "updateBookmark try")
+            Timber.tag("FolderRepositoryImpl").d("updateBookmark try")
 
             safeApiCall(
                 apiCall = {
@@ -61,25 +61,25 @@ class FolderRepositoryImpl @Inject constructor(
                 throw it
             }
 
-            Log.d("FolderRepositoryImpl", "updateBookmark response: $folderResponse")
+            Timber.tag("FolderRepositoryImpl").d("updateBookmark response: $folderResponse")
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "updateBookmark error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "updateBookmark error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "updateBookmark return: $folderResponse")
+        Timber.tag("FolderRepositoryImpl").d("updateBookmark return: $folderResponse")
 
         return folderResponse
     }
 
     // 중분류 폴더 조회
     override suspend fun getParentfolders(sort: String?): List<FolderSimpleInfo> {
-        Log.d("FolderRepositoryImpl", "getParentfolders")
+        Timber.tag("FolderRepositoryImpl").d("getParentfolders")
 
         var folderList: List<FolderSimpleInfo> = emptyList()
 
         try {
-            Log.d("FolderRepositoryImpl", "getParentfolders try")
+            Timber.tag("FolderRepositoryImpl").d("getParentfolders try")
 
             safeApiCall(
                 apiCall = { serverApi.getParentfolders(sort ?: ParentFolderSort.NAME.query) }
@@ -89,13 +89,13 @@ class FolderRepositoryImpl @Inject constructor(
                 throw it
             }
 
-            Log.d("FolderRepositoryImpl", "getParentfolders response: $folderList")
+            Timber.tag("FolderRepositoryImpl").d("getParentfolders response: $folderList")
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "getParentfolders error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "getParentfolders error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "getParentfolders return: $folderList")
+        Timber.tag("FolderRepositoryImpl").d("getParentfolders return: $folderList")
 
         return folderList
     }
@@ -103,7 +103,7 @@ class FolderRepositoryImpl @Inject constructor(
     override suspend fun getParentFoldersBySort(
         sort: ParentFolderSort,
     ): List<FolderSimpleInfo> {
-        Log.d("FolderRepositoryImpl", "getParentFoldersBySort sort: ${sort.query}")
+        Timber.tag("FolderRepositoryImpl").d("getParentFoldersBySort sort: ${sort.query}")
 
         return safeApiCall {
             serverApi.getParentFoldersBySort(sort.query)
@@ -120,12 +120,12 @@ class FolderRepositoryImpl @Inject constructor(
     override suspend fun getSubfolders(
         parentFolderId: Long
     ): List<FolderSimpleInfo> {
-        Log.d("FolderRepositoryImpl", "getSubfolders parentFolderId: $parentFolderId")
+        Timber.tag("FolderRepositoryImpl").d("getSubfolders parentFolderId: $parentFolderId")
 
         var folderList: List<FolderSimpleInfo> = emptyList()
 
         try {
-            Log.d("FolderRepositoryImpl", "getSubfolders try")
+            Timber.tag("FolderRepositoryImpl").d("getSubfolders try")
 
             safeApiCall(
                 apiCall = { serverApi.getSubfolders(parentFolderId) }
@@ -135,13 +135,13 @@ class FolderRepositoryImpl @Inject constructor(
                 throw it
             }
 
-            Log.d("FolderRepositoryImpl", "getSubfolders response: $folderList")
+            Timber.tag("FolderRepositoryImpl").d("getSubfolders response: $folderList")
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "getSubfolders error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "getSubfolders error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "getSubfolders return: $folderList")
+        Timber.tag("FolderRepositoryImpl").d("getSubfolders return: $folderList")
 
         return folderList
     }
@@ -155,38 +155,38 @@ class FolderRepositoryImpl @Inject constructor(
         onGetFolders: (List<FolderSimpleInfo>) -> Unit,
         onGetLinks: (List<LinkItemInfo>) -> Unit
     ): String? {
-        Log.d("FolderRepositoryImpl", "getLinksFolders folderId: $folderId, limit: $limit, cursor: $cursor")
+        Timber.tag("FolderRepositoryImpl").d("getLinksFolders folderId: $folderId, limit: $limit, cursor: $cursor")
 
         var nextCursor: String? = null
 
         try {
-            Log.d("FolderRepositoryImpl", "getLinksFolders try")
+            Timber.tag("FolderRepositoryImpl").d("getLinksFolders try")
 
             safeApiCall(
                 apiCall = { serverApi.getLinksFolders(folderId, limit, cursor, sort) }
             ).onSuccess { response ->
-                Log.d("FolderRepositoryImpl", "getLinksFolders response: $response")
+                Timber.tag("FolderRepositoryImpl").d("getLinksFolders response: $response")
 
                 onGetFolders(response.folders.map { it.toDomain(folderId) })
 
-                Log.d("FolderRepositoryImpl", "getLinksFolders well done onGetFolders(${response.folders})")
+                Timber.tag("FolderRepositoryImpl").d("getLinksFolders well done onGetFolders(${response.folders})")
 
                 onGetLinks(response.links.map { it.toDomain(folderId) })
 
-                Log.d("FolderRepositoryImpl", "getLinksFolders well done onGetLinks(${response.links})")
+                Timber.tag("FolderRepositoryImpl").d("getLinksFolders well done onGetLinks(${response.links})")
 
                 nextCursor = response.nextCursor
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "getLinksFolders error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "getLinksFolders error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "getLinksFolders next cursor: $nextCursor")
+        Timber.tag("FolderRepositoryImpl").d("getLinksFolders next cursor: $nextCursor")
 
-        Log.d("FolderRepositoryImpl", "getLinksFolders return")
+        Timber.tag("FolderRepositoryImpl").d("getLinksFolders return")
 
         return nextCursor
     }
@@ -212,12 +212,12 @@ class FolderRepositoryImpl @Inject constructor(
         parentFolderId: Long,
         folderName: String
     ): FolderInfo {
-        Log.d("FolderRepositoryImpl", "createSubfolder parentFolderId: $parentFolderId, folderName: $folderName")
+        Timber.tag("FolderRepositoryImpl").d("createSubfolder parentFolderId: $parentFolderId, folderName: $folderName")
 
         lateinit var response: FolderInfo
 
         try {
-            Log.d("FolderRepositoryImpl", "createSubfolder try")
+            Timber.tag("FolderRepositoryImpl").d("createSubfolder try")
 
             safeApiCall(
                 apiCall = {
@@ -228,16 +228,16 @@ class FolderRepositoryImpl @Inject constructor(
                 }
             ).onSuccess {
                 response = it.toDomain()
-                Log.d("FolderRepositoryImpl", "createSubfolder response: $response")
+                Timber.tag("FolderRepositoryImpl").d("createSubfolder response: $response")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "createSubfolder error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "createSubfolder error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "createSubfolder return: $response")
+        Timber.tag("FolderRepositoryImpl").d("createSubfolder return: $response")
 
         return response
     }
@@ -247,12 +247,12 @@ class FolderRepositoryImpl @Inject constructor(
         folderId: Long,
         folderName: String
     ): FolderInfo {
-        Log.d("FolderRepositoryImpl", "updateSubfolder folderId: $folderId, folderName: $folderName")
+        Timber.tag("FolderRepositoryImpl").d("updateSubfolder folderId: $folderId, folderName: $folderName")
 
         lateinit var response: FolderInfo
 
         try {
-            Log.d("FolderRepositoryImpl", "updateSubfolder try")
+            Timber.tag("FolderRepositoryImpl").d("updateSubfolder try")
 
             safeApiCall(
                 apiCall = {
@@ -263,62 +263,59 @@ class FolderRepositoryImpl @Inject constructor(
                 }
             ).onSuccess {
                 response = it.toDomain()
-                Log.d("FolderRepositoryImpl", "updateSubfolder response: $response")
+                Timber.tag("FolderRepositoryImpl").d("updateSubfolder response: $response")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "updateSubfolder error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "updateSubfolder error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "updateSubfolder return: $response")
+        Timber.tag("FolderRepositoryImpl").d("updateSubfolder return: $response")
 
         return response
     }
 
     // 하위 폴더 삭제
     override suspend fun deleteSubfolder(folderId: Long) {
-        Log.d("FolderRepositoryImpl", "deleteSubfolder folderId: $folderId")
+        Timber.tag("FolderRepositoryImpl").d("deleteSubfolder folderId: $folderId")
 
         try {
-            Log.d("FolderRepositoryImpl", "deleteSubfolder try")
+            Timber.tag("FolderRepositoryImpl").d("deleteSubfolder try")
 
             safeApiCallUnit { serverApi.deleteSubfolder(folderId) }
                 .onFailure { throw it }
 
-            Log.d("FolderRepositoryImpl", "deleteSubfolder well done")
+            Timber.tag("FolderRepositoryImpl").d("deleteSubfolder well done")
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "deleteSubfolder error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "deleteSubfolder error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "deleteSubfolder return")
+        Timber.tag("FolderRepositoryImpl").d("deleteSubfolder return")
     }
 
     // 공유 받은 폴더 목록 조회
     override suspend fun getSharedFolders(): List<SharedFolderInfo> {
-        Log.d("FolderRepositoryImpl", "getSharedFolders")
+        Timber.tag("FolderRepositoryImpl").d("getSharedFolders")
 
         var folderList: List<SharedFolderInfo> = emptyList()
 
         try {
-            Log.d("FolderRepositoryImpl", "getSharedFolders try")
+            Timber.tag("FolderRepositoryImpl").d("getSharedFolders try")
 
             safeApiCall(
                 apiCall = { serverApi.getSharedFolders() }
             ).onSuccess { dtoList ->
                 folderList = dtoList.map { it.toDomain() }
-                Log.d("FolderRepositoryImpl", "getSharedFolders response: $folderList")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "error")
             throw e
         }
-
-        Log.d("FolderRepositoryImpl", "getSharedFolders return: $folderList")
 
         return folderList
     }
@@ -336,107 +333,104 @@ class FolderRepositoryImpl @Inject constructor(
     }
 
     override suspend fun leaveOwnedSharedFolder(folderId: Long) {
-        Log.d("FolderRepositoryImpl", "leaveOwnedSharedFolder folderId: $folderId")
+        Timber.tag("FolderRepositoryImpl").d("leaveOwnedSharedFolder folderId: $folderId")
 
         safeApiCallUnit { serverApi.leaveOwnedSharedFolder(folderId) }
             .getOrThrow()
     }
 
     override suspend fun leaveReceivedSharedFolder(folderId: Long) {
-        Log.d("FolderRepositoryImpl", "leaveReceivedSharedFolder folderId: $folderId")
+        Timber.tag("FolderRepositoryImpl").d("leaveReceivedSharedFolder folderId: $folderId")
 
         try {
-            Log.d("FolderRepositoryImpl", "leaveReceivedSharedFolder try")
+            Timber.tag("FolderRepositoryImpl").d("leaveReceivedSharedFolder try")
 
             safeApiCallUnit { serverApi.leaveReceivedSharedFolder(folderId) }
                 .onFailure { throw it }
 
-            Log.d("FolderRepositoryImpl", "leaveReceivedSharedFolder well done")
+            Timber.tag("FolderRepositoryImpl").d("leaveReceivedSharedFolder well done")
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "leaveReceivedSharedFolder error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "leaveReceivedSharedFolder error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "leaveReceivedSharedFolder return")
+        Timber.tag("FolderRepositoryImpl").d("leaveReceivedSharedFolder return")
     }
 
     // 폴더 공유(뷰어 권한 설정)
     override suspend fun setFolderViewerPermission(folderId: Long): SharedFolderSimpleInfo {
-        Log.d("FolderRepositoryImpl", "setFolderViewerPermission folderId: $folderId")
+        Timber.tag("FolderRepositoryImpl").d("setFolderViewerPermission folderId: $folderId")
 
         lateinit var response: SharedFolderSimpleInfo
 
         try {
-            Log.d("FolderRepositoryImpl", "setFolderViewerPermission try")
+            Timber.tag("FolderRepositoryImpl").d("setFolderViewerPermission try")
 
             safeApiCall(
                 apiCall = { serverApi.setFolderViewerPermission(folderId) }
             ).onSuccess {
                 response = it.toDomain()
-                Log.d("FolderRepositoryImpl", "setFolderViewerPermission response: $response")
+                Timber.tag("FolderRepositoryImpl").d("setFolderViewerPermission response: $response")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "setFolderViewerPermission error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "setFolderViewerPermission error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "setFolderViewerPermission return: $response")
+        Timber.tag("FolderRepositoryImpl").d("setFolderViewerPermission return: $response")
 
         return response
     }
 
     // 폴더 비공개 전환
     override suspend fun setFolderPrivatePermission(folderId: Long): SharedFolderSimpleInfo {
-        Log.d("FolderRepositoryImpl", "setFolderPrivatePermission folderId: $folderId")
+        Timber.tag("FolderRepositoryImpl").d("setFolderPrivatePermission folderId: $folderId")
 
         lateinit var response: SharedFolderSimpleInfo
 
         try {
-            Log.d("FolderRepositoryImpl", "setFolderPrivatePermission try")
+            Timber.tag("FolderRepositoryImpl").d("setFolderPrivatePermission try")
 
             safeApiCall(
                 apiCall = { serverApi.setFolderPrivate(folderId) }
             ).onSuccess {
                 response = it.toDomain()
-                Log.d("FolderRepositoryImpl", "setFolderPrivatePermission response: $response")
+                Timber.tag("FolderRepositoryImpl").d("setFolderPrivatePermission response: $response")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "setFolderPrivatePermission error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "setFolderPrivatePermission error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "setFolderPrivatePermission return: $response")
+        Timber.tag("FolderRepositoryImpl").d("setFolderPrivatePermission return: $response")
 
         return response
     }
 
     // 폴더 뷰어 전체 조회
     override suspend fun getFolderViewers(folderId: Long): List<FolderPermissionInfo> {
-        Log.d("FolderRepositoryImpl", "getFolderViewers folderId: $folderId")
+        Timber.tag("FolderRepositoryImpl").d("getFolderViewers folderId: $folderId")
 
         var response: List<FolderPermissionInfo> = emptyList()
 
         try {
-            Log.d("FolderRepositoryImpl", "getFolderViewers try")
+            Timber.tag("FolderRepositoryImpl").d("getFolderViewers try")
 
             safeApiCall(
                 apiCall = { serverApi.getFolderViewers(folderId) }
             ).onSuccess { dtoList ->
                 response = dtoList.map { it.toDomain() }
-                Log.d("FolderRepositoryImpl", "getFolderViewers response: $response")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "getFolderViewers error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "getFolderViewers error")
             throw e
         }
-
-        Log.d("FolderRepositoryImpl", "getFolderViewers return: $response")
 
         return response
     }
@@ -447,10 +441,10 @@ class FolderRepositoryImpl @Inject constructor(
         userFolderId: Long,
         body: FolderPermission
     ) {
-        Log.d("FolderRepositoryImpl", "updateViewerPermission folderId: $folderId, userFolderId: $userFolderId, body: $body")
+        Timber.tag("FolderRepositoryImpl").d("updateViewerPermission folderId: $folderId, userFolderId: $userFolderId, body: $body")
 
         try {
-            Log.d("FolderRepositoryImpl", "updateViewerPermission try")
+            Timber.tag("FolderRepositoryImpl").d("updateViewerPermission try")
 
             safeApiCall(
                 apiCall = {
@@ -460,16 +454,16 @@ class FolderRepositoryImpl @Inject constructor(
                     )
                 }
             ).onSuccess {
-                Log.d("FolderRepositoryImpl", "updateViewerPermission well done")
+                Timber.tag("FolderRepositoryImpl").d("updateViewerPermission well done")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "updateViewerPermission error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "updateViewerPermission error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "updateViewerPermission return")
+        Timber.tag("FolderRepositoryImpl").d("updateViewerPermission return")
     }
 
     /**
@@ -483,10 +477,10 @@ class FolderRepositoryImpl @Inject constructor(
         linku: LinkItemInfo,
         folderId: Long
     ): LinkItemInfo {
-        Log.d("FolderRepositoryImpl", "updateLinkFolder linku: $linku, folderId: $folderId")
+        Timber.tag("FolderRepositoryImpl").d("updateLinkFolder linku: $linku, folderId: $folderId")
 
         try {
-            Log.d("FolderRepositoryImpl", "updateLinkFolder try")
+            Timber.tag("FolderRepositoryImpl").d("updateLinkFolder try")
 
             safeApiCall(
                 apiCall = {
@@ -496,16 +490,16 @@ class FolderRepositoryImpl @Inject constructor(
                     )
                 }
             ).onSuccess { result ->
-                Log.d("FolderRepositoryImpl", "updateLinkFolder response: $result")
+                Timber.tag("FolderRepositoryImpl").d("updateLinkFolder response: $result")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "updateLinkFolder error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "updateLinkFolder error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "updateLinkFolder return: $linku")
+        Timber.tag("FolderRepositoryImpl").d("updateLinkFolder return: $linku")
         return linku //TODO: 지민님께 왜 result를 안 던지고 이걸 던진 이유 물어보기!
     }
 
@@ -515,7 +509,7 @@ class FolderRepositoryImpl @Inject constructor(
      * @param userLinkuId 삭제할 사용자 저장 링크 ID
      */
     override suspend fun deleteLink(userLinkuId: Long) {
-        Log.d("FolderRepositoryImpl", "deleteLink userLinkuId: $userLinkuId")
+        Timber.tag("FolderRepositoryImpl").d("deleteLink userLinkuId: $userLinkuId")
 
         safeApiCallUnit {
             serverApi.deleteLink(userLinkuId = userLinkuId)
@@ -536,30 +530,30 @@ class FolderRepositoryImpl @Inject constructor(
 
     // 폴더 트리 조회
     override suspend fun getMyFolderTree(): List<FolderSimpleInfo> {
-        Log.d("FolderRepositoryImpl", "getMyFolderTree")
+        Timber.tag("FolderRepositoryImpl").d("getMyFolderTree")
 
         var tree: List<FolderSimpleInfo> = emptyList()
 
         try {
-            Log.d("FolderRepositoryImpl", "getMyFolderTree try")
+            Timber.tag("FolderRepositoryImpl").d("getMyFolderTree try")
 
             safeApiCall(
                 apiCall = {
-                    Log.d("FolderRepositoryImpl", "getMyFolderTree getMyFolders api")
+                    Timber.tag("FolderRepositoryImpl").d("getMyFolderTree getMyFolders api")
                     serverApi.getMyFolders()
                 }
             ).onSuccess {
                 tree = folderTreeConverter(it)
-                Log.d("FolderRepositoryImpl", "getMyFolderTree response: $tree")
+                Timber.tag("FolderRepositoryImpl").d("getMyFolderTree response: $tree")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.d("FolderRepositoryImpl", "getMyFolderTree error: $e")
+            Timber.tag("FolderRepositoryImpl").d(e, "getMyFolderTree error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "getMyFolderTree return: $tree")
+        Timber.tag("FolderRepositoryImpl").d("getMyFolderTree return: $tree")
 
         return tree
     }
@@ -574,51 +568,51 @@ class FolderRepositoryImpl @Inject constructor(
      * @throws Exception 초대 토큰 생성 요청이 실패한 경우
      */
     override suspend fun makeInvitationLink(folderId: Long): String {
-        Log.d("FolderRepositoryImpl", "makeInvitationLink folderId: $folderId")
+        Timber.tag("FolderRepositoryImpl").d("makeInvitationLink folderId: $folderId")
 
         var link = ""
 
         // 초대 토큰은 공유 폴더 접근 자격 정보이므로 로그에는 실제 값 대신 성공 여부만 남깁니다.
         try {
-            Log.d("FolderRepositoryImpl", "makeInvitationLink try")
+            Timber.tag("FolderRepositoryImpl").d("makeInvitationLink try")
 
             safeApiCall(
                 apiCall = {
-                    Log.d("FolderRepositoryImpl", "makeInvitationLink makeInvitationLinkApi api")
+                    Timber.tag("FolderRepositoryImpl").d("makeInvitationLink makeInvitationLinkApi api")
                     serverApi.makeInvitationLinkApi(folderId)
                 }
             ).onSuccess {
                 link = it
-                Log.d("FolderRepositoryImpl", "makeInvitationLink response: true")
+                Timber.tag("FolderRepositoryImpl").d("makeInvitationLink response: true")
             }.onFailure {
                 throw it
             }
         } catch (e: Exception) {
-            Log.e("FolderRepositoryImpl", "makeInvitationLink error: $e")
+            Timber.tag("FolderRepositoryImpl").e(e, "makeInvitationLink error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "makeInvitationLink return: true")
+        Timber.tag("FolderRepositoryImpl").d("makeInvitationLink return: true")
 
         return link
     }
 
     override suspend fun deactivateInvitationLink(folderId: Long) {
-        Log.d("FolderRepositoryImpl", "deactivateInvitationLink folderId: $folderId")
+        Timber.tag("FolderRepositoryImpl").d("deactivateInvitationLink folderId: $folderId")
 
         try {
-            Log.d("FolderRepositoryImpl", "deactivateInvitationLink try")
+            Timber.tag("FolderRepositoryImpl").d("deactivateInvitationLink try")
 
             safeApiCallUnit { serverApi.deactivateInvitationLink(folderId) }
                 .onFailure { throw it }
 
-            Log.d("FolderRepositoryImpl", "deactivateInvitationLink well done")
+            Timber.tag("FolderRepositoryImpl").d("deactivateInvitationLink well done")
         } catch (e: Exception) {
-            Log.e("FolderRepositoryImpl", "deactivateInvitationLink error: $e")
+            Timber.tag("FolderRepositoryImpl").e(e, "deactivateInvitationLink error")
             throw e
         }
 
-        Log.d("FolderRepositoryImpl", "deactivateInvitationLink return")
+        Timber.tag("FolderRepositoryImpl").d("deactivateInvitationLink return")
     }
 
     private companion object {

@@ -3,7 +3,6 @@ package com.linku
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.graphics.BitmapFactory
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -14,6 +13,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 
 @AndroidEntryPoint
@@ -32,9 +32,6 @@ class LinkUFireBaseMessageService : FirebaseMessagingService() {
     //FireBase에서 새 토큰이 발급되었을 때 호출되는 콜백
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        if (BuildConfig.DEBUG) {
-            Log.d("FCM Token", token)
-        }
 
         externalScope.launch {
             alarmRepository.registerFCMToken(token)
@@ -49,7 +46,7 @@ class LinkUFireBaseMessageService : FirebaseMessagingService() {
 
             // 푸시알림 활성화 안되어있으면 종료
             if (!notificationPreference.isMasterNotificationEnabled()) {
-                Log.e("FCM", "master notification off")
+                Timber.tag("FCM").e("master notification off")
                 return@launch
             }
 
@@ -72,16 +69,8 @@ class LinkUFireBaseMessageService : FirebaseMessagingService() {
                     "알림 데이터에 alarmId가 없습니다."
                 }
 
-                if (BuildConfig.DEBUG) {
-                    Log.d("FCM", """
-                    FCM 수신
-                    alarmId: $alarmId
-                    title: $title
-                    body: $body
-                    targetId: $targetId
-                    """.trimIndent()
-                    )
-                }
+                // 제목과 본문에는 닉네임이 들어갈 수 있어 ID만 기록
+                Timber.tag("FCM").d("FCM 수신 alarmId: $alarmId, targetId: $targetId")
 
                 // requestCode가 동일하면 FLAG_UPDATE_CURRENT가 기존 PendingIntent의 extras를
                 // 덮어써서, 먼저 쌓인 알림이 마지막 알림의 목적지로 이동하는 버그가 발생함.
@@ -123,7 +112,7 @@ class LinkUFireBaseMessageService : FirebaseMessagingService() {
                     .notify(notificationId, notification)
 
             } catch (e: IllegalArgumentException) {
-                Log.e("FCM", "FCM 메시지 처리 실패: ${e.message}")
+                Timber.tag("FCM").e(e, "FCM 메시지 처리 실패")
             }
         }
     }

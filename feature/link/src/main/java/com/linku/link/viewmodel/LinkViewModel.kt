@@ -1,6 +1,5 @@
 package com.linku.link.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.analytics.AnalyticsEvent
@@ -31,6 +30,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 @HiltViewModel
 class LinkViewModel @Inject constructor(
@@ -138,7 +138,7 @@ class LinkViewModel @Inject constructor(
                 if (isCurrentUserBasicsRequest(requestId)) {
                     _uiState.update { state -> state.copy(isUserJobReady = false) }
                 }
-                Log.e("LinkViewModel", "loadUserBasics failed", error)
+                Timber.tag("LinkViewModel").e(error, "loadUserBasics failed")
             }
         }
 
@@ -236,7 +236,7 @@ class LinkViewModel @Inject constructor(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    Log.e("LinkViewModel", "failed to read user before saving link", error)
+                    Timber.tag("LinkViewModel").e(error, "failed to read user before saving link")
                     null
                 }
 
@@ -263,7 +263,7 @@ class LinkViewModel @Inject constructor(
                         } catch (error: CancellationException) {
                             throw error
                         } catch (error: Exception) {
-                            Log.e("LinkViewModel", "save link failed", error)
+                            Timber.tag("LinkViewModel").e(error, "save link failed")
                             sendToast("링크 저장에 실패했어요. 다시 시도해 주세요.")
                             onFailed(error)
                         }
@@ -313,7 +313,7 @@ class LinkViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                Log.e("LinkViewModel", "failed to persist saved link URL", error)
+                Timber.tag("LinkViewModel").e(error, "failed to persist saved link URL")
             }
         }
 
@@ -362,7 +362,7 @@ class LinkViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                Log.e("LinkViewModel", "load link edit categories failed", error)
+                Timber.tag("LinkViewModel").e(error, "load link edit categories failed")
             } finally {
                 _uiState.update { state ->
                     state.copy(isLoadingLinkEditCategories = false)
@@ -434,7 +434,7 @@ class LinkViewModel @Inject constructor(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    Log.e("LinkViewModel", "refresh detail failed", error)
+                    Timber.tag("LinkViewModel").e(error, "refresh detail failed")
                 }
             }
 
@@ -467,7 +467,7 @@ class LinkViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                Log.e("LinkViewModel", "load detail failed", error)
+                Timber.tag("LinkViewModel").e(error, "load detail failed")
 
                 if (isCurrentLinkDetailRequest(userLinkuId, requestGeneration)) {
                     _uiState.update { state ->
@@ -623,7 +623,7 @@ class LinkViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                Log.e("LinkViewModel", "update link failed", error)
+                Timber.tag("LinkViewModel").e(error, "update link failed")
                 onFailed(error)
             } finally {
                 _uiState.update { state -> state.copy(isUpdatingLink = false) }
@@ -683,7 +683,7 @@ class LinkViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                Log.e("LinkViewModel", "delete link failed", error)
+                Timber.tag("LinkViewModel").e(error, "delete link failed")
                 onFailed(error)
             } finally {
                 _uiState.update { state -> state.copy(isDeletingLink = false) }

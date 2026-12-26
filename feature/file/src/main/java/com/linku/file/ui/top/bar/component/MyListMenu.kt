@@ -1,6 +1,5 @@
 package com.linku.file.ui.top.bar.component
 
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +58,7 @@ import com.linku.design.theme.linkuColors
 import com.linku.file.FileViewModel
 import com.linku.file.viewmodel.folder.state.FileNavigationState
 import com.linku.file.viewmodel.folder.state.FolderStateViewModel
+import timber.log.Timber
 
 @Composable
 fun MyListMenu(
@@ -202,16 +202,16 @@ private fun MyListMenuLayout(
 
     @Composable
     fun ScrollBar(modifier: Modifier) {
-        Log.d("SB", "value=${menuScrollState.value}, max=${menuScrollState.maxValue}, track=$trackHeight, thumb=$thumbHeight, off=$thumbTopPadding")
-        Log.d("SB", "thumbTopPadding=$thumbTopPadding, thumbHeight=$thumbHeight")
-        Log.d("SB", "scrollable=$scrollable")
+        Timber.tag("SB").d("value=${menuScrollState.value}, max=${menuScrollState.maxValue}, track=$trackHeight, thumb=$thumbHeight, off=$thumbTopPadding")
+        Timber.tag("SB").d("thumbTopPadding=$thumbTopPadding, thumbHeight=$thumbHeight")
+        Timber.tag("SB").d("scrollable=$scrollable")
 
         // 스크롤이 가능한 경우에만 표시(원하면 항상 표시로 바꿀 수 있음)
         if (/*maxScrollValue > 0 && trackHeight > 0 && */thumbHeight > 0f) {
             Column(
                 modifier = modifier
                     .onSizeChanged {
-                        Log.d("SB", "onSizeChanged")
+                        Timber.tag("SB").d("onSizeChanged")
 
                         trackHeight = it.height
                    }

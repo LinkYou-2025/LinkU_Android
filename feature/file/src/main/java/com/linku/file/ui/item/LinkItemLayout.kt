@@ -4,7 +4,6 @@
 
 package com.linku.file.ui.item
 
-import android.util.Log
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -63,6 +62,7 @@ import com.linku.design.R
 import com.linku.design.theme.domain.fileDomainDisplayOrNull
 import com.linku.design.theme.linkuColors
 import com.linku.design.theme.linkuFont
+import timber.log.Timber
 
 /**
  * 링크 정보를 카드 형태로 표시합니다.
@@ -129,7 +129,7 @@ fun LinkItemLayout(
             interactionSource = remember { MutableInteractionSource() },
             onClick = {
                 link.userLinkuId.let {
-                    Log.d("LinkItemLayout", "아이템 클릭: \"savelinkresult/${it}\"")
+                    Timber.tag("LinkItemLayout").d("아이템 클릭: \"savelinkresult/${it}\"")
                     onClick(link)
                 }
             },

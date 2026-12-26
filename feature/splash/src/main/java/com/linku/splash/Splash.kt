@@ -34,6 +34,7 @@ import com.linku.design.preset.splashGradient
 import com.linku.design.theme.linkuColors
 import com.linku.design.util.PixelScaler
 import kotlinx.coroutines.delay
+import timber.log.Timber
 
 @Composable
 fun Splash(
@@ -86,18 +87,18 @@ fun Splash(
     LaunchedEffect(permissionFinished) {
         if (!permissionFinished) return@LaunchedEffect // 알람 팝업 작업이 완료되기 전까지 대기
 
-        println(" Splash 시작됨")
+        Timber.tag("Splash").d("Splash 시작됨")
         rotationAnim.animateTo(
             targetValue = 180f,
             animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing)
         )
 
-        println(" Glow Phase 진입")
+        Timber.tag("Splash").d("Glow Phase 진입")
         isGlowPhase = true
         delay(700)
 
         delay(800)
-        println("Splash 종료, 첫 화면 결정 요청")
+        Timber.tag("Splash").d("Splash 종료, 첫 화면 결정 요청")
         viewModel.onSplashFinished() //애니메이션 끝났음
     }
 

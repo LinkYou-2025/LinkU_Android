@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.model.alarm.AlarmType
@@ -14,8 +13,6 @@ import com.linku.core.repository.RecentSearchRepository
 import com.linku.core.repository.UserRepository
 import com.linku.core.usecase.FirstPushAlarmAllowedUseCase
 import com.linku.core.usecase.ReRegisterFcmTokenUseCase
-import com.linku.core.util.logging.LinkuLog
-import com.linku.core.util.logging.e
 import com.linku.core.preference.AuthPreference
 import com.linku.core.preference.NotificationPreference
 import com.linku.share.SharedUrlParseResult
@@ -33,6 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
+import timber.log.Timber
 
 /** 서버에 전달하는 핸드폰 기기 종류 값입니다. */
 private const val DEVICE_TYPE_PHONE = "PHONE"
@@ -119,10 +117,10 @@ class MainViewModel @Inject constructor(
                 //UI 개입을 최소화
                 .fold(
                     onSuccess ={
-                        Log.d("FCM", "FCM 토큰 재등록 성공")
+                        Timber.tag("FCM").d("FCM 토큰 재등록 성공")
                     },
                     onFailure = {
-                        Log.w("FCM", "FCM 토큰 재등록 실패(다음 로그인 때 재시도)")
+                        Timber.tag("FCM").w("FCM 토큰 재등록 실패(다음 로그인 때 재시도)")
                     }
                 )
         }
@@ -150,7 +148,7 @@ class MainViewModel @Inject constructor(
                     }
                 }
                 .onFailure { e ->
-                    LinkuLog.e("MainViewModel", "[닉네임 조회 실패] ${e.message}")
+                    Timber.tag("MainViewModel").e(e, "[닉네임 조회 실패]")
                 }
 
             // 캐시도 없었고 여기서 성공/실패가 갈렸어도, 더 기다릴 데이터가 없으므로 로딩 종료.

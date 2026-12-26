@@ -1,6 +1,5 @@
 package com.linku.home.screen
 
-import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +51,7 @@ import com.linku.design.theme.LinkuPreview
 import com.linku.home.model.AlarmIntent
 import com.linku.home.model.AlarmSideEffect
 import kotlinx.coroutines.flow.flowOf
+import timber.log.Timber
 
 @Composable
 fun AlarmScreen(
@@ -95,7 +95,7 @@ fun AlarmScreen(
     // 리컴포지션 시 알림 목록 갱신
     LaunchedEffect(Unit) {
         viewModel.refreshPaging()
-        Log.d("AlarmScreen", "리컴포지션 시 알람 목록 갱신")
+        Timber.tag("AlarmScreen").d("리컴포지션 시 알람 목록 갱신")
     }
 
     // 사이드이펙트 채널 구독

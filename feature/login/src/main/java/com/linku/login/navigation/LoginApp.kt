@@ -1,6 +1,5 @@
 package com.linku.login.navigation
 
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -54,6 +53,7 @@ import com.linku.login.viewmodel.LoginViewModel
 import com.linku.login.viewmodel.SignUpViewModel
 import com.linku.login.viewmodel.SocialAuthViewModel
 import com.linku.login.viewmodel.state.LoginUiEffect
+import timber.log.Timber
 
 @Composable
 fun LoginApp(
@@ -167,7 +167,7 @@ fun LoginApp(
 
             // 2. 이메일 로그인 + 약관 바텀시트
             authComposable("email_login") { parentEntry ->
-                Log.d("LoginApp", "email_login: $parentEntry")
+                Timber.tag("LoginApp").d("email_login: $parentEntry")
                 val signUpVm: SignUpViewModel = hiltViewModel(parentEntry)
                 val signUpUiState by signUpVm.state.collectAsStateWithLifecycle()
                 val showTermsSheet by parentEntry.savedStateHandle

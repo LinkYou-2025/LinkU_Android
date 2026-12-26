@@ -1,7 +1,5 @@
 package com.linku.data.api
 
-import com.linku.core.util.logging.LinkuLog
-import com.linku.core.util.logging.d
 import com.linku.data.BuildConfig
 import okhttp3.Call
 import okhttp3.Connection
@@ -10,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import timber.log.Timber
 
 /**
  * 요청 하나의 지연 시간을 구간별로 나누어 Logcat 태그 [TAG]로 한 줄씩 기록하는 리스너입니다.
@@ -171,7 +170,7 @@ internal class NetworkTimingListener : EventListener() {
             append(" attempts=").append(attempts)
             if (error != null) append(" FAILED=").append(error.javaClass.simpleName)
         }
-        LinkuLog.d(TAG) { message }
+        Timber.tag(TAG).d(message)
     }
 
     private fun elapsedMs(startNs: Long): Long =

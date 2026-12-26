@@ -1,6 +1,5 @@
 package com.linku.data.implementation.repository
 
-import android.util.Log
 import com.linku.core.error.ApiError
 import com.linku.core.model.LoginResult
 import com.linku.core.model.TokenReissueResult
@@ -26,6 +25,7 @@ import com.linku.data.mapper.SocialProfileMapper
 import com.linku.core.preference.AuthPreference
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
+import timber.log.Timber
 
 class AuthRepositoryImpl @Inject constructor(
     private val authApi: AuthApi,
@@ -41,7 +41,6 @@ class AuthRepositoryImpl @Inject constructor(
     /** 닉네임 중복 확인 */
     override suspend fun checkNickname(nickname: String): Result<Unit> =
         safeApiCallUnit {
-            Log.d(TAG, "[닉네임 중복 확인] nickname=$nickname")
             authApi.checkNickname(nickname)
         }
 
@@ -52,7 +51,7 @@ class AuthRepositoryImpl @Inject constructor(
         deviceId: String,
         deviceType: String
     ): Result<LoginResult> {
-        Log.d(TAG, "[로그인 시도]")
+        Timber.tag(TAG).d("[로그인 시도]")
 
         val savedDeviceId = authPreference.getDeviceId()
         val savedDeviceType = authPreference.getDeviceType()
@@ -69,7 +68,7 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             }
         ).map { response ->
-            Log.d(TAG, "[로그인 성공]")
+            Timber.tag(TAG).d("[로그인 성공]")
 
             val currentStatus = response.status.ifBlank { "ACTIVE" }
 
@@ -88,7 +87,7 @@ class AuthRepositoryImpl @Inject constructor(
                     accessToken = response.accessToken,
                     refreshToken = response.refreshToken
                 )
-                Log.d(TAG, "[이메일 로그인] INACTIVE 상태 - 복구용 토큰 임시 저장 완료")
+                Timber.tag(TAG).d("[이메일 로그인] INACTIVE 상태 - 복구용 토큰 임시 저장 완료")
             } else {
                 authPreference.saveLoginSession(
                     accessToken = response.accessToken,
@@ -97,7 +96,7 @@ class AuthRepositoryImpl @Inject constructor(
                     loginType = LoginType.EMAIL,
                     joinedYear = response.createdAt,
                 )
-                Log.d(TAG, "[토큰 저장 완료]")
+                Timber.tag(TAG).d("[토큰 저장 완료]")
             }
 
             LoginResult(
@@ -121,7 +120,7 @@ class AuthRepositoryImpl @Inject constructor(
         interestList: List<Interest>,
         termsMap: Map<String, Boolean>
     ): Result<SignUpEmailResult> {
-        Log.d(TAG, "[회원가입 시도]")
+        Timber.tag(TAG).d("[회원가입 시도]")
 
         if (purposeList.isEmpty()) return Result.failure(IllegalArgumentException("purposeList는 비어 있을 수 없습니다."))
         if (interestList.isEmpty()) return Result.failure(IllegalArgumentException("interestList는 비어 있을 수 없습니다."))
@@ -147,7 +146,7 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             }
         ).map { response ->
-            Log.d(TAG, "[회원가입 성공]")
+            Timber.tag(TAG).d("[회원가입 성공]")
 
             // 회원가입 응답에 포함된 토큰으로 곧바로 로그인 세션을 저장(자동 로그인).
             authPreference.saveLoginSession(
@@ -157,7 +156,7 @@ class AuthRepositoryImpl @Inject constructor(
                 loginType = LoginType.EMAIL,
                 joinedYear = response.createdAt
             )
-            Log.d(TAG, "[회원가입 후 자동 로그인 토큰 저장 완료]")
+            Timber.tag(TAG).d("[회원가입 후 자동 로그인 토큰 저장 완료]")
 
             SignUpEmailResult(
                 userId = response.userId,
@@ -170,27 +169,25 @@ class AuthRepositoryImpl @Inject constructor(
 
     /* 이메일 인증 코드 전송 */
     override suspend fun sendEmailCode(email: String): Result<Unit> {
-        Log.d(TAG, "[이메일 코드 전송 시도] email=$email")
         return safeApiCallUnit {
             authApi.sendVerificationEmail(EmailCodeRequestDTO(email = email))
         }.onSuccess {
-            Log.d(TAG, "[이메일 코드 전송 성공]")
+            Timber.tag(TAG).d("[이메일 코드 전송 성공]")
         }
     }
 
     /* 이메일 인증 코드 검증  */
     override suspend fun verifyEmailCode(email: String, code: String): Result<Unit> {
-        Log.d(TAG, "[이메일 코드 검증 시도] email=$email")
         return safeApiCallUnit {
             authApi.checkVerificationEmail(EmailVerifyRequestDTO(email = email, code = code))
         }.onSuccess {
-            Log.d(TAG, "[이메일 코드 검증 성공]")
+            Timber.tag(TAG).d("[이메일 코드 검증 성공]")
         }
     }
 
     /* 토큰 재발급 */
     override suspend fun reissue(refreshToken: String): Result<TokenReissueResult> {
-        Log.d(TAG, "[토큰 재발급 시도]")
+        Timber.tag(TAG).d("[토큰 재발급 시도]")
 
         val savedDeviceId = authPreference.getDeviceId()
 
@@ -204,7 +201,7 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             }
         ).map { response ->
-            Log.d(TAG, "[토큰 재발급 성공]")
+            Timber.tag(TAG).d("[토큰 재발급 성공]")
             authPreference.updateAccessToken(
                 accessToken = response.accessToken,
                 refreshToken = response.refreshToken
@@ -232,7 +229,7 @@ class AuthRepositoryImpl @Inject constructor(
         termsMap: Map<String, Boolean>,
         loginType: LoginType
     ): Result<Boolean> {
-        Log.d(TAG, "[소셜 프로필 완성 시도]")
+        Timber.tag(TAG).d("[소셜 프로필 완성 시도]")
 
         val savedDeviceId = authPreference.getDeviceId()
         val savedDeviceType = authPreference.getDeviceType()
@@ -254,7 +251,7 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             }
         ).map { response ->
-            Log.d(TAG, "[소셜 프로필 완성 성공]")
+            Timber.tag(TAG).d("[소셜 프로필 완성 성공]")
 
             // 완성 응답에 포함된 토큰으로 곧바로 로그인 세션을 저장(자동 로그인).
             authPreference.saveLoginSession(
@@ -264,7 +261,7 @@ class AuthRepositoryImpl @Inject constructor(
                 loginType = loginType,
                 joinedYear = response.createdAt,
             )
-            Log.d(TAG, "[소셜 프로필 완성 후 자동 로그인 토큰 저장 완료]")
+            Timber.tag(TAG).d("[소셜 프로필 완성 후 자동 로그인 토큰 저장 완료]")
 
             true
         }
@@ -272,7 +269,7 @@ class AuthRepositoryImpl @Inject constructor(
 
     /* 카카오 소셜 로그인 */
     override suspend fun loginWithKakao(token: String): Result<LoginResult> {
-        Log.d(TAG, "[카카오 로그인 시도]")
+        Timber.tag(TAG).d("[카카오 로그인 시도]")
 
         val savedDeviceId = authPreference.getDeviceId()
         val savedDeviceType = authPreference.getDeviceType()
@@ -299,11 +296,11 @@ class AuthRepositoryImpl @Inject constructor(
                         loginType = LoginType.KAKAO,
                         joinedYear = response.createdAt,
                     )
-                    Log.d(TAG, "[카카오 로그인] ACTIVE 상태 - 토큰 저장 완료")
+                    Timber.tag(TAG).d("[카카오 로그인] ACTIVE 상태 - 토큰 저장 완료")
                 }
 
                 "TEMP" -> {
-                    Log.d(TAG, "[카카오 로그인] TEMP 상태 - 추가 입력 필요 (토큰 저장 스킵)")
+                    Timber.tag(TAG).d("[카카오 로그인] TEMP 상태 - 추가 입력 필요 (토큰 저장 스킵)")
                 }
 
                 "INACTIVE" -> {
@@ -314,11 +311,11 @@ class AuthRepositoryImpl @Inject constructor(
                         accessToken = response.accessToken,
                         refreshToken = response.refreshToken
                     )
-                    Log.d(TAG, "[카카오 로그인] INACTIVE 상태 - 복구용 토큰 임시 저장 완료")
+                    Timber.tag(TAG).d("[카카오 로그인] INACTIVE 상태 - 복구용 토큰 임시 저장 완료")
                 }
             }
 
-            Log.d(TAG, "[카카오 로그인 성공] status=$currentStatus")
+            Timber.tag(TAG).d("[카카오 로그인 성공] status=$currentStatus")
 
             LoginResult(
                 userId = response.userId,
@@ -332,7 +329,7 @@ class AuthRepositoryImpl @Inject constructor(
 
     // 구글로 로그인 api
     override suspend fun loginWithGoogle(token: String): Result<LoginResult> {
-        Log.d(TAG, "[구글 로그인 시도]")
+        Timber.tag(TAG).d("[구글 로그인 시도]")
 
         val savedDeviceId = authPreference.getDeviceId()
         val savedDeviceType = authPreference.getDeviceType()
@@ -359,11 +356,11 @@ class AuthRepositoryImpl @Inject constructor(
                         loginType = LoginType.GOOGLE,
                         joinedYear = response.createdAt,
                     )
-                    Log.d(TAG, "[구글 로그인] ACTIVE 상태 - 토큰 저장 완료")
+                    Timber.tag(TAG).d("[구글 로그인] ACTIVE 상태 - 토큰 저장 완료")
                 }
 
                 "TEMP" -> {
-                    Log.d(TAG, "[구글 로그인] TEMP 상태 - 추가 입력 필요 (토큰 저장 스킵)")
+                    Timber.tag(TAG).d("[구글 로그인] TEMP 상태 - 추가 입력 필요 (토큰 저장 스킵)")
                 }
 
                 "INACTIVE" -> {
@@ -374,11 +371,11 @@ class AuthRepositoryImpl @Inject constructor(
                         accessToken = response.accessToken,
                         refreshToken = response.refreshToken
                     )
-                    Log.d(TAG, "[구글 로그인] INACTIVE 상태 - 복구용 토큰 임시 저장 완료")
+                    Timber.tag(TAG).d("[구글 로그인] INACTIVE 상태 - 복구용 토큰 임시 저장 완료")
                 }
             }
 
-            Log.d(TAG, "[구글 로그인 성공] status=$currentStatus")
+            Timber.tag(TAG).d("[구글 로그인 성공] status=$currentStatus")
 
             LoginResult(
                 userId = response.userId,
@@ -388,16 +385,15 @@ class AuthRepositoryImpl @Inject constructor(
                 inactiveDate = response.inactiveDate,
             )
         }.onFailure { e ->
-            Log.e(TAG, "[구글 로그인 실패] ${e.message}")
+            Timber.tag(TAG).e(e, "[구글 로그인 실패]")
         }
     }
 
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
-        Log.d(TAG, "[비밀번호 재설정 이메일 발송 시도] email=$email")
         return safeApiCallUnit {
             authApi.sendPasswordResetEmail(PasswordResetRequestDTO(email = email))
         }.onSuccess {
-            Log.d(TAG, "[비밀번호 재설정 이메일 발송 성공]")
+            Timber.tag(TAG).d("[비밀번호 재설정 이메일 발송 성공]")
         }
     }
 
