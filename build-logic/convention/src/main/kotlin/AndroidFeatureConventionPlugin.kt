@@ -17,7 +17,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
         pluginManager.apply("linku.android.hilt")
 
         dependencies {
-            "implementation"(project(":core"))
+            "implementation"(project(":core:domain"))
             "implementation"(project(":core:design-system"))
             "implementation"(project(":core:navigation"))
             "implementation"(project(":core:presentation"))

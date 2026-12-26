@@ -1,0 +1,7 @@
+plugins {
+    alias(libs.plugins.linku.jvm.domain)
+}
+
+dependencies {
+    implementation(project(":core:domain"))
+}
