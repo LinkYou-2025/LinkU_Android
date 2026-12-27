@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
@@ -152,7 +153,8 @@ private fun AlarmScreenContent(
         modifier = Modifier
             .fillMaxSize()
             .background(LocalColorTheme.current.gray[100])
-            .padding(start = 20.dp, end = 20.dp, top = 56.dp),
+            .statusBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         AlarmTopBar(
