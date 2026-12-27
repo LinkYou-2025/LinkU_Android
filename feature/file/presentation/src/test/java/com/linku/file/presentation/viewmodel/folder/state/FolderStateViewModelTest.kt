@@ -58,7 +58,6 @@ class FolderStateViewModelTest {
             ),
             viewModel.navigationState,
         )
-        assertEquals(FolderState.LINKS, viewModel.currentFolderState)
         assertTrue(viewModel.isSharedFolders)
     }
 

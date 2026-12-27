@@ -10,6 +10,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,61 +40,88 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cheonjaeung.compose.grid.SimpleGridCells
 import com.cheonjaeung.compose.grid.VerticalGrid
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.modifier.noRippleClickable
+import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.core.designsystem.theme.linkuColors
-import com.linku.file.presentation.FileViewModel
-import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
 
 /**
- * 선택한 카테고리의 대표 색상을 변경하는 바텀시트 진입점입니다.
+ * 선택한 카테고리의 대표 색상을 변경하는 바텀시트입니다.
  *
- * 카테고리 이름은 안내용으로만 표시하며, 선택한 색상 index를 서버용 ID와
- * 화면용 [CategoryColorStyle]로 변환하는 기능 로직은 이 진입점에 유지합니다.
+ * 카테고리 이름은 바꿀 수 없어 안내 문구만 표시합니다.
  *
- * @param onUpdateFinished 색상 수정 요청이 성공 또는 실패로 끝났을 때 호출되는 콜백입니다.
+ * @param visible 바텀시트 표시 여부
+ * @param onConfirm 저장 버튼 콜백. 서버에 보낼 색상 ID와 화면에 표시할 색상을 전달함
+ * @param onDismiss 바텀시트를 닫을 때의 콜백
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CategoryEditBottomSheet(
-    folderStateViewModel: FolderStateViewModel,
-    fileViewModel: FileViewModel,
-    onUpdateFinished: () -> Unit,
-){
-    val colors = MaterialTheme.linkuColors
-    var colorId by remember { mutableIntStateOf(-1) }
+    visible: Boolean,
+    onConfirm: (colorId: Long, colorStyle: CategoryColorStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // 고른 색상의 순서. 고르지 않았으면 null
+    var selectedColorIndex by remember { mutableStateOf<Int?>(null) }
     var expanded by remember { mutableStateOf(false) }
-    var selectedColor by remember { mutableStateOf(colors.gray[300]) }
 
     FileBottomSheet(
-        title = "해당 카테고리를 수정하시겠습니까?",
-        body = "새 카테고리명을 입력하고 대표 색상을 지정해주세요!",
-        buttonText = "저장",
-        visible = folderStateViewModel.topFolderEditBottomSheetVisible,
-        isReady = colorId != -1,
+        title = CATEGORY_EDIT_TITLE,
+        body = CATEGORY_EDIT_BODY,
+        buttonText = CATEGORY_EDIT_BUTTON,
+        visible = visible,
+        isReady = selectedColorIndex != null,
         sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true
         ),
         onOkay = {
-            fileViewModel.updateCategoryColor(
-                categoryName = folderStateViewModel.readyToUpdateTopFolder!!.folderName,
-                colorId = (colorId + 1).toLong(),
-                colorStyle = CategoryColorStyle.categoryStyleList[colorId],
-                onFinished = onUpdateFinished,
-            )
+            selectedColorIndex?.let { index ->
+                // 서버의 색상 ID는 1부터 시작함
+                onConfirm(index + 1L, CategoryColorStyle.categoryStyleList[index])
+            }
         },
         onDismiss = {
-            colorId = -1
-            selectedColor = colors.gray[300]
+            // 다시 열 때 이전 선택이 남지 않도록 초기화
+            selectedColorIndex = null
             expanded = false
-            folderStateViewModel.updateTopFolderEditBottomSheetVisible(false)
+            onDismiss()
         },
     ) {
+        CategoryEditFields(
+            selectedColorIndex = selectedColorIndex,
+            expanded = expanded,
+            onExpandedChange = { expanded = it },
+            onColorSelected = { selectedColorIndex = it },
+        )
+    }
+}
+
+private const val CATEGORY_EDIT_TITLE = "해당 카테고리를 수정하시겠습니까?"
+private const val CATEGORY_EDIT_BODY = "새 카테고리명을 입력하고 대표 색상을 지정해주세요!"
+private const val CATEGORY_EDIT_BUTTON = "저장"
+
+/**
+ * 카테고리 이름 안내와 색상 선택 영역입니다.
+ *
+ * @param selectedColorIndex 고른 색상의 순서. 고르지 않았으면 `null`
+ * @param expanded 색상 목록의 펼침 여부
+ * @param onExpandedChange 색상 목록의 펼침 여부가 바뀔 때의 콜백
+ * @param onColorSelected 색상을 고를 때의 콜백. 색상의 순서를 전달함
+ */
+@Composable
+private fun CategoryEditFields(
+    selectedColorIndex: Int?,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onColorSelected: (Int) -> Unit,
+) {
+    Column {
         FileBottomSheetTextField(
             value = "",
             onValueChange = {},
@@ -105,23 +132,30 @@ internal fun CategoryEditBottomSheet(
         Spacer(modifier = Modifier.height(19.dp))
 
         CategoryColorSelector(
-            selectedColor = selectedColor,
+            selectedColor = selectedColorIndex
+                ?.let { CategoryColorStyle.categoryStyleList[it].color4 }
+                ?: MaterialTheme.linkuColors.gray[300],
             expanded = expanded,
-            onExpandedChange = { expanded = it },
-            onColorSelected = { selectedId, color ->
-                selectedColor = color
-                colorId = selectedId
-            },
+            onExpandedChange = onExpandedChange,
+            onColorSelected = onColorSelected,
         )
     }
 }
 
+/**
+ * 고른 색상과 펼칠 수 있는 색상 목록입니다.
+ *
+ * @param selectedColor 고른 색상 자리에 표시할 색
+ * @param expanded 색상 목록의 펼침 여부
+ * @param onExpandedChange 화살표를 누를 때의 콜백. 바뀔 펼침 여부를 전달함
+ * @param onColorSelected 색상을 고를 때의 콜백. 색상의 순서를 전달함
+ */
 @Composable
 private fun CategoryColorSelector(
     selectedColor: Color,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    onColorSelected: (Int, Color) -> Unit,
+    onColorSelected: (Int) -> Unit,
 ) {
     val colors = MaterialTheme.linkuColors
 
@@ -217,7 +251,7 @@ private fun CategoryColorSelector(
                             .background(colorStyle.color4)
                             .align(Alignment.Center)
                             .noRippleClickable {
-                                onColorSelected(index, colorStyle.color4)
+                                onColorSelected(index)
                             },
                         contentAlignment = Alignment.Center,
                     ) {}
@@ -225,4 +259,51 @@ private fun CategoryColorSelector(
             }
         }
     }
+}
+
+/**
+ * 색상 변경 시트의 내용을 상태만 바꿔 그리는 프리뷰 공통 내용입니다.
+ *
+ * @param selectedColorIndex 고른 색상의 순서
+ * @param expanded 색상 목록의 펼침 여부
+ */
+@Composable
+private fun CategoryEditPreviewContent(
+    selectedColorIndex: Int?,
+    expanded: Boolean,
+) {
+    LinkuPreview {
+        FileBottomSheetContent(
+            title = CATEGORY_EDIT_TITLE,
+            body = CATEGORY_EDIT_BODY,
+            buttonText = CATEGORY_EDIT_BUTTON,
+            isReady = selectedColorIndex != null,
+            onConfirm = {},
+        ) {
+            CategoryEditFields(
+                selectedColorIndex = selectedColorIndex,
+                expanded = expanded,
+                onExpandedChange = {},
+                onColorSelected = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "색상 선택 전", showBackground = true, backgroundColor = 0xFFFFFFFF, widthDp = 412)
+@Composable
+private fun CategoryEditUnselectedPreview() {
+    CategoryEditPreviewContent(selectedColorIndex = null, expanded = false)
+}
+
+@Preview(name = "색상 목록 펼침", showBackground = true, backgroundColor = 0xFFFFFFFF, widthDp = 412)
+@Composable
+private fun CategoryEditExpandedPreview() {
+    CategoryEditPreviewContent(selectedColorIndex = null, expanded = true)
+}
+
+@Preview(name = "색상 선택 후", showBackground = true, backgroundColor = 0xFFFFFFFF, widthDp = 412)
+@Composable
+private fun CategoryEditSelectedPreview() {
+    CategoryEditPreviewContent(selectedColorIndex = 2, expanded = false)
 }

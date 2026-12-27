@@ -1,5 +1,6 @@
 package com.linku.file.presentation.ui.top.bar.component
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -47,67 +48,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.preset.FolderMenuStyle
+import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.core.designsystem.theme.file.MyListMenuStyle
 import com.linku.core.designsystem.theme.linkuColors
-import com.linku.file.presentation.FileViewModel
-import com.linku.file.presentation.viewmodel.folder.state.FileNavigationState
-import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
 import timber.log.Timber
-
-@Composable
-fun MyListMenu(
-    modifier: Modifier = Modifier,
-    fileViewModel: FileViewModel,
-    folderStateViewModel: FolderStateViewModel,
-    parentFolderAnchorWidth: Dp = 0.dp,
-    onChangeFolder: () -> Unit
-){
-    val isLinks = folderStateViewModel.navigationState is FileNavigationState.PersonalLinks
-    val parentFolders = fileViewModel.parentFolders.collectAsStateWithLifecycle().value
-    val subFolders = fileViewModel.subFolders.collectAsStateWithLifecycle().value
-
-    val colorStyles = fileViewModel.categoryColorMap.collectAsStateWithLifecycle().value
-
-    MyListMenuLayout(
-        modifier = modifier,
-        isLinks = isLinks,
-        parentFolderAnchorWidth = parentFolderAnchorWidth,
-        bottomMenuExpanded = folderStateViewModel.bottomMenuExpanded,
-        onDismissRequest = { folderStateViewModel.updateBottomMenuExpanded(false) },
-        parentFolders = parentFolders,
-        parentFolderSelected = { it.folderId == folderStateViewModel.selectedTopFolder?.folderId },
-        parentFolderName = { it.folderName },
-        parentFolderColor = { folder -> colorStyles[folder.folderName]?: CategoryColorStyle.DEFAULT },
-        onParentFolderClick = { folder ->
-            if(folder.folderId!=folderStateViewModel.selectedTopFolder?.folderId){
-                fileViewModel.getFoldersAndNotCategorizationLinks(folder.folderId)
-                folderStateViewModel.showPersonalBottom(folder)
-                folderStateViewModel.updateBottomMenuExpanded(false)
-                onChangeFolder()
-            }
-        },
-        subFolders = subFolders,
-        subFolderSelected = { it.folderId == folderStateViewModel.selectedBottomFolder?.folderId },
-        subFolderName = { it.folderName },
-        subFolderColorStyle = colorStyles[folderStateViewModel.selectedTopFolder?.folderName]
-            ?: CategoryColorStyle.DEFAULT,
-        onSubFolderClick = { folder ->
-            if(folder.folderId!=folderStateViewModel.selectedBottomFolder?.folderId){
-                folderStateViewModel.selectedTopFolder?.let { parentFolder ->
-                    folderStateViewModel.showPersonalLinks(parentFolder, folder)
-                }
-                folderStateViewModel.updateBottomMenuExpanded(false)
-                onChangeFolder()
-            }
-        }
-    )
-}
 
 private const val SUB_FOLDER_MENU_ROW_HEIGHT = 34
 
@@ -117,25 +66,39 @@ private const val PARENT_FOLDER_MENU_ROW_END_PADDING = 12
 private const val PARENT_FOLDER_MENU_ROW_SPACING = 14.8f
 private const val PARENT_FOLDER_MENU_LEADING_TEXT_SPACING = 12
 
+/**
+ * 나의 폴더 경로를 눌렀을 때 폴더 목록을 펼치는 드롭다운 메뉴입니다.
+ *
+ * 상위 폴더를 보고 있으면 상위 폴더 목록을, 링크 목록을 보고 있으면 같은 상위 폴더의 하위 폴더 목록을 보여 줍니다.
+ *
+ * @param expanded 메뉴의 펼침 여부
+ * @param parentFolders 표시할 상위 폴더 목록
+ * @param subFolders 표시할 하위 폴더 목록
+ * @param selectedParentFolder 현재 보고 있는 상위 폴더. 없으면 `null`
+ * @param selectedFolder 현재 보고 있는 하위 폴더. 상위 폴더를 보고 있으면 `null`
+ * @param categoryColorMap 상위 폴더 이름별 색상. 없는 이름은 기본 색상을 씀
+ * @param parentFolderAnchorWidth 메뉴를 가운데에 맞출 경로 버튼의 너비. `0.dp`면 왼쪽에 맞춤
+ * @param onDismissRequest 메뉴 바깥을 누르거나 메뉴를 닫으려 할 때의 콜백
+ * @param onParentFolderClick 상위 폴더 선택 콜백. 이미 보고 있는 폴더에는 불리지 않음
+ * @param onSubFolderClick 하위 폴더 선택 콜백. 이미 보고 있는 폴더에는 불리지 않음
+ * @param modifier 메뉴에 적용할 Modifier
+ */
 @Composable
-private fun MyListMenuLayout(
-    modifier: Modifier = Modifier,
-    isLinks: Boolean,
-    parentFolderAnchorWidth: Dp,
-    bottomMenuExpanded: Boolean,
-    onDismissRequest: () -> Unit,
+internal fun MyListMenu(
+    expanded: Boolean,
     parentFolders: List<FolderSimpleInfo>,
-    parentFolderSelected: (FolderSimpleInfo) -> Boolean,
-    parentFolderName: (FolderSimpleInfo) -> String,
-    parentFolderColor: @Composable (FolderSimpleInfo) -> CategoryColorStyle,
-    onParentFolderClick: (FolderSimpleInfo) -> Unit,
     subFolders: List<FolderSimpleInfo>,
-    subFolderSelected: (FolderSimpleInfo) -> Boolean,
-    subFolderName: (FolderSimpleInfo) -> String,
-    subFolderColorStyle: CategoryColorStyle,
-    onSubFolderClick: (FolderSimpleInfo) -> Unit
-){
+    selectedParentFolder: FolderSimpleInfo?,
+    selectedFolder: FolderSimpleInfo?,
+    categoryColorMap: Map<String, CategoryColorStyle>,
+    parentFolderAnchorWidth: Dp,
+    onDismissRequest: () -> Unit,
+    onParentFolderClick: (FolderSimpleInfo) -> Unit,
+    onSubFolderClick: (FolderSimpleInfo) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.linkuColors
+    val isLinks = selectedFolder != null
 
     // ----------------------------스크롤 바 추후 수정----------------------------
     val menuHeight = MyListMenuStyle.parentHeight.value
@@ -153,8 +116,8 @@ private fun MyListMenuLayout(
 
     val menuScrollState = rememberScrollState()
 
-    LaunchedEffect(bottomMenuExpanded) {
-        if(bottomMenuExpanded)
+    LaunchedEffect(expanded) {
+        if(expanded)
             menuScrollState.scrollTo(0)
     }
 
@@ -271,7 +234,7 @@ private fun MyListMenuLayout(
                 y = (-9).dp,
             )
         },
-        expanded = bottomMenuExpanded,
+        expanded = expanded,
         onDismissRequest = onDismissRequest,
         containerColor = Color.Transparent,
         tonalElevation = 0.dp,
@@ -280,161 +243,17 @@ private fun MyListMenuLayout(
 
         // 링크 목록 위 스크롤 바를 띄우는 박스
         Box{
-            if (!isLinks) {
-                val dismissAreaModifier = Modifier.pointerInput(onDismissRequest) {
-                    detectTapGestures { onDismissRequest() }
-                }
-
-                Box {
-                    Surface(
-                        modifier = Modifier
-                            .padding(
-                                start = MyListMenuStyle.shadowHorizontalPadding,
-                                top = MyListMenuStyle.shadowTopPadding,
-                                end = MyListMenuStyle.shadowHorizontalPadding,
-                                bottom = MyListMenuStyle.shadowBottomPadding,
-                            )
-                            .width(MyListMenuStyle.parentWidth)
-                            .height(MyListMenuStyle.parentHeight)
-                            .dropShadow(
-                                shape = FolderMenuStyle.shape,
-                                shadow = FolderMenuStyle.popupShadow,
-                            ),
-                        shape = FolderMenuStyle.shape,
-                        color = colors.white,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(menuScrollState)
-                                .padding(
-                                    vertical = PARENT_FOLDER_MENU_CONTENT_VERTICAL_PADDING.dp
-                                ),
-                            verticalArrangement = Arrangement.spacedBy(
-                                PARENT_FOLDER_MENU_ROW_SPACING.dp
-                            ),
-                        ) {
-                            parentFolders.forEach { folder ->
-                                val selected = parentFolderSelected(folder)
-                                val colorStyle = parentFolderColor(folder)
-
-                                MyListMenuRow(
-                                    leadingColor = colorStyle.color4,
-                                    text = parentFolderName(folder),
-                                    enabled = !selected,
-                                    onClick = { onParentFolderClick(folder) },
-                                )
-                            }
-                        }
-                    }
-
-                    // 그림자 여백은 시각적으로 메뉴 바깥이므로 탭하면 메뉴를 닫습니다.
-                    Box(modifier = Modifier.matchParentSize()) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .fillMaxWidth()
-                                .height(MyListMenuStyle.shadowTopPadding)
-                                .then(dismissAreaModifier)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(MyListMenuStyle.shadowBottomPadding)
-                                .then(dismissAreaModifier)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .fillMaxHeight()
-                                .width(MyListMenuStyle.shadowHorizontalPadding)
-                                .then(dismissAreaModifier)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .width(MyListMenuStyle.shadowHorizontalPadding)
-                                .then(dismissAreaModifier)
-                        )
-                    }
-                }
-            } else {
-                val dismissAreaModifier = Modifier.pointerInput(onDismissRequest) {
-                    detectTapGestures { onDismissRequest() }
-                }
-
-                Box {
-                    Surface(
-                        modifier = Modifier
-                            .padding(
-                                start = MyListMenuStyle.shadowHorizontalPadding,
-                                top = MyListMenuStyle.shadowTopPadding,
-                                end = MyListMenuStyle.shadowHorizontalPadding,
-                                bottom = MyListMenuStyle.shadowBottomPadding,
-                            )
-                            .width(MyListMenuStyle.subWidth)
-                            .heightIn(max = MyListMenuStyle.subMaxHeight)
-                            .dropShadow(
-                                shape = FolderMenuStyle.shape,
-                                shadow = FolderMenuStyle.popupShadow,
-                            ),
-                        shape = FolderMenuStyle.shape,
-                        color = colors.white,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .heightIn(max = MyListMenuStyle.subMaxHeight)
-                                .verticalScroll(menuScrollState)
-                                .padding(vertical = 15.dp),
-                        ) {
-                            subFolders.forEach { folder ->
-                                val selected = subFolderSelected(folder)
-
-                                SubFolderMenuRow(
-                                    colorStyle = subFolderColorStyle,
-                                    text = subFolderName(folder),
-                                    selected = selected,
-                                    onClick = { onSubFolderClick(folder) },
-                                )
-                            }
-                        }
-                    }
-
-                    // 그림자 여백은 시각적으로 메뉴 바깥이므로 탭하면 기존처럼 메뉴를 닫습니다.
-                    Box(modifier = Modifier.matchParentSize()) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .fillMaxWidth()
-                                .height(MyListMenuStyle.shadowTopPadding)
-                                .then(dismissAreaModifier)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(MyListMenuStyle.shadowBottomPadding)
-                                .then(dismissAreaModifier)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .fillMaxHeight()
-                                .width(MyListMenuStyle.shadowHorizontalPadding)
-                                .then(dismissAreaModifier)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .width(MyListMenuStyle.shadowHorizontalPadding)
-                                .then(dismissAreaModifier)
-                        )
-                    }
-                }
-            }
+            MyListMenuContent(
+                parentFolders = parentFolders,
+                subFolders = subFolders,
+                selectedParentFolder = selectedParentFolder,
+                selectedFolder = selectedFolder,
+                categoryColorMap = categoryColorMap,
+                scrollState = menuScrollState,
+                onDismissRequest = onDismissRequest,
+                onParentFolderClick = onParentFolderClick,
+                onSubFolderClick = onSubFolderClick,
+            )
 
             /*if(scrollable){
                 ScrollBar(
@@ -446,6 +265,192 @@ private fun MyListMenuLayout(
                         .width(4.dp)
                 )
             }*/
+        }
+    }
+}
+
+/**
+ * 폴더 메뉴 안의 목록과 그림자 여백입니다.
+ *
+ * @param parentFolders 표시할 상위 폴더 목록
+ * @param subFolders 표시할 하위 폴더 목록
+ * @param selectedParentFolder 현재 보고 있는 상위 폴더. 없으면 `null`
+ * @param selectedFolder 현재 보고 있는 하위 폴더. `null`이면 상위 폴더 목록을 표시함
+ * @param categoryColorMap 상위 폴더 이름별 색상
+ * @param scrollState 목록의 스크롤 상태
+ * @param onDismissRequest 그림자 여백을 누를 때의 콜백
+ * @param onParentFolderClick 상위 폴더 선택 콜백
+ * @param onSubFolderClick 하위 폴더 선택 콜백
+ */
+@Composable
+private fun MyListMenuContent(
+    parentFolders: List<FolderSimpleInfo>,
+    subFolders: List<FolderSimpleInfo>,
+    selectedParentFolder: FolderSimpleInfo?,
+    selectedFolder: FolderSimpleInfo?,
+    categoryColorMap: Map<String, CategoryColorStyle>,
+    scrollState: ScrollState,
+    onDismissRequest: () -> Unit,
+    onParentFolderClick: (FolderSimpleInfo) -> Unit,
+    onSubFolderClick: (FolderSimpleInfo) -> Unit,
+) {
+    val colors = MaterialTheme.linkuColors
+
+    if (selectedFolder == null) {
+        val dismissAreaModifier = Modifier.pointerInput(onDismissRequest) {
+            detectTapGestures { onDismissRequest() }
+        }
+
+        Box {
+            Surface(
+                modifier = Modifier
+                    .padding(
+                        start = MyListMenuStyle.shadowHorizontalPadding,
+                        top = MyListMenuStyle.shadowTopPadding,
+                        end = MyListMenuStyle.shadowHorizontalPadding,
+                        bottom = MyListMenuStyle.shadowBottomPadding,
+                    )
+                    .width(MyListMenuStyle.parentWidth)
+                    .height(MyListMenuStyle.parentHeight)
+                    .dropShadow(
+                        shape = FolderMenuStyle.shape,
+                        shadow = FolderMenuStyle.popupShadow,
+                    ),
+                shape = FolderMenuStyle.shape,
+                color = colors.white,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(
+                            vertical = PARENT_FOLDER_MENU_CONTENT_VERTICAL_PADDING.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(
+                        PARENT_FOLDER_MENU_ROW_SPACING.dp
+                    ),
+                ) {
+                    parentFolders.forEach { folder ->
+                        val selected = folder.folderId == selectedParentFolder?.folderId
+                        val colorStyle = categoryColorMap[folder.folderName]
+                                ?: CategoryColorStyle.DEFAULT
+
+                        MyListMenuRow(
+                            leadingColor = colorStyle.color4,
+                            text = folder.folderName,
+                            enabled = !selected,
+                            onClick = { onParentFolderClick(folder) },
+                        )
+                    }
+                }
+            }
+
+            // 그림자 여백은 시각적으로 메뉴 바깥이므로 탭하면 메뉴를 닫습니다.
+            Box(modifier = Modifier.matchParentSize()) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(MyListMenuStyle.shadowTopPadding)
+                        .then(dismissAreaModifier)
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(MyListMenuStyle.shadowBottomPadding)
+                        .then(dismissAreaModifier)
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .width(MyListMenuStyle.shadowHorizontalPadding)
+                        .then(dismissAreaModifier)
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .width(MyListMenuStyle.shadowHorizontalPadding)
+                        .then(dismissAreaModifier)
+                )
+            }
+        }
+    } else {
+        val dismissAreaModifier = Modifier.pointerInput(onDismissRequest) {
+            detectTapGestures { onDismissRequest() }
+        }
+
+        Box {
+            Surface(
+                modifier = Modifier
+                    .padding(
+                        start = MyListMenuStyle.shadowHorizontalPadding,
+                        top = MyListMenuStyle.shadowTopPadding,
+                        end = MyListMenuStyle.shadowHorizontalPadding,
+                        bottom = MyListMenuStyle.shadowBottomPadding,
+                    )
+                    .width(MyListMenuStyle.subWidth)
+                    .heightIn(max = MyListMenuStyle.subMaxHeight)
+                    .dropShadow(
+                        shape = FolderMenuStyle.shape,
+                        shadow = FolderMenuStyle.popupShadow,
+                    ),
+                shape = FolderMenuStyle.shape,
+                color = colors.white,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = MyListMenuStyle.subMaxHeight)
+                        .verticalScroll(scrollState)
+                        .padding(vertical = 15.dp),
+                ) {
+                    subFolders.forEach { folder ->
+                        val selected = folder.folderId == selectedFolder.folderId
+
+                        SubFolderMenuRow(
+                            colorStyle = categoryColorMap[selectedParentFolder?.folderName]
+                                    ?: CategoryColorStyle.DEFAULT,
+                            text = folder.folderName,
+                            selected = selected,
+                            onClick = { onSubFolderClick(folder) },
+                        )
+                    }
+                }
+            }
+
+            // 그림자 여백은 시각적으로 메뉴 바깥이므로 탭하면 기존처럼 메뉴를 닫습니다.
+            Box(modifier = Modifier.matchParentSize()) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(MyListMenuStyle.shadowTopPadding)
+                        .then(dismissAreaModifier)
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(MyListMenuStyle.shadowBottomPadding)
+                        .then(dismissAreaModifier)
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .width(MyListMenuStyle.shadowHorizontalPadding)
+                        .then(dismissAreaModifier)
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .width(MyListMenuStyle.shadowHorizontalPadding)
+                        .then(dismissAreaModifier)
+                )
+            }
         }
     }
 }
@@ -538,125 +543,53 @@ private fun SubFolderMenuRow(
     }
 }
 
-private val folderSimpleInfoList = listOf(
-    FolderSimpleInfo(
-        folderId = 1L,
-        folderName = "Folder 1",
-        parentFolderId = 0L,
-        isBookmarked = false
-    ),
-    FolderSimpleInfo(
-        folderId = 2L,
-        folderName = "Folder 2",
-        parentFolderId = 0L,
-        isBookmarked = true
-    ),
-    FolderSimpleInfo(
-        folderId = 3L,
-        folderName = "Folder 3",
-        parentFolderId = 1L,
-        isBookmarked = false
-    ),
-    FolderSimpleInfo(
-        folderId = 4L,
-        folderName = "Folder 4",
-        parentFolderId = 1L,
-        isBookmarked = true
-    ),
-    FolderSimpleInfo(
-        folderId = 5L,
-        folderName = "Folder 5",
-        parentFolderId = 2L,
-        isBookmarked = false
-    ),
-    FolderSimpleInfo(
-        folderId = 6L,
-        folderName = "Folder 6",
-        parentFolderId = 2L,
-        isBookmarked = true
-    ),
-    FolderSimpleInfo(
-        folderId = 7L,
-        folderName = "Folder 7",
-        parentFolderId = 3L,
-        isBookmarked = false
-    ),
-    FolderSimpleInfo(
-        folderId = 8L,
-        folderName = "Folder 8",
-        parentFolderId = 3L,
-        isBookmarked = true
-    ),
-    FolderSimpleInfo(
-        folderId = 9L,
-        folderName = "Folder 9",
-        parentFolderId = 4L,
-        isBookmarked = false
-    ),
-    FolderSimpleInfo(
-        folderId = 10L,
-        folderName = "Folder 10",
-        parentFolderId = 4L,
-        isBookmarked = true
-    ),
-    FolderSimpleInfo(
-        folderId = 11L,
-        folderName = "Folder 11",
-        parentFolderId = 5L,
-        isBookmarked = false
-    ),
-    FolderSimpleInfo(
-        folderId = 12L,
-        folderName = "Folder 12",
-        parentFolderId = 5L,
-        isBookmarked = true
-    ),
-    FolderSimpleInfo(
-        folderId = 13L,
-        folderName = "Folder 13",
-        parentFolderId = 6L,
-        isBookmarked = false
-    ),
-    FolderSimpleInfo(
-        folderId = 14L,
-        folderName = "Folder 14",
-        parentFolderId = 6L,
-        isBookmarked = true
-    ),
-    FolderSimpleInfo(
-        folderId = 15L,
-        folderName = "Folder 15",
-        parentFolderId = 7L,
-        isBookmarked = false
-    ),
-    FolderSimpleInfo(
-        folderId = 16L,
-        folderName = "Folder 16",
-        parentFolderId = 7L,
-        isBookmarked = true
-    )
-)
+// 상위 폴더 메뉴가 스크롤되는 길이까지 채운 프리뷰용 목록
+private val previewParentFolders = listOf(
+    "어학", "자기계발", "커리어", "재테크", "여행", "요리", "운동", "디자인", "개발", "독서", "음악", "영화",
+).mapIndexed { index, name ->
+    FolderSimpleInfo(folderId = index + 1L, folderName = name, parentFolderId = 0L, isBookmarked = false)
+}
 
-@Preview(heightDp = 1000)
+private val previewSubFolders = listOf("단어장", "일본어 듣기 연습 유튜브", "토익").mapIndexed { index, name ->
+    FolderSimpleInfo(folderId = index + 101L, folderName = name, parentFolderId = 1L, isBookmarked = false)
+}
+
+private val previewCategoryColorMap = previewParentFolders
+    .zip(CategoryColorStyle.categoryStyleList)
+    .associate { (folder, style) -> folder.folderName to style }
+
+@Preview(name = "상위 폴더 메뉴 펼침", showBackground = true)
 @Composable
-private fun MyListMenuLayoutTest(){
+private fun MyListMenuParentFoldersPreview() {
+    LinkuPreview {
+        MyListMenuContent(
+            parentFolders = previewParentFolders,
+            subFolders = previewSubFolders,
+            selectedParentFolder = previewParentFolders.first(),
+            selectedFolder = null,
+            categoryColorMap = previewCategoryColorMap,
+            scrollState = rememberScrollState(),
+            onDismissRequest = {},
+            onParentFolderClick = {},
+            onSubFolderClick = {},
+        )
+    }
+}
 
-    MyListMenuLayout(
-        isLinks = false,
-        parentFolderAnchorWidth = 80.289.dp,
-        bottomMenuExpanded = true,
-        onDismissRequest = {},
-        parentFolders = folderSimpleInfoList,
-        parentFolderSelected = { false },
-        parentFolderName = { "parentFolderName" },
-        parentFolderColor = {
-            CategoryColorStyle.categoryStyleList[it.folderId.toInt() % CategoryColorStyle.categoryStyleList.size]
-                            },
-        onParentFolderClick = {},
-        subFolders = folderSimpleInfoList,
-        subFolderSelected = { false },
-        subFolderName = { "subFolderName" },
-        subFolderColorStyle = CategoryColorStyle.DEFAULT,
-        onSubFolderClick = {}
-    )
+@Preview(name = "하위 폴더 메뉴 펼침", showBackground = true)
+@Composable
+private fun MyListMenuSubFoldersPreview() {
+    LinkuPreview {
+        MyListMenuContent(
+            parentFolders = previewParentFolders,
+            subFolders = previewSubFolders,
+            selectedParentFolder = previewParentFolders.first(),
+            selectedFolder = previewSubFolders.first(),
+            categoryColorMap = previewCategoryColorMap,
+            scrollState = rememberScrollState(),
+            onDismissRequest = {},
+            onParentFolderClick = {},
+            onSubFolderClick = {},
+        )
+    }
 }

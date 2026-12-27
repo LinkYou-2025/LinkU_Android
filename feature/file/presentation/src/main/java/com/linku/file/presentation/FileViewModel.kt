@@ -957,8 +957,23 @@ class FileViewModel @Inject constructor(
         }
     }
 
+    /**
+     * 고른 미분류 링크를 순서대로 폴더에 분류합니다. 화면을 떠나도 끝까지 처리합니다.
+     *
+     * @param links 분류할 링크 목록
+     * @param folderId 링크를 넣을 하위 폴더 ID
+     */
+    fun categorizeLinks(links: List<LinkItemInfo>, folderId: Long) {
+        viewModelScope.launch {
+            links.forEach { link -> updateLinkFolder(link, folderId) }
+
+            // 여러 링크를 순차 분류한 뒤 한 번만 새 Pager를 만들어 중복 네트워크 요청을 피함
+            refreshLinks(folderId)
+        }
+    }
+
     // 링크 소분류
-    suspend fun updateLinkFolder(link: LinkItemInfo, folderId: Long){
+    private suspend fun updateLinkFolder(link: LinkItemInfo, folderId: Long){
         Timber.tag("FileViewModel").d("updateLinkFolder")
 
         Timber.tag("FileViewModel").d("updateLinkFolder launch")

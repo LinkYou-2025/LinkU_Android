@@ -8,13 +8,6 @@ import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.core.domain.model.LinkItemInfo
 import timber.log.Timber
 
-enum class FolderState {
-    TOP,        // 최상위 폴더(TopFolderGrid)
-    BOTTOM,     // 하위 폴더(BottomFolderGrid)
-    LINKS,      // 링크 목록(LinksGrid)
-}
-
-// FolderState 뷰 모델
 class FolderStateViewModel : ViewModel() {
 
     /** 개인 및 공유 탐색에서 유효한 조합만 표현하는 현재 상태입니다. */
@@ -24,22 +17,6 @@ class FolderStateViewModel : ViewModel() {
     /** 기존 상단 범위 UI가 읽을 수 있도록 제공하는 파생 호환 프로퍼티입니다. */
     val isSharedFolders: Boolean
         get() = navigationState !is FileNavigationState.Personal
-
-    /** 기존 개인 컴포넌트가 읽을 수 있도록 탐색 상태를 3단계로 투영합니다. */
-    val currentFolderState: FolderState
-        get() = when (navigationState) {
-            FileNavigationState.PersonalTop,
-            FileNavigationState.SharedFolderGroups,
-            -> FolderState.TOP
-
-            is FileNavigationState.PersonalBottom,
-            is FileNavigationState.SharedFolderList,
-            -> FolderState.BOTTOM
-
-            is FileNavigationState.PersonalLinks,
-            is FileNavigationState.SharedFolderDetail,
-            -> FolderState.LINKS
-        }
 
     /**
      * 루트 내비게이션의 기존 호출부를 위한 범위 전환 경계입니다.

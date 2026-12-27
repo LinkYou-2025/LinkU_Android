@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.presentation.error.SameNameException
 import com.linku.core.designsystem.R as DesignR
 import com.linku.core.designsystem.modifier.noRippleClickable
@@ -214,6 +215,11 @@ fun FileScreen(
         onSearchOpen()
     }
 
+    val openParentFolder = { folder: FolderSimpleInfo ->
+        fileViewModel.getFoldersAndNotCategorizationLinks(folder.folderId)
+        folderStateViewModel.showPersonalBottom(folder)
+    }
+
     LaunchedEffect(navigationState) {
         noLeaveNotice = null
         fileFabExpanded = false
@@ -386,11 +392,13 @@ fun FileScreen(
                 )
             } else {
                 FileTopBar(
-                    fileViewModel = fileViewModel,
-                    folderStateViewModel = folderStateViewModel,
+                    location = navigationState,
+                    parentFolders = parentFolders,
+                    subFolders = subFolders,
+                    categoryColorMap = categoryColorMap,
+                    topMenuExpanded = folderStateViewModel.topMenuExpanded,
+                    bottomMenuExpanded = folderStateViewModel.bottomMenuExpanded,
                     parentFolderSort = parentFolderSort,
-                    onParentFolderSortSelected = fileViewModel::updateParentFolderSort,
-                    onSearchClick = openSearch,
                     personalScopeLabel = personalScopeLabel,
                     sharedScopeLabel = sharedScopeLabel,
                     sharedListScopeLabel = if (
@@ -400,6 +408,16 @@ fun FileScreen(
                     } else {
                         null
                     },
+                    onTopMenuExpandedChange = folderStateViewModel::updateTopMenuExpanded,
+                    onBottomMenuExpandedChange = folderStateViewModel::updateBottomMenuExpanded,
+                    onParentFolderClick = openParentFolder,
+                    onSubFolderClick = { folder ->
+                        folderStateViewModel.selectedTopFolder?.let { parentFolder ->
+                            folderStateViewModel.showPersonalLinks(parentFolder, folder)
+                        }
+                    },
+                    onParentFolderSortSelected = fileViewModel::updateParentFolderSort,
+                    onSearchClick = openSearch,
                     onSelectPersonalScope = {
                         exitAllFolderModes()
                         folderStateViewModel.showPersonalTop()
@@ -437,10 +455,7 @@ fun FileScreen(
                         categories = parentFolders,
                         categoryColorMap = categoryColorMap,
                         isEditMode = editStateViewModel.isEditMode,
-                        onFolderClick = { folder ->
-                            fileViewModel.getFoldersAndNotCategorizationLinks(folder.folderId)
-                            folderStateViewModel.showPersonalBottom(folder)
-                        },
+                        onFolderClick = openParentFolder,
                         onFolderEditClick = { folder ->
                             folderStateViewModel.updateReadyToUpdateTopFolder(folder)
                             folderStateViewModel.updateTopFolderEditBottomSheetVisible(true)
@@ -800,14 +815,24 @@ fun FileScreen(
 
     // 중분류 폴더 수정 바텀 시트
     CategoryEditBottomSheet(
-        folderStateViewModel = folderStateViewModel,
-        fileViewModel = fileViewModel,
-        onUpdateFinished = returnToNormalFolderMode,
+        visible = folderStateViewModel.topFolderEditBottomSheetVisible,
+        onConfirm = { colorId, colorStyle ->
+            folderStateViewModel.readyToUpdateTopFolder?.let { folder ->
+                fileViewModel.updateCategoryColor(
+                    categoryName = folder.folderName,
+                    colorId = colorId,
+                    colorStyle = colorStyle,
+                    onFinished = returnToNormalFolderMode,
+                )
+            }
+        },
+        onDismiss = { folderStateViewModel.updateTopFolderEditBottomSheetVisible(false) },
     )
 
     // 소분류 폴더 추가하기 바텀 시트
     NewMyFolderBottomSheet(
-        onTextDeliver = {
+        visible = folderStateViewModel.newFolderBottomSheetVisible,
+        onConfirm = {
             val d = fileViewModel.createSubfolder(folderStateViewModel.selectedTopFolder!!.folderId,it)
 
             scope.launch {
@@ -822,12 +847,14 @@ fun FileScreen(
 
             Timber.tag("NewBottomFolderBottomSheet").d("onTextDeliver end")
         },
-        folderStateViewModel = folderStateViewModel
+        onDismiss = { folderStateViewModel.updateNewFolderBottomSheetVisible(false) },
     )
 
     // 소분류 폴더 수정 바텀 시트
     MyFolderEditBottomSheet(
-        onTextDeliver = {
+        visible = folderStateViewModel.bottomFolderEditBottomSheetVisible,
+        folder = folderStateViewModel.readyToUpdateBottomFolder,
+        onConfirm = {
             val d = fileViewModel.updateSubfolder(
                 folderStateViewModel.readyToUpdateBottomFolder!!.folderId,
                 it,
@@ -848,7 +875,7 @@ fun FileScreen(
 
             Timber.tag("BottomFolderEditBottomSheet").d("onTextDeliver end")
         },
-        folderStateViewModel = folderStateViewModel
+        onDismiss = { folderStateViewModel.updateBottomFolderEditBottomSheetVisible(false) },
     )
 
     // 소분류 수정/추가 시 이름 중복 경고 모달창
@@ -882,8 +909,15 @@ fun FileScreen(
 
     // 링크 추가하기 바텀 시트
     LinkCategorizationBottomSheet(
-        fileViewModel = fileViewModel,
-        folderStateViewModel = folderStateViewModel
+        visible = folderStateViewModel.linkCategorizationBottomSheetVisible,
+        parentFolderName = folderStateViewModel.selectedTopFolder?.folderName.orEmpty(),
+        links = notCategorizationLinks,
+        onConfirm = { selectedLinks ->
+            folderStateViewModel.selectedBottomFolder?.let { folder ->
+                fileViewModel.categorizeLinks(selectedLinks, folder.folderId)
+            }
+        },
+        onDismiss = { folderStateViewModel.updateLinkCategorizationBottomSheetVisible(false) },
     )
 
     // 폴더 공유 바텀 시트

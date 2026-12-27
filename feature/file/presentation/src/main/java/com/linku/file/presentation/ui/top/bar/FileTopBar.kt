@@ -31,13 +31,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.ParentFolderSort
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.preset.FolderMenuStyle
 import com.linku.core.designsystem.preset.LinkuLogoStyle
+import com.linku.core.designsystem.theme.LinkuPreview
+import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.core.designsystem.theme.linkuColors
-import com.linku.file.presentation.FileViewModel
 import com.linku.file.presentation.ui.top.bar.component.FileSearchBar
 import com.linku.file.presentation.ui.top.bar.component.FolderScopeListLayout
 import com.linku.file.presentation.ui.top.bar.component.FolderScopeListMenu
@@ -45,27 +46,48 @@ import com.linku.file.presentation.ui.top.bar.component.MyListLayout
 import com.linku.file.presentation.ui.top.bar.component.MyListMenu
 import com.linku.file.presentation.ui.top.bar.component.ParentFolderSortMenu
 import com.linku.file.presentation.viewmodel.folder.state.FileNavigationState
-import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
+import com.linku.file.presentation.viewmodel.folder.state.SharedFolderScope
 
 /**
  * 파일 화면의 로고, 검색, 폴더 범위 선택과 상위 폴더 정렬 액션을 표시합니다.
  *
- * @param fileViewModel 개인 breadcrumb 메뉴에 표시할 폴더 데이터를 제공하는 ViewModel입니다.
- * @param folderStateViewModel 현재 폴더 단계와 상단 메뉴 상태를 관리하는 ViewModel입니다.
- * @param parentFolderSort 현재 기기에 적용된 상위 폴더 정렬 기준입니다.
- * @param onParentFolderSortSelected 사용자가 정렬 기준을 선택했을 때 호출되는 콜백입니다.
- * @param onSearchClick 빠른 링크 검색 영역을 눌렀을 때 호출되는 콜백입니다.
+ * @param location 현재 보고 있는 파일 화면의 위치
+ * @param parentFolders 나의 폴더 경로 메뉴에 표시할 상위 폴더 목록
+ * @param subFolders 나의 폴더 경로 메뉴에 표시할 하위 폴더 목록
+ * @param categoryColorMap 상위 폴더 이름별 색상
+ * @param topMenuExpanded 폴더 범위 메뉴의 펼침 여부
+ * @param bottomMenuExpanded 나의 폴더 경로 메뉴의 펼침 여부
+ * @param parentFolderSort 현재 기기에 적용된 상위 폴더 정렬 기준
+ * @param personalScopeLabel 나의 폴더 범위의 문구
+ * @param sharedScopeLabel 공유폴더 범위의 문구
+ * @param sharedListScopeLabel 공유폴더 목록의 현재 범위 문구. 목록이 아니면 `null`
+ * @param onTopMenuExpandedChange 폴더 범위 메뉴의 펼침 여부가 바뀔 때의 콜백
+ * @param onBottomMenuExpandedChange 나의 폴더 경로 메뉴의 펼침 여부가 바뀔 때의 콜백
+ * @param onParentFolderClick 경로 메뉴에서 다른 상위 폴더를 고를 때의 콜백
+ * @param onSubFolderClick 경로 메뉴에서 다른 하위 폴더를 고를 때의 콜백
+ * @param onParentFolderSortSelected 정렬 기준을 고를 때의 콜백
+ * @param onSearchClick 빠른 링크 검색 영역을 누를 때의 콜백
+ * @param onSelectPersonalScope 나의 폴더 범위를 고를 때의 콜백
+ * @param onSelectSharedScope 공유폴더 범위를 고를 때의 콜백
  */
 @Composable
-fun FileTopBar(
-    fileViewModel: FileViewModel,
-    folderStateViewModel: FolderStateViewModel,
+internal fun FileTopBar(
+    location: FileNavigationState,
+    parentFolders: List<FolderSimpleInfo>,
+    subFolders: List<FolderSimpleInfo>,
+    categoryColorMap: Map<String, CategoryColorStyle>,
+    topMenuExpanded: Boolean,
+    bottomMenuExpanded: Boolean,
     parentFolderSort: ParentFolderSort,
-    onParentFolderSortSelected: (ParentFolderSort) -> Unit,
-    onSearchClick: () -> Unit,
     personalScopeLabel: String,
     sharedScopeLabel: String,
     sharedListScopeLabel: String?,
+    onTopMenuExpandedChange: (Boolean) -> Unit,
+    onBottomMenuExpandedChange: (Boolean) -> Unit,
+    onParentFolderClick: (FolderSimpleInfo) -> Unit,
+    onSubFolderClick: (FolderSimpleInfo) -> Unit,
+    onParentFolderSortSelected: (ParentFolderSort) -> Unit,
+    onSearchClick: () -> Unit,
     onSelectPersonalScope: () -> Unit,
     onSelectSharedScope: () -> Unit,
 ) {
@@ -73,18 +95,18 @@ fun FileTopBar(
     val density = LocalDensity.current
     var sortMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var myListAnchorWidth by remember { mutableStateOf(0.dp) }
-    val showParentFolderSort =
-        folderStateViewModel.navigationState == FileNavigationState.PersonalTop
+    val showParentFolderSort = location == FileNavigationState.PersonalTop
+    val isSharedFolders = location !is FileNavigationState.Personal
 
     LaunchedEffect(
         showParentFolderSort,
-        folderStateViewModel.topMenuExpanded,
-        folderStateViewModel.bottomMenuExpanded,
+        topMenuExpanded,
+        bottomMenuExpanded,
     ) {
         if (
             !showParentFolderSort ||
-            folderStateViewModel.topMenuExpanded ||
-            folderStateViewModel.bottomMenuExpanded
+            topMenuExpanded ||
+            bottomMenuExpanded
         ) {
             sortMenuExpanded = false
         }
@@ -167,12 +189,12 @@ fun FileTopBar(
                 // 왼쪽 위에 정렬
                 modifier = Modifier
                     .noRippleClickable {
-                        folderStateViewModel.updateTopMenuExpanded(true)
+                        onTopMenuExpandedChange(true)
                     },
             ) {
                 // 폴더 리스트 컴포저블
                 FolderScopeListLayout(
-                    folderName = if (folderStateViewModel.isSharedFolders) {
+                    folderName = if (isSharedFolders) {
                         sharedScopeLabel
                     } else {
                         personalScopeLabel
@@ -180,18 +202,26 @@ fun FileTopBar(
                 )
 
                 FolderScopeListMenu(
-                    folderStateViewModel = folderStateViewModel,
+                    isSharedFolders = isSharedFolders,
                     personalLabel = personalScopeLabel,
                     sharedLabel = sharedScopeLabel,
+                    expanded = topMenuExpanded,
+                    onDismissRequest = { onTopMenuExpandedChange(false) },
                     onSelectMyFolders = onSelectPersonalScope,
                     onSelectSharedFolders = onSelectSharedScope,
                 )
 
             }
 
-            if (folderStateViewModel.navigationState is FileNavigationState.PersonalBottom ||
-                folderStateViewModel.navigationState is FileNavigationState.PersonalLinks
-            ) {
+            // 상위 폴더나 하위 폴더를 보고 있을 때만 경로 표시
+            val parentFolder = when (location) {
+                is FileNavigationState.PersonalBottom -> location.parentFolder
+                is FileNavigationState.PersonalLinks -> location.parentFolder
+                else -> null
+            }
+            val folder = (location as? FileNavigationState.PersonalLinks)?.folder
+
+            if (parentFolder != null) {
                 Box(
                     // 왼쪽 위에 정렬
                     modifier = Modifier
@@ -199,20 +229,28 @@ fun FileTopBar(
                             myListAnchorWidth = with(density) { size.width.toDp() }
                         }
                         .noRippleClickable {
-                            folderStateViewModel.updateBottomMenuExpanded(true)
+                            onBottomMenuExpandedChange(true)
                         },
                 ) {
                     // 폴더 리스트 컴포저블
                     MyListLayout(
-                        fileViewModel = fileViewModel,
-                        folderStateViewModel = folderStateViewModel
+                        parentFolderName = parentFolder.folderName,
+                        folderName = folder?.folderName,
+                        colorStyle = categoryColorMap[parentFolder.folderName]
+                            ?: CategoryColorStyle.DEFAULT,
                     )
 
                     MyListMenu(
-                        fileViewModel = fileViewModel,
-                        folderStateViewModel = folderStateViewModel,
+                        expanded = bottomMenuExpanded,
+                        parentFolders = parentFolders,
+                        subFolders = subFolders,
+                        selectedParentFolder = parentFolder,
+                        selectedFolder = folder,
+                        categoryColorMap = categoryColorMap,
                         parentFolderAnchorWidth = myListAnchorWidth,
-                        onChangeFolder = {}
+                        onDismissRequest = { onBottomMenuExpandedChange(false) },
+                        onParentFolderClick = onParentFolderClick,
+                        onSubFolderClick = onSubFolderClick,
                     )
                 }
             } else if (sharedListScopeLabel != null) {
@@ -250,8 +288,8 @@ fun FileTopBar(
                     expanded = sortMenuExpanded,
                     onExpandedChange = { expanded ->
                         if (expanded) {
-                            folderStateViewModel.updateTopMenuExpanded(false)
-                            folderStateViewModel.updateBottomMenuExpanded(false)
+                            onTopMenuExpandedChange(false)
+                            onBottomMenuExpandedChange(false)
                         }
                         sortMenuExpanded = expanded
                     },
@@ -288,23 +326,91 @@ private fun SharedScopeListLayout(
 }
 
 
-@Preview(
-    name = "Pixel 8 Size",
-    widthDp = 412,
-    heightDp = 915,
-    showBackground = true)
+// 프리뷰의 경로와 색상에 함께 쓰는 폴더
+private val previewParentFolder = FolderSimpleInfo(
+    folderId = 1L,
+    folderName = "어학",
+    parentFolderId = 0L,
+    isBookmarked = false,
+)
+
+/**
+ * 메뉴를 접은 상단 바를 위치만 바꿔 그리는 프리뷰 공통 내용입니다.
+ *
+ * @param location 표시할 위치
+ * @param sharedListScopeLabel 공유폴더 목록의 범위 문구
+ */
 @Composable
-private fun FileTopBarTest() {
-    FileTopBar(
-        viewModel(),
-        viewModel(),
-        ParentFolderSort.NAME,
-        {},
-        {},
-        "나의 폴더",
-        "공유폴더",
-        null,
-        {},
-        {},
+private fun FileTopBarPreviewContent(
+    location: FileNavigationState,
+    sharedListScopeLabel: String?,
+) {
+    LinkuPreview {
+        FileTopBar(
+            location = location,
+            parentFolders = listOf(previewParentFolder),
+            subFolders = emptyList(),
+            categoryColorMap = mapOf(
+                previewParentFolder.folderName to CategoryColorStyle.categoryStyleList.first(),
+            ),
+            topMenuExpanded = false,
+            bottomMenuExpanded = false,
+            parentFolderSort = ParentFolderSort.NAME,
+            personalScopeLabel = "나의 폴더",
+            sharedScopeLabel = "공유폴더",
+            sharedListScopeLabel = sharedListScopeLabel,
+            onTopMenuExpandedChange = {},
+            onBottomMenuExpandedChange = {},
+            onParentFolderClick = {},
+            onSubFolderClick = {},
+            onParentFolderSortSelected = {},
+            onSearchClick = {},
+            onSelectPersonalScope = {},
+            onSelectSharedScope = {},
+        )
+    }
+}
+
+@Preview(name = "상위 폴더 목록", widthDp = 412)
+@Composable
+private fun FileTopBarPersonalTopPreview() {
+    FileTopBarPreviewContent(
+        location = FileNavigationState.PersonalTop,
+        sharedListScopeLabel = null,
+    )
+}
+
+@Preview(name = "하위 폴더 목록", widthDp = 412)
+@Composable
+private fun FileTopBarPersonalBottomPreview() {
+    FileTopBarPreviewContent(
+        location = FileNavigationState.PersonalBottom(previewParentFolder),
+        sharedListScopeLabel = null,
+    )
+}
+
+@Preview(name = "하위 폴더의 링크 목록", widthDp = 412)
+@Composable
+private fun FileTopBarPersonalLinksPreview() {
+    FileTopBarPreviewContent(
+        location = FileNavigationState.PersonalLinks(
+            parentFolder = previewParentFolder,
+            folder = FolderSimpleInfo(
+                folderId = 2L,
+                folderName = "단어장",
+                parentFolderId = 1L,
+                isBookmarked = false,
+            ),
+        ),
+        sharedListScopeLabel = null,
+    )
+}
+
+@Preview(name = "공유폴더 목록", widthDp = 412)
+@Composable
+private fun FileTopBarSharedListPreview() {
+    FileTopBarPreviewContent(
+        location = FileNavigationState.SharedFolderList(SharedFolderScope.SharedByMe),
+        sharedListScopeLabel = "공유한 폴더",
     )
 }

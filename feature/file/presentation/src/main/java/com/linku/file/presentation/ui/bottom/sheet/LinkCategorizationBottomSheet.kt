@@ -23,10 +23,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -56,31 +53,31 @@ import com.linku.core.designsystem.R as DesignR
 import com.linku.core.designsystem.component.CheckIndicatorStyle
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.preset.FileSheetStyle
-import com.linku.core.designsystem.theme.ThemeProvider
+import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.domain.fileDomainDisplayOrNull
 import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.component.CheckIndicator
-import com.linku.file.presentation.FileViewModel
 import com.linku.file.presentation.R
-import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
-import kotlinx.coroutines.launch
 
 /**
- * 현재 폴더에 추가할 미분류 링크를 선택하고 순차적으로 분류하는 바텀시트입니다.
+ * 현재 폴더에 추가할 미분류 링크를 고르는 바텀시트입니다.
  *
- * 선택 상태와 분류 작업은 이 기능 진입점이 소유하며, 공통 셸에는 버튼 활성화 여부와
- * 확인·dismiss 콜백만 전달합니다.
+ * @param visible 바텀시트 표시 여부
+ * @param parentFolderName 제목에 표시할 상위 폴더 이름
+ * @param links 고를 수 있는 미분류 링크 목록
+ * @param onConfirm 추가 버튼 콜백. 고른 순서대로 링크를 전달함
+ * @param onDismiss 바텀시트를 닫을 때의 콜백
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LinkCategorizationBottomSheet(
-    fileViewModel: FileViewModel,
-    folderStateViewModel: FolderStateViewModel,
+    visible: Boolean,
+    parentFolderName: String,
+    links: List<LinkItemInfo>,
+    onConfirm: (List<LinkItemInfo>) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    val links by fileViewModel.notCategorizationLinks.collectAsStateWithLifecycle()
     val selectedLinks = remember { mutableStateListOf<LinkItemInfo>() }
-    val scope = rememberCoroutineScope()
-    val selectedTopFolderName = folderStateViewModel.selectedTopFolder?.folderName.orEmpty()
 
     FileBottomSheet(
         sheetState = rememberModalBottomSheetState(
@@ -88,31 +85,17 @@ internal fun LinkCategorizationBottomSheet(
         ),
         title = stringResource(
             R.string.link_categorization_bottom_sheet_title,
-            selectedTopFolderName,
+            parentFolderName,
         ),
         body = stringResource(R.string.link_categorization_bottom_sheet_body),
         buttonText = stringResource(R.string.link_categorization_bottom_sheet_add),
         isReady = selectedLinks.isNotEmpty(),
-        visible = folderStateViewModel.linkCategorizationBottomSheetVisible,
-        onOkay = {
-            // 공통 셸은 onOkay 직후 dismiss하므로 coroutine이 시작되기 전에 선택을 고정합니다.
-            val linksToCategorize = selectedLinks.toList()
-            scope.launch {
-                val folderId = requireNotNull(folderStateViewModel.selectedBottomFolder?.folderId)
-
-                linksToCategorize.forEach {
-                    fileViewModel.updateLinkFolder(it, folderId)
-                }
-
-                // 여러 링크를 순차 분류한 뒤 한 번만 새 Pager를 만들어 중복 네트워크 요청을 피합니다.
-                fileViewModel.refreshLinks(folderId)
-
-                selectedLinks.clear()
-            }
-        },
+        visible = visible,
+        // 이어지는 onDismiss가 선택을 비우므로 목록을 복사해 전달함
+        onOkay = { onConfirm(selectedLinks.toList()) },
         onDismiss = {
             selectedLinks.clear()
-            folderStateViewModel.updateLinkCategorizationBottomSheetVisible(false)
+            onDismiss()
         },
     ) {
         LinkCategorizationLinkList(
@@ -131,6 +114,13 @@ internal fun LinkCategorizationBottomSheet(
     }
 }
 
+/**
+ * 체크 표시로 여러 링크를 고르는 목록입니다.
+ *
+ * @param links 표시할 링크 목록
+ * @param selectedLinks 고른 링크 목록
+ * @param onSelectionChange 링크를 고르거나 해제할 때의 콜백
+ */
 @Composable
 private fun LinkCategorizationLinkList(
     links: List<LinkItemInfo>,
@@ -278,23 +268,49 @@ internal fun LinkCategorizationLinkItem(
     }
 }
 
-@Preview(showBackground = true, widthDp = 412)
+private val previewLinks = listOf("일본어 듣기 연습 유튜브", "JLPT N2 필수 단어 모음", "문법 정리 노트").mapIndexed { index, title ->
+    LinkItemInfo(
+        userLinkuId = index + 1L,
+        parentFolderId = 1L,
+        title = title,
+        url = "https://www.youtube.com",
+        linkuImageUrl = null,
+        createdAt = null,
+    )
+}
+
+/**
+ * 링크 분류 시트의 내용을 고른 링크만 바꿔 그리는 프리뷰 공통 내용입니다.
+ *
+ * @param selectedLinks 고른 링크 목록
+ */
 @Composable
-private fun LinkCategorizationLinkItemPreview() {
-    ThemeProvider {
-        Box(modifier = Modifier.padding(20.dp)) {
-            LinkCategorizationLinkItem(
-                link = LinkItemInfo(
-                    userLinkuId = 1L,
-                    parentFolderId = 1L,
-                    title = "일본어 듣기 연습 유튜브",
-                    url = "",
-                    linkuImageUrl = null,
-                    createdAt = null,
-                ),
-                selected = true,
-                onSelectionChange = {},
+private fun LinkCategorizationPreviewContent(selectedLinks: List<LinkItemInfo>) {
+    LinkuPreview {
+        FileBottomSheetContent(
+            title = stringResource(R.string.link_categorization_bottom_sheet_title, "어학"),
+            body = stringResource(R.string.link_categorization_bottom_sheet_body),
+            buttonText = stringResource(R.string.link_categorization_bottom_sheet_add),
+            isReady = selectedLinks.isNotEmpty(),
+            onConfirm = {},
+        ) {
+            LinkCategorizationLinkList(
+                links = previewLinks,
+                selectedLinks = selectedLinks,
+                onSelectionChange = { _, _ -> },
             )
         }
     }
+}
+
+@Preview(name = "링크 선택 전", showBackground = true, backgroundColor = 0xFFFFFFFF, widthDp = 412)
+@Composable
+private fun LinkCategorizationUnselectedPreview() {
+    LinkCategorizationPreviewContent(selectedLinks = emptyList())
+}
+
+@Preview(name = "링크 선택 후", showBackground = true, backgroundColor = 0xFFFFFFFF, widthDp = 412)
+@Composable
+private fun LinkCategorizationSelectedPreview() {
+    LinkCategorizationPreviewContent(selectedLinks = previewLinks.take(1))
 }

@@ -13,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,32 +23,31 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.linku.core.designsystem.R
+import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.core.designsystem.theme.linkuColors
-import com.linku.file.presentation.FileViewModel
-import com.linku.file.presentation.viewmodel.folder.state.FolderState
-import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
-import kotlin.collections.get
 
+/**
+ * 현재 보고 있는 나의 폴더 경로를 표시하는 버튼 모양의 레이아웃입니다.
+ *
+ * @param parentFolderName 상위 폴더 이름
+ * @param folderName 하위 폴더 이름. `null`이면 상위 폴더 이름만 표시함
+ * @param colorStyle 상위 폴더의 색상
+ * @param modifier 레이아웃에 적용할 Modifier
+ */
 @Composable
-fun MyListLayout(
-    fileViewModel: FileViewModel,
-    folderStateViewModel: FolderStateViewModel
+internal fun MyListLayout(
+    parentFolderName: String,
+    folderName: String?,
+    colorStyle: CategoryColorStyle,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.linkuColors
 
-    val topFolderText = folderStateViewModel.selectedTopFolder?.folderName.orEmpty()
-    val bottomFolderText = folderStateViewModel.selectedBottomFolder?.folderName.orEmpty()
-
-    val colorStyle =
-        fileViewModel.categoryColorMap.collectAsState().value[folderStateViewModel.selectedTopFolder?.folderName]
-            ?: CategoryColorStyle.DEFAULT
-
     // 레이아웃의 배경틀
     Box(
-        modifier = Modifier
+        modifier = modifier
             .height(35.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(colors.white)
@@ -66,7 +64,7 @@ fun MyListLayout(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = topFolderText,
+                text = parentFolderName,
                 fontSize = 16.sp,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight(500),
@@ -76,7 +74,7 @@ fun MyListLayout(
                 overflow = TextOverflow.Ellipsis,
             )
 
-            if (folderStateViewModel.currentFolderState == FolderState.LINKS) {
+            if (folderName != null) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_chevron_right),
                     contentDescription = null,
@@ -87,7 +85,7 @@ fun MyListLayout(
                 )
 
                 Text(
-                    text = bottomFolderText,
+                    text = folderName,
                     fontSize = 16.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight(500),
@@ -114,13 +112,38 @@ private val MyListArrowWidth = 13.dp
 private val MyListArrowSpacing = 10.dp
 private val MyListPathSpacing = 4.dp
 
-@Preview(showBackground = true)
+@Preview(name = "상위 폴더", showBackground = true)
 @Composable
-private fun MyListLayoutTest() {
-    val folderStateViewModel: FolderStateViewModel = viewModel()
-    // folderStateViewModel.updateSelectedBottomFolder("단어장")
-    MyListLayout(
-        viewModel(),
-        folderStateViewModel = folderStateViewModel
-    )
+private fun MyListLayoutParentFolderPreview() {
+    LinkuPreview {
+        MyListLayout(
+            parentFolderName = "어학",
+            folderName = null,
+            colorStyle = CategoryColorStyle.categoryStyleList.first(),
+        )
+    }
+}
+
+@Preview(name = "하위 폴더", showBackground = true)
+@Composable
+private fun MyListLayoutFolderPreview() {
+    LinkuPreview {
+        MyListLayout(
+            parentFolderName = "어학",
+            folderName = "단어장",
+            colorStyle = CategoryColorStyle.categoryStyleList.first(),
+        )
+    }
+}
+
+@Preview(name = "긴 폴더 이름", showBackground = true, widthDp = 200)
+@Composable
+private fun MyListLayoutLongNamePreview() {
+    LinkuPreview {
+        MyListLayout(
+            parentFolderName = "자기계발",
+            folderName = "일본어 듣기 연습 유튜브",
+            colorStyle = CategoryColorStyle.categoryStyleList.first(),
+        )
+    }
 }

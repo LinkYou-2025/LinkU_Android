@@ -25,70 +25,33 @@ import com.linku.core.designsystem.R
 import com.linku.core.designsystem.modifier.gradientTint
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.preset.FolderMenuStyle
+import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.linkuColors
-import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
 
 /**
- * 폴더 목록의 상단 메뉴를 관리하는 컴포저블 함수입니다.
- * [FolderStateViewModel]의 메뉴 상태와 호출자가 제공한 전환 콜백을 사용하여,
- * 사용자의 선택에 따라 "나의 폴더"와 "공유받은 폴더" 사이의 전환 로직을 수행합니다.
+ * "나의 폴더"와 "공유폴더" 사이를 전환하는 드롭다운 메뉴입니다.
  *
- * @param folderStateViewModel 메뉴의 확장 상태 및 폴더 유형 상태를 관리하는 뷰모델.
- * @see FolderScopeListMenuLayout
+ * @param isSharedFolders 현재 공유폴더를 보고 있는지 여부
+ * @param personalLabel 나의 폴더 항목의 문구
+ * @param sharedLabel 공유폴더 항목의 문구
+ * @param expanded 메뉴의 펼침 여부
+ * @param onDismissRequest 메뉴 바깥을 누르거나 메뉴를 닫으려 할 때의 콜백
+ * @param onSelectMyFolders 나의 폴더 선택 콜백. 이미 선택되어 있으면 불리지 않음
+ * @param onSelectSharedFolders 공유폴더 선택 콜백. 이미 선택되어 있으면 불리지 않음
+ * @param modifier 메뉴에 적용할 Modifier
  */
 @Composable
-fun FolderScopeListMenu(
-    folderStateViewModel: FolderStateViewModel,
-    personalLabel: String,
-    sharedLabel: String,
-    onSelectMyFolders: () -> Unit,
-    onSelectSharedFolders: () -> Unit,
-){
-    FolderScopeListMenuLayout(
-        isSharedFolders = folderStateViewModel.isSharedFolders,
-        personalLabel = personalLabel,
-        sharedLabel = sharedLabel,
-        topMenuExpanded = folderStateViewModel.topMenuExpanded,
-        onDismissRequest = {
-            /*
-            * 메뉴의 열린 상태를 닫힘으로 수정하는 로직
-            * */
-
-            // topMenuExpanded를 false로 수정
-            folderStateViewModel.updateTopMenuExpanded(false)
-       },
-        onSelectMyFolders = onSelectMyFolders,
-        onSelectSharedFolders = onSelectSharedFolders,
-    )
-}
-
-/**
- * "나의 폴더"와 "공유받은 폴더" 사이를 전환할 수 있는 드롭다운 메뉴 레이아웃을 표시합니다.
- *
- * @param modifier 드롭다운 메뉴에 적용할 [Modifier].
- * @param isSharedFolders 현재 선택된 뷰가 "공유받은 폴더"인지 여부.
- * @param topMenuExpanded 메뉴의 표시 상태 (true이면 메뉴가 열림).
- * @param onDismissRequest 메뉴 바깥 영역을 클릭하거나 닫으려 할 때 호출되는 콜백.
- * @param onSelectMyFolders 메뉴에서 "나의 폴더"를 선택했을 때 수행할 동작.
- * @param onSelectSharedFolders 메뉴에서 "공유받은 폴더"를 선택했을 때 수행할 동작.
- *
- * @see FolderScopeListMenu
- * @see FolderScopeListMenuRow
- */
-@Composable
-private fun FolderScopeListMenuLayout(
-    modifier: Modifier = Modifier,
+internal fun FolderScopeListMenu(
     isSharedFolders: Boolean,
     personalLabel: String,
     sharedLabel: String,
-    topMenuExpanded: Boolean,
+    expanded: Boolean,
     onDismissRequest: () -> Unit,
     onSelectMyFolders: () -> Unit,
-    onSelectSharedFolders: () -> Unit
-){
+    onSelectSharedFolders: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.linkuColors
-    // 선택된 폴더
-    val selectedText = if (isSharedFolders) sharedLabel else personalLabel
 
     /*
     * 상단 폴더 목록 메뉴
@@ -106,25 +69,54 @@ private fun FolderScopeListMenuLayout(
 
         //
         offset = DpOffset(0.dp, 10.dp),
-        expanded = topMenuExpanded,
+        expanded = expanded,
         onDismissRequest = onDismissRequest,
         containerColor = colors.white
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(13.dp, Alignment.CenterVertically),
-        ) {
-            FolderScopeListMenuRow(
-                selectedOption = personalLabel,
-                selectedText = selectedText,
-                onClick = onSelectMyFolders
-            )
+        FolderScopeListMenuContent(
+            isSharedFolders = isSharedFolders,
+            personalLabel = personalLabel,
+            sharedLabel = sharedLabel,
+            onSelectMyFolders = onSelectMyFolders,
+            onSelectSharedFolders = onSelectSharedFolders,
+        )
+    }
+}
 
-            FolderScopeListMenuRow(
-                selectedOption = sharedLabel,
-                selectedText = selectedText,
-                onClick = onSelectSharedFolders
-            )
-        }
+/**
+ * 폴더 범위 메뉴 안의 두 항목입니다.
+ *
+ * @param isSharedFolders 현재 공유폴더를 보고 있는지 여부
+ * @param personalLabel 나의 폴더 항목의 문구
+ * @param sharedLabel 공유폴더 항목의 문구
+ * @param onSelectMyFolders 나의 폴더 선택 콜백
+ * @param onSelectSharedFolders 공유폴더 선택 콜백
+ */
+@Composable
+private fun FolderScopeListMenuContent(
+    isSharedFolders: Boolean,
+    personalLabel: String,
+    sharedLabel: String,
+    onSelectMyFolders: () -> Unit,
+    onSelectSharedFolders: () -> Unit,
+) {
+    // 선택된 폴더
+    val selectedText = if (isSharedFolders) sharedLabel else personalLabel
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(13.dp, Alignment.CenterVertically),
+    ) {
+        FolderScopeListMenuRow(
+            selectedOption = personalLabel,
+            selectedText = selectedText,
+            onClick = onSelectMyFolders
+        )
+
+        FolderScopeListMenuRow(
+            selectedOption = sharedLabel,
+            selectedText = selectedText,
+            onClick = onSelectSharedFolders
+        )
     }
 }
 
@@ -136,7 +128,7 @@ private fun FolderScopeListMenuLayout(
  * @param selectedText 현재 실제로 선택되어 있는 옵션의 명칭.
  * @param onClick 항목이 클릭되었을 때 실행할 콜백 함수. 현재 선택된 옵션과 다를 경우에만 작동합니다.
  *
- * @see FolderScopeListMenuLayout
+ * @see FolderScopeListMenuContent
  */
 @Composable
 private fun FolderScopeListMenuRow(
@@ -200,16 +192,30 @@ private fun FolderScopeListMenuRow(
     }
 }
 
-@Preview(heightDp = 900)
+@Preview(name = "나의 폴더 선택", showBackground = true, backgroundColor = 0xFFFFFFFF, widthDp = 180)
 @Composable
-private fun FolderScopeListMenuTest(){
-    FolderScopeListMenuLayout(
-        isSharedFolders = true,
-        personalLabel = "나의 폴더",
-        sharedLabel = "공유폴더",
-        topMenuExpanded = true,
-        onDismissRequest = {},
-        onSelectMyFolders = {},
-        onSelectSharedFolders = {}
-    )
+private fun FolderScopeListMenuPersonalPreview() {
+    LinkuPreview {
+        FolderScopeListMenuContent(
+            isSharedFolders = false,
+            personalLabel = "나의 폴더",
+            sharedLabel = "공유폴더",
+            onSelectMyFolders = {},
+            onSelectSharedFolders = {},
+        )
+    }
+}
+
+@Preview(name = "공유폴더 선택", showBackground = true, backgroundColor = 0xFFFFFFFF, widthDp = 180)
+@Composable
+private fun FolderScopeListMenuSharedPreview() {
+    LinkuPreview {
+        FolderScopeListMenuContent(
+            isSharedFolders = true,
+            personalLabel = "나의 폴더",
+            sharedLabel = "공유폴더",
+            onSelectMyFolders = {},
+            onSelectSharedFolders = {},
+        )
+    }
 }
