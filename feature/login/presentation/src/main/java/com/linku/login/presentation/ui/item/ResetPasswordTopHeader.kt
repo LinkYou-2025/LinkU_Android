@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -30,12 +31,13 @@ internal fun ResetPasswordTopHeader(
 
 
     // 피그마 기준 해상도(412x917) 대비 반응형 좌표 계산
-    val topOffset = (59.scaler)
+    val topOffset = (21.scaler)
     val startPadding = (20.scaler)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .statusBarsPadding()
             .padding(
                 top = topOffset,
                 start = startPadding

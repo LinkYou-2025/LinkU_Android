@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -71,10 +72,11 @@ internal fun SignUpStepLayout(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .padding(
                     start = 20.scaler,
                     end = 20.scaler,
-                    top = 52.scaler,  // NOTE 원래 60인데 조정함
+                    top = 14.scaler,  // NOTE 원래 22인데 조정함
                     bottom = 72.scaler
                 ),
             horizontalAlignment = Alignment.Start

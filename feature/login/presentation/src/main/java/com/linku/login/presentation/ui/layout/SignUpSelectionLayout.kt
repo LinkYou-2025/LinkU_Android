@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
@@ -100,7 +101,8 @@ internal fun <T : SelectionItem> SignUpSelectionLayout(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 52.scaler) // NOTE SignUpStepLayout(1,2단계)과 StepIndicator 위치 통일
+                .statusBarsPadding()
+                .padding(top = 14.scaler) // NOTE SignUpStepLayout(1,2단계)과 StepIndicator 위치 통일
                 .padding(bottom = innerPadding.calculateBottomPadding())
                 .background(colorTheme.white)
         ) {

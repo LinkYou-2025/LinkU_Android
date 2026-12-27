@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -152,7 +153,8 @@ internal fun EmailVerificationScreenContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 20.scaler, end = 20.scaler, top = 52.scaler, bottom = 72.scaler), //NOTE : 원래 top=60 이었는데 52로 조정함.
+                .statusBarsPadding()
+                .padding(start = 20.scaler, end = 20.scaler, top = 14.scaler, bottom = 72.scaler), //NOTE : 원래 top=22 이었는데 14로 조정함.
             horizontalAlignment = Alignment.Start
         ) {
             StepIndicator(currentStep = 1)

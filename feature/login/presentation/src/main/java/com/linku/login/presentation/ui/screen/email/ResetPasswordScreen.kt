@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
@@ -104,12 +105,13 @@ fun ResetPasswordScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .padding(horizontal = (20.scaler)),
             horizontalAlignment = Alignment.Start
         ) {
 
             // 헤더 밀기
-            Spacer(modifier = Modifier.height((59.scaler)))
+            Spacer(modifier = Modifier.height((21.scaler)))
 
             // 로고 위 여백 (48 / 917)
             Spacer(modifier = Modifier.height((48.scaler)))

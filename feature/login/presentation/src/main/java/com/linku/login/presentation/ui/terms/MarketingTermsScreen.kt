@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,14 +78,15 @@ fun MarketingTermsScreenComposable(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 100.dp) // 상단바 여백 확보를 위한 최소 높이 (폰트 확대 시 자연스럽게 늘어남)
                     .background(colorTheme.white)
+                    .statusBarsPadding()
+                    .heightIn(min = 62.dp) // 상단바 여백 확보를 위한 최소 높이 (폰트 확대 시 자연스럽게 늘어남)
             ) {
                 // 뒤로가기 버튼
                 IconButton(
                     onClick = onBackClicked,
                     modifier = Modifier
-                        .padding(start = 20.dp, top = 59.dp)
+                        .padding(start = 20.dp, top = 21.dp)
                         .size(24.dp)
                 ) {
                     Icon(
@@ -104,7 +106,7 @@ fun MarketingTermsScreenComposable(
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 62.dp)
+                        .padding(top = 24.dp)
                 )
             }
         },
