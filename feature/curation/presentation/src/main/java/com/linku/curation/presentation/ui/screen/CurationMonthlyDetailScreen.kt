@@ -5,12 +5,19 @@ import java.util.Calendar
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalTextStyle
@@ -33,7 +40,6 @@ import com.linku.curation.presentation.ui.emotion.EmotionItem
 import com.linku.curation.presentation.ui.header.CurationTopHeader
 import com.linku.curation.presentation.ui.recommend_list.CurationRecommendedLinksPager
 import com.linku.curation.presentation.ui.util.CurationErrorLayout
-import com.linku.curation.presentation.ui.util.CurationFixedGradientBackground
 import com.linku.curation.presentation.viewModel.CurationDetailViewModel
 import com.linku.curation.presentation.viewModel.action.CurationDetailAction
 import com.linku.curation.presentation.viewModel.event.CurationDetailEvent
@@ -154,11 +160,17 @@ private fun CurationMonthlyDetailScreenContent(
 
     BackHandler { onBack() }
 
-    CurationFixedGradientBackground {
+    // 스크롤해도 배경은 고정되고 시스템 내비게이션 바 뒤까지 이어짐
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colorTheme.curationFirstCardBackground)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
         ) {
             CurationTopHeader(
                 onBackClick = onBack,
@@ -213,7 +225,9 @@ private fun CurationMonthlyDetailScreenContent(
         if (isEmpty) {
             // 하단 영역 (EmailVerificationScreen과 동일한 방식으로 하단 고정)
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
                 verticalArrangement = Arrangement.Bottom,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
