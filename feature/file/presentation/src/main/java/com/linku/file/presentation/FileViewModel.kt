@@ -9,6 +9,7 @@ import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.AnalyticsLogger
 import com.linku.core.domain.analytics.ShareMethod
+import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.model.LinkItemInfo
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.CategoryRepository
@@ -50,7 +51,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -58,8 +61,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import retrofit2.HttpException
+import kotlinx.coroutines.plus
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -86,6 +90,10 @@ class FileViewModel @Inject constructor(
     private val analyticsLogger: AnalyticsLogger,
 ) : BaseViewModel<FileState, FileAction, FileEvent>(FileState()) {
 
+    /** 로그아웃하면 취소할 사용자 요청의 스코프. 하나가 실패해도 나머지 요청은 계속함 */
+    private val requestScope = viewModelScope + SupervisorJob(viewModelScope.coroutineContext.job)
+
+    // 정렬은 기기 설정이므로 로그아웃해도 끝까지 저장하도록 requestScope를 쓰지 않음
     private val parentFolderSortSaver = ParentFolderSortSaver(folderRepository, viewModelScope)
 
     /** 서버에서 불러오는 원본 링크 목록. 삭제한 ID가 바뀌어 다시 걸러도 새로 요청하지 않도록 먼저 캐시함 */
@@ -121,8 +129,11 @@ class FileViewModel @Inject constructor(
     /** 연달아 고른 정렬 가운데 마지막으로 요청한 정렬 */
     private var requestedParentFolderSort = ParentFolderSort.NAME
 
-    /** 하위 폴더를 이어서 조회할 위치 */
-    private var subFoldersCursor: String? = null
+    /** 진행 중인 하위 폴더 조회. 다른 상위 폴더를 열면 취소함 */
+    private var subFoldersJob: Job? = null
+
+    /** 하위 폴더와 미분류 링크를 마지막으로 조회한 상위 폴더 ID. 조회한 적이 없으면 `null` */
+    private var openedParentFolderId: Long? = null
 
     private var sharedGroupsJob: Job? = null
     private var sharedListJob: Job? = null
@@ -300,35 +311,23 @@ class FileViewModel @Inject constructor(
         updateState { moveTo(destination) }
     }
 
-    /** 로그아웃한 사용자의 공유폴더와 링크 정보를 지웁니다. */
+    /** 로그아웃한 사용자의 요청을 모두 취소하고 화면을 처음 상태로 되돌립니다. */
     private fun clearUserData() {
-        returnToPersonalFolders()
-        sharedGroupsJob?.cancel()
-        sharedListJob?.cancel()
-        sharedDetailJob?.cancel()
-        sharedLeaveJob?.cancel()
+        // 늦게 도착한 응답이 다음 사용자의 화면에 반영되지 않도록 상태보다 먼저 정리
+        requestScope.coroutineContext.cancelChildren()
+        loadingRequests.clear()
+        requestedParentFolderSort = ParentFolderSort.NAME
+        openedParentFolderId = null
         skipNextSharedListLoad = false
-        subFoldersCursor = null
 
-        updateState {
-            copy(
-                mode = FolderMode.None,
-                personal = personal.copy(
-                    notCategorizationLinks = emptyList(),
-                    linksRequest = null,
-                    categorizedLinks = emptyMap(),
-                    deletedLinkIds = emptySet(),
-                ),
-                shared = SharedFolderState(),
-            )
-        }
+        updateState { FileState() }
     }
 
     // ===== 상위 폴더 =====
 
     /** 닉네임을 불러옵니다. 실패하면 화면이 기본 문구를 대신 사용합니다. */
     private fun loadNickname() {
-        launchRequest("loadNickname") {
+        launchRequest("loadNickname", notifyFailure = false) {
             val userId = authPreference.getUserId() ?: return@launchRequest
             val nickname = userRepository.getUserInfo(userId).getOrThrow().nickname
             updateState { copy(nickname = nickname) }
@@ -337,7 +336,7 @@ class FileViewModel @Inject constructor(
 
     /** 상위 폴더의 색상을 불러옵니다. 실패하면 화면이 기본 색상을 대신 사용합니다. */
     private fun loadCategoryColors() {
-        launchRequest("loadCategoryColors") {
+        launchRequest("loadCategoryColors", notifyFailure = false) {
             val colors = categoryRepository.getCategoryColor().toCategoryColorStyleMap()
             updatePersonal { copy(categoryColorMap = colors) }
         }
@@ -350,13 +349,14 @@ class FileViewModel @Inject constructor(
      */
     private fun loadParentFoldersBySavedSort() {
         parentFoldersJob?.cancel()
-        parentFoldersJob = viewModelScope.launch {
+        parentFoldersJob = requestScope.launch {
             val savedSort = try {
                 parentFolderSortSaver.read()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "정렬 읽기 실패")
+                sendEvent(FileEvent.RequestFailed)
                 return@launch
             }
 
@@ -394,7 +394,7 @@ class FileViewModel @Inject constructor(
 
         requestedParentFolderSort = sort
         parentFoldersJob?.cancel()
-        parentFoldersJob = viewModelScope.launch {
+        parentFoldersJob = requestScope.launch {
             if (loadParentFolders(sort)) parentFolderSortSaver.save(sort)
         }
     }
@@ -415,6 +415,7 @@ class FileViewModel @Inject constructor(
         throw e
     } catch (e: Exception) {
         Timber.tag(TAG).e(e, "loadParentFolders 실패")
+        sendEvent(FileEvent.RequestFailed)
 
         // 같은 정렬을 다시 고르면 새로 요청할 수 있도록 되돌림
         if (requestedParentFolderSort == sort) {
@@ -471,16 +472,27 @@ class FileViewModel @Inject constructor(
     // ===== 하위 폴더 =====
 
     /**
-     * 상위 폴더에 담긴 하위 폴더와 미분류 링크를 불러옵니다.
+     * 상위 폴더에 담긴 하위 폴더와 미분류 링크를 처음부터 불러옵니다.
      *
      * @param parentFolderId 조회할 상위 폴더 ID
      */
     private fun loadSubFolders(parentFolderId: Long) {
-        launchRequest("loadSubFolders") {
-            subFoldersCursor = folderRepository.getLinksFolders(
+        // 앞서 연 폴더의 응답이 늦게 도착해 새 폴더의 목록을 덮지 않게 함
+        subFoldersJob?.cancel()
+
+        // 같은 폴더를 다시 열 때만 불러오는 동안 이전 목록을 유지
+        if (openedParentFolderId != parentFolderId) {
+            openedParentFolderId = parentFolderId
+            updatePersonal {
+                copy(subFolders = emptyList(), notCategorizationLinks = emptyList())
+            }
+        }
+
+        subFoldersJob = launchRequest("loadSubFolders") {
+            folderRepository.getLinksFolders(
                 folderId = parentFolderId,
                 limit = null,
-                cursor = subFoldersCursor,
+                cursor = null,
                 onGetFolders = { folders -> updatePersonal { copy(subFolders = folders) } },
                 onGetLinks = { links -> updatePersonal { copy(notCategorizationLinks = links) } },
             )
@@ -514,7 +526,11 @@ class FileViewModel @Inject constructor(
                 parentFolderId = created.parentFolderId,
                 isBookmarked = false,
             )
-            updatePersonal { copy(subFolders = subFolders + newFolder) }
+
+            // 요청하는 사이 다른 상위 폴더를 열었으면 그 폴더의 목록에 넣지 않음
+            if (openedParentFolderId == parentFolderId) {
+                updatePersonal { copy(subFolders = subFolders + newFolder) }
+            }
         }
     }
 
@@ -539,12 +555,7 @@ class FileViewModel @Inject constructor(
         }
 
         launchRequest("updateSubFolderName", endsEditing = true) {
-            try {
-                folderRepository.updateSubfolder(folderId, folderName)
-            } catch (e: HttpException) {
-                if (e.code() == 409) showSameNameNotice()
-                return@launchRequest
-            }
+            folderRepository.updateSubfolder(folderId, folderName)
             updatePersonal {
                 copy(
                     subFolders = subFolders.map {
@@ -640,7 +651,9 @@ class FileViewModel @Inject constructor(
     private fun categorizeLinks(links: List<LinkItemInfo>) {
         val folderId = state.value.selectedSubFolder?.folderId ?: return
 
-        viewModelScope.launch {
+        requestScope.launch {
+            var hasFailure = false
+
             // 하나가 실패해도 나머지는 계속 분류
             links.forEach { link ->
                 try {
@@ -649,11 +662,13 @@ class FileViewModel @Inject constructor(
                     throw e
                 } catch (e: Exception) {
                     Timber.tag(TAG).d(e, "categorizeLink 실패")
+                    hasFailure = true
                 }
             }
 
-            // 링크마다 새로고침하지 않고 모두 처리한 뒤 한 번만 요청
+            // 링크마다 새로고침하거나 알리지 않고 모두 처리한 뒤 한 번만 실행
             refreshLinks(folderId)
+            if (hasFailure) sendEvent(FileEvent.RequestFailed)
         }
     }
 
@@ -743,7 +758,7 @@ class FileViewModel @Inject constructor(
     /** 내가 공유한 폴더와 공유받은 사용자별 그룹을 함께 불러옵니다. */
     private fun loadSharedGroups() {
         sharedGroupsJob?.cancel()
-        sharedGroupsJob = viewModelScope.launch {
+        sharedGroupsJob = requestScope.launch {
             updateShared { copy(groups = SharedFolderLoadState.Loading) }
             val groups = try {
                 val content = coroutineScope {
@@ -772,7 +787,7 @@ class FileViewModel @Inject constructor(
      */
     private fun loadSharedList(scope: SharedFolderScope) {
         sharedListJob?.cancel()
-        sharedListJob = viewModelScope.launch {
+        sharedListJob = requestScope.launch {
             updateShared { copy(list = SharedFolderLoadState.Loading) }
             val list = try {
                 fetchSharedList(scope).toLoadState()
@@ -792,7 +807,7 @@ class FileViewModel @Inject constructor(
      */
     private fun loadSharedDetail(folder: SharedFolderTarget) {
         sharedDetailJob?.cancel()
-        sharedDetailJob = viewModelScope.launch {
+        sharedDetailJob = requestScope.launch {
             updateShared { copy(detail = SharedFolderLoadState.Loading) }
             val detail = try {
                 var loadedLinks = emptyList<LinkItemInfo>()
@@ -840,7 +855,7 @@ class FileViewModel @Inject constructor(
         if (state.value.shared.isLeaving) return
         updateShared { copy(isLeaving = true) }
 
-        sharedLeaveJob = viewModelScope.launch {
+        sharedLeaveJob = requestScope.launch {
             try {
                 when (target.scope) {
                     SharedFolderScope.SharedByMe ->
@@ -971,7 +986,7 @@ class FileViewModel @Inject constructor(
     /** 공유할 폴더를 고를 폴더 트리를 불러옵니다. 실패하면 마지막으로 불러온 트리를 대신 사용합니다. */
     private fun loadFolderTree() {
         folderTreeJob?.cancel()
-        folderTreeJob = viewModelScope.launch {
+        folderTreeJob = requestScope.launch {
             updateShareSheet { copy(folderTreeStatus = ShareFolderTreeStatus.Loading) }
             try {
                 val folderTree = folderRepository.getMyFolderTree()
@@ -1005,7 +1020,7 @@ class FileViewModel @Inject constructor(
         if (state.value.shareSheet?.link == ShareLinkState.Creating) return
         updateShareSheet { copy(link = ShareLinkState.Creating) }
 
-        shareLinkJob = viewModelScope.launch {
+        shareLinkJob = requestScope.launch {
             val link = try {
                 val createdLink = buildInvitationLink(folderRepository.makeInvitationLink(folderId))
                 analyticsLogger.log(AnalyticsEvent.FolderShared(ShareMethod.DEEPLINK))
@@ -1029,25 +1044,31 @@ class FileViewModel @Inject constructor(
     // ===== 공통 =====
 
     /**
-     * 나의 폴더 요청을 실행합니다. 실패하면 화면의 데이터를 그대로 둡니다.
+     * 나의 폴더 요청을 실행합니다. 실패하면 화면의 데이터를 그대로 두고 토스트로 알립니다. 서버에 이미 있는
+     * 폴더 이름이면 토스트 대신 중복 안내창을 엽니다.
      *
      * @param name 실패 로그에 남길 요청 이름
+     * @param notifyFailure 실패를 토스트로 알릴지 여부. 기본 표시로 대신할 수 있는 조회만 `false`
      * @param showLoading 요청하는 동안 로딩 자리표시자를 보여 줄지 여부
      * @param endsEditing 결과와 관계없이 수정이나 삭제 모드를 끝낼지 여부
      * @param block 요청과 결과 반영
      */
     private fun launchRequest(
         name: String,
+        notifyFailure: Boolean = true,
         showLoading: Boolean = true,
         endsEditing: Boolean = false,
         block: suspend () -> Unit,
-    ): Job = viewModelScope.launch {
+    ): Job = requestScope.launch {
         try {
             if (showLoading) withLoading(block) else block()
         } catch (e: CancellationException) {
             throw e
+        } catch (_: ApiError.Folder.NameConflict) {
+            showSameNameNotice()
         } catch (e: Exception) {
             Timber.tag(TAG).d(e, "%s 실패", name)
+            if (notifyFailure) sendEvent(FileEvent.RequestFailed)
         }
 
         if (endsEditing) endFolderEditing()

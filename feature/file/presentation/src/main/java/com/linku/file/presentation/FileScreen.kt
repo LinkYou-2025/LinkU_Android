@@ -60,6 +60,7 @@ fun FileScreen(
 @get:StringRes
 private val FileEvent.messageRes: Int
     get() = when (this) {
+        FileEvent.RequestFailed -> R.string.file_request_failed
         FileEvent.LeaveFailed -> R.string.shared_folder_leave_failed
         FileEvent.LeaveRefreshFailed -> R.string.shared_folder_leave_refresh_failed
     }
