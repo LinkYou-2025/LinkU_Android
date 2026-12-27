@@ -13,18 +13,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import com.linku.component.LinkuNavigationBar
 import com.linku.core.designsystem.preset.OverlayScrim
@@ -37,17 +31,11 @@ import com.linku.navigation.LinkuNavigationItem
 data class NavigationBarProp(
     val currentLinkuNavigationItem: LinkuNavigationItem?,
     val onNavigate: (LinkuNavigationItem) -> Unit,
-    val onCenterButtonClicked: () -> Unit,
-)
-
-data class CenterButtonProp(
-    val onDismissed: () -> Unit,
 )
 
 @Composable
 fun MainScreen(
     navigationBarProp: NavigationBarProp?,
-    centerButtonProp: CenterButtonProp?,
     onFABClick: () -> Unit,
     // 스플래시, 로그인 그라데이션 화면처럼 몰입형(전체 화면)으로 보여야 하는 화면에서만
     // true로 넘김. 그 외 화면은 기본값(false) — 시스템 바가 항상 보이되, 아이콘 밝기만
@@ -69,11 +57,6 @@ fun MainScreen(
     searchOverlay: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    val density = LocalDensity.current
-    var navBarCenter by remember { mutableStateOf(Offset.Zero) }
-    var navBarTopPx by remember { mutableFloatStateOf(0f) }     // ⬅️ 바의 top 좌표
-    var navBarSizePx by remember { mutableStateOf(Size.Zero) }
-
     // 활성 route가 상태바 기본값을 소유합니다. route 기본값이 바뀌면 새 상태 객체를 만들어
     // 이전 화면의 DisposableEffect.onDispose가 현재 화면의 아이콘 정책을 덮어쓰지 못하게 합니다.
     // 하위 화면은 로딩/다이얼로그 같은 일시적인 상태에서만 이 값을 override합니다.
@@ -112,29 +95,11 @@ fun MainScreen(
                 containerColor = containerColor,
                 bottomBar = {
                     if (navigationBarProp != null) {
-                        // 내비게이션 바의 위치/사이즈를 캡처
-                        Box(
-                            modifier = Modifier.onGloballyPositioned { coords ->
-                                val pos = coords.positionInRoot()
-                                navBarTopPx = pos.y
-                                navBarSizePx = Size(
-                                    coords.size.width.toFloat(),
-                                    coords.size.height.toFloat()
-                                )
-                                navBarCenter = with(density) {
-                                    Offset(
-                                        x = pos.x + coords.size.width / 2f,
-                                        y = pos.y + coords.size.height / 2f
-                                    )
-                                }
-                            }
-                        ) {
-                            LinkuNavigationBar(
-                                currentLinkuNavigationItem = navigationBarProp.currentLinkuNavigationItem,
-                                onNavigate = navigationBarProp.onNavigate,
-                                onFABClick = onFABClick
-                            )
-                        }
+                        LinkuNavigationBar(
+                            currentLinkuNavigationItem = navigationBarProp.currentLinkuNavigationItem,
+                            onNavigate = navigationBarProp.onNavigate,
+                            onFABClick = onFABClick
+                        )
                     }
                 }
 
@@ -166,19 +131,14 @@ fun MainScreen(
 @Composable
 private fun PreviewMainScreen() {
     var currentLinkuNavigationItem by remember { mutableStateOf(LinkuNavigationItem.HOME) }
-    var isCenterButtonActivated by remember { mutableStateOf(false) }
 
     ThemeProvider {
         MainScreen(
             navigationBarProp = NavigationBarProp(
                 currentLinkuNavigationItem = currentLinkuNavigationItem,
                 onNavigate = { currentLinkuNavigationItem = it },
-                onCenterButtonClicked = { isCenterButtonActivated = true },
             ),
-            centerButtonProp = if (isCenterButtonActivated) CenterButtonProp(
-                onDismissed = { isCenterButtonActivated = false },
-            ) else null,
-            {}
+            onFABClick = {},
         ) {
             Box(
                 contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()

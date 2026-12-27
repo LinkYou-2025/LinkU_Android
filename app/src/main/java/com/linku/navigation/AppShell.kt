@@ -5,7 +5,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.linku.CenterButtonProp
 import com.linku.MainScreen
 import com.linku.NavigationBarProp
 import com.linku.file.presentation.FileViewModel
@@ -56,12 +55,7 @@ internal fun AppShell(
                     fileViewModel.onAction(FileAction.OpenPersonalFolders)
                 }
             },
-            onCenterButtonClicked = {
-                // 여기에 중앙 버튼 눌렀을 때 로직 넣기
-                appState.requestSaveLink()  // SaveLinkScreen으로 진입
-            }
         ) else null,
-        centerButtonProp = null, // 바로 이동하므로 null
         onFABClick = appState::requestSaveLink,
         hideSystemBars = appState.hideSystemBars,
         hideNavigationBar = appState.hideNavigationBar,

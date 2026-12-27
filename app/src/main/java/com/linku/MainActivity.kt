@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.designsystem.theme.ThemeProvider
 import dagger.hilt.android.AndroidEntryPoint
@@ -34,14 +33,12 @@ class MainActivity : ComponentActivity() {
         Timber.tag("_MainActivity").d("onCreate")
         handleIntent(intent)
 
-        //WindowCompat.setDecorFitsSystemWindows(window, false)
-        //enableEdgeToEdge()
         // 콜드 스타트의 초기 Intent는 MainApp의 NavHost 딥링크 그래프가 처리합니다.
         // 테마는 Activity의 루트에서 한 번 지정합니다. (로그인 Activity도 같은 방식)
         setContent {
             ThemeProvider {
                 MainApp(
-                    viewModel = hiltViewModel(),
+                    viewModel = viewModel,
                     deepLinkHost = BuildConfig.SERVER_HOST,
                 )
             }
@@ -113,10 +110,6 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra("type")
         intent.removeExtra("targetId")
         intent.removeExtra("alarmId")
-    }
-
-    override fun onResume() {
-        super.onResume()
     }
 
     private companion object {
