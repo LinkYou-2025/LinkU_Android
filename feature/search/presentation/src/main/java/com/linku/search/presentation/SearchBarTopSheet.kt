@@ -10,12 +10,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -384,6 +388,8 @@ fun SearchBarTopSheet(
                 targetOffsetY = { -it } // 위로 사라짐
             )
         ) {
+            val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
             // 검색창 배경
             Surface(
                 // 밑 부분만 둥글게
@@ -399,19 +405,21 @@ fun SearchBarTopSheet(
                     // 가로 너비 화면 최대
                     .fillMaxWidth()
 
-                    // 세로 길이 최대 360, 최소 310
-                    .heightIn(max = 360.dp, min = 310.dp)
+                    // 세로 길이는 상태 바를 뺀 영역이 최대 322, 최소 272
+                    .heightIn(max = statusBarHeight + 322.dp, min = statusBarHeight + 272.dp)
             ) {
                 // 검색창 바탕 Box
                 Box(
-                    // 양 옆 여백 20dp
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    // 상태 바 아래에서 시작하고 양 옆 여백 20dp
+                    modifier = Modifier
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp)
                 ) {
                     // 검색창 입력, 뒤로 가기
                     Row(
                         modifier = Modifier
-                            // 위에서 46dp 떨어지게 위치
-                            .padding(top = 46.dp),
+                            // 위에서 8dp 떨어지게 위치
+                            .padding(top = 8.dp),
 
                         // 20dp 간격 가로 배치
                         horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -534,7 +542,7 @@ fun SearchBarTopSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 103.dp)
+                            .padding(top = 65.dp)
                             .padding(horizontal = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -626,7 +634,7 @@ fun SearchBarTopSheet(
                         } else {
                             // 최근 검색 기록
                             LazyRow(
-                                modifier = Modifier.padding(top = 129.dp),
+                                modifier = Modifier.padding(top = 91.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 items(
@@ -719,7 +727,7 @@ fun SearchBarTopSheet(
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(top = 129.dp)
+                                            .padding(top = 91.dp)
                                             .padding(horizontal = 4.dp),
                                         verticalArrangement = Arrangement.spacedBy(15.dp)
                                     ) {
