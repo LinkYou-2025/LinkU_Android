@@ -2,7 +2,6 @@ package com.linku.file.presentation.deeplink
 
 import androidx.lifecycle.SavedStateHandle
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -47,15 +46,13 @@ class DeepLinkHandlerViewModelTest {
     }
 
     @Test
-    fun `clearing pending deep links removes every pending value`() {
+    fun `clearing pending deep links removes the pending invitation`() {
         val viewModel = createViewModel()
 
-        viewModel.setPendingShare(1L)
         viewModel.setPendingInvitation("invitation-token")
 
         viewModel.clearPendingDeepLinks()
 
-        assertNull(viewModel.consumePendingShare())
         assertEquals("", viewModel.consumePendingInvitation())
     }
 
@@ -69,30 +66,5 @@ class DeepLinkHandlerViewModelTest {
             "invitation-token",
             createViewModel(savedStateHandle).consumePendingInvitation()
         )
-    }
-
-    /** 저장된 공유 폴더 ID가 동일한 상태 저장소를 사용하는 새 ViewModel에서 복원되는지 검증합니다. */
-    @Test
-    fun `pending share folder id is restored from saved state`() {
-        val savedStateHandle = SavedStateHandle()
-
-        createViewModel(savedStateHandle).setPendingShare(42L)
-
-        assertEquals(
-            42L,
-            createViewModel(savedStateHandle).consumePendingShare(),
-        )
-    }
-
-    /** 공유 폴더 ID를 소비하면 저장소에서도 제거되어 다시 복원되지 않는지 검증합니다. */
-    @Test
-    fun `pending share folder id is consumed only once`() {
-        val savedStateHandle = SavedStateHandle()
-        val viewModel = createViewModel(savedStateHandle)
-
-        viewModel.setPendingShare(42L)
-
-        assertEquals(42L, viewModel.consumePendingShare())
-        assertNull(createViewModel(savedStateHandle).consumePendingShare())
     }
 }

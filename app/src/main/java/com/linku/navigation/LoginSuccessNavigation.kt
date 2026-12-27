@@ -19,8 +19,8 @@ import com.linku.login.presentation.navigation.LoginRoute
 /**
  * 로그인 성공 이후의 화면 전환을 처리합니다.
  *
- * 보류된 초대 토큰을 먼저 처리하고, 없으면 공유 폴더 ID를 처리합니다. 둘 다 없으면 보류된 푸시 알림
- * 대상으로, 그것도 없으면 홈 화면을 새 루트로 엽니다. 로그인 모듈은 다른 모듈의 상태를 알 수 없으므로
+ * 보류된 초대 토큰을 먼저 처리하고, 없으면 보류된 푸시 알림 대상으로, 그것도 없으면 홈 화면을
+ * 새 루트로 엽니다. 로그인 모듈은 다른 모듈의 상태를 알 수 없으므로
  * 앱 모듈이 이 흐름을 이어받습니다.
  *
  * @param scope 비동기 초대 수락과 이동을 실행할 로그인 목적지의 [CoroutineScope]
@@ -110,8 +110,7 @@ internal fun handleLoginSuccess(
     viewModel.setAuthenticated(true)
     onEdgeToEdgeChange(false, false)
 
-    // 보류된 초대 토큰을 먼저 처리하고, 없으면 공유 폴더 ID를 처리합니다.
-    // 둘 다 없을 때만 정상 로그인 경로로 홈 화면을 엽니다.
+    // 보류된 초대 토큰을 먼저 처리하고, 없을 때만 정상 로그인 경로로 홈 화면을 엽니다.
     val pendingInvitationToken = deepLinkViewModel.consumePendingInvitation()
 
     if (pendingInvitationToken.isNotBlank()) {
@@ -156,19 +155,6 @@ internal fun handleLoginSuccess(
                     handlePendingInvitationFailure(R.string.undefined_behavior)
                 }
             }
-        }
-        return
-    }
-
-    deepLinkViewModel.consumePendingShare()?.let { folderId ->
-        setShowNavBar(true)
-        fileViewModel.receiveSharedFolder(folderId)
-        folderStateViewModel.resetSharedFolderState()
-        folderStateViewModel.updateIsSharedFolders(true)
-
-        navigator.navigate(LinkuRoute.FILE) {
-            popUpTo(LoginRoute.ROOT) { inclusive = true }
-            launchSingleTop = true
         }
         return
     }
