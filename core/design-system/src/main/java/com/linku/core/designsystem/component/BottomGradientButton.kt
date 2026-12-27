@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,8 +31,8 @@ import com.linku.core.designsystem.util.scaler
  * [GradientButtonCore]에 하단 여백을 더합니다. [label]은 기본값인 빈 문자열일 때만 숨깁니다.
  * [enabled]가 참일 때만 [onClick]을 실행하며, 화면 하단 정렬은 호출부가 [modifier]로 지정합니다.
  *
- * 키보드가 보이면 20dp를 우선 적용합니다. 그 외에는 내비게이션 바의 하단 인셋 유무에 따라
- * 현재 창 높이의 16/917 또는 24/917을 적용합니다. 인셋 자체를 소비하지 않습니다.
+ * 여백은 키보드가 보이면 20dp, 그 외에는 현재 창 높이의 16/917입니다. 키보드와 시스템 내비게이션 바의
+ * 인셋은 적용하지 않으므로 호출부가 버튼을 감싸는 영역에 적용합니다.
  */
 @Composable
 fun BottomGradientButton(
@@ -47,15 +46,10 @@ fun BottomGradientButton(
     val density = LocalDensity.current
 
     val imeBottom = WindowInsets.ime.getBottom(density)
-    val navBottom = WindowInsets.navigationBars.getBottom(density)
     // 하단 여백은 공통 배율과 별개로 실제 창 높이를 기준으로 계산합니다.
     val screenHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
 
-    val bottomPadding = when {
-        imeBottom > 0 -> 20.dp
-        navBottom > 0 -> screenHeight * (16f / 917f)
-        else -> screenHeight * (24f / 917f)
-    }
+    val bottomPadding = if (imeBottom > 0) 20.dp else screenHeight * (16f / 917f)
 
     Column(
         modifier = modifier

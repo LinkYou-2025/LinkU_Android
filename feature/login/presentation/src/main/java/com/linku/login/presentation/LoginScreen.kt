@@ -11,13 +11,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -34,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -210,7 +206,6 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(brush = colorTheme.linearMainColor)
-            .navigationBarsPadding()
     ) {
 
         /* =======================
@@ -270,20 +265,14 @@ fun LoginScreen(
         /* =======================
          * 하단 버튼 그룹 (SNS + 이메일)
          * ======================= */
-        val density = LocalDensity.current
-        val imeBottom = WindowInsets.ime.getBottom(density)
-        val navBottom = WindowInsets.navigationBars.getBottom(density)
-
-        val bottomPadding = (when {
-            imeBottom > 0 -> 20.dp
-            navBottom > 0 -> 16.dp
-            else -> 24.dp
-        } + 70.dp).value.scaler//바텀 네비게이션 바 대신 그만큼 올리기!
+        // 시스템 내비게이션 바와 마지막 버튼 사이의 간격
+        val bottomPadding = 70.scaler
 
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .alpha(contentAlpha)
+                .navigationBarsPadding()
                 .padding(
                     start = 20.scaler,
                     end = 20.scaler,
@@ -357,6 +346,7 @@ fun LoginScreen(
             onDismiss = { isToastVisible = false },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
                 .padding(bottom = bottomPadding + 50.scaler + 12.scaler)
         )
 

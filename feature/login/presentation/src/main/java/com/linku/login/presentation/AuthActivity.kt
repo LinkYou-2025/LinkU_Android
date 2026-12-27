@@ -7,18 +7,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.login.presentation.navigation.LoginApp
@@ -66,47 +54,19 @@ class AuthActivity : ComponentActivity() {
 
         setContent {
             ThemeProvider {
-                AuthScreenShell {
-                    val loginViewModel: LoginViewModel = hiltViewModel()
+                val loginViewModel: LoginViewModel = hiltViewModel()
 
-                    LoginApp(
-                        loginViewModel = loginViewModel,
-                        onLoginSuccess = {
-                            setResult(RESULT_OK)
-                            finish()
-                            // 닫히는 전환 애니메이션을 없애 메인 화면의 자리표시자가 비치지 않게 합니다.
-                            @Suppress("DEPRECATION")
-                            overridePendingTransition(0, 0)
-                        },
-                    )
-                }
+                LoginApp(
+                    loginViewModel = loginViewModel,
+                    onLoginSuccess = {
+                        setResult(RESULT_OK)
+                        finish()
+                        // 닫히는 전환 애니메이션을 없애 메인 화면의 자리표시자가 비치지 않게 합니다.
+                        @Suppress("DEPRECATION")
+                        overridePendingTransition(0, 0)
+                    },
+                )
             }
-        }
-    }
-}
-
-/**
- * 로그인 플로우의 화면에 하단과 키보드 인셋을 주는 공통 틀입니다.
- *
- * @param content 로그인 UI를 그리는 콘텐츠
- */
-@Composable
-private fun AuthScreenShell(content: @Composable () -> Unit) {
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
-        ),
-        modifier = Modifier.fillMaxSize(),
-        // 화면이 그려지기 전 첫 프레임에 흰색 대신 창 배경의 그라데이션이 비치게 함
-        containerColor = Color.Transparent,
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-        ) {
-            content()
         }
     }
 }

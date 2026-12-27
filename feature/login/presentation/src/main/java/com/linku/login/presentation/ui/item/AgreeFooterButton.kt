@@ -1,8 +1,6 @@
 package com.linku.login.presentation.ui.item
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,8 +15,7 @@ internal fun AgreeFooterButton(
     text: String,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    applyNavPadding: Boolean = true
+    modifier: Modifier = Modifier
 ) {
     GradientButtonCore(
         text = text,
@@ -26,8 +23,6 @@ internal fun AgreeFooterButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .then(if (applyNavPadding) Modifier.navigationBarsPadding() else Modifier)
-            .imePadding()
             .padding(start = 20.dp, end = 20.dp, bottom = 0.dp) // 화면 좌우 여백 20dp 고정
     )
 }
