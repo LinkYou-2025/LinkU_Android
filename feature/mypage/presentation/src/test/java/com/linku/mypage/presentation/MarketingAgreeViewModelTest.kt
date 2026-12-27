@@ -21,7 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** [MarketingAgreeViewModel]이 동의 변경을 하나씩 처리하고 실패하면 되돌리는지 검증합니다. */
+/** [MarketingAgreeViewModel]이 동의 변경을 하나씩 처리하고, 동의 상태를 겹치지 않게 불러오는지 검증합니다. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MarketingAgreeViewModelTest {
 
@@ -102,6 +102,57 @@ class MarketingAgreeViewModelTest {
         assertFalse(viewModel.state.value.isLoading)
     }
 
+    @Test
+    fun `이미 불러온 뒤의 InitialLoad는 다시 요청하지 않는다`() = runTest(testDispatcher) {
+        val viewModel = loadedViewModel()
+
+        viewModel.onAction(MarketingAgreeAction.InitialLoad)
+        runCurrent()
+
+        assertEquals(1, repository.loadCount)
+        assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `불러오는 중의 InitialLoad는 다시 요청하지 않는다`() = runTest(testDispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        repository.loadGate = gate
+        val viewModel = MarketingAgreeViewModel(repository)
+
+        // 큐에서 처리되기 전에 겹친 요청과 응답을 기다리는 동안의 요청을 모두 확인
+        viewModel.onAction(MarketingAgreeAction.InitialLoad)
+        viewModel.onAction(MarketingAgreeAction.InitialLoad)
+        runCurrent()
+        viewModel.onAction(MarketingAgreeAction.InitialLoad)
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoading)
+
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, repository.loadCount)
+        assertTrue(viewModel.state.value.isLoaded)
+        assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `실패한 뒤의 InitialLoad는 다시 요청한다`() = runTest(testDispatcher) {
+        repository.agreedResult = Result.failure(NetworkError.NoConnection())
+        val viewModel = MarketingAgreeViewModel(repository)
+        viewModel.onAction(MarketingAgreeAction.InitialLoad)
+        runCurrent()
+        assertFalse(viewModel.state.value.isLoaded)
+        assertFalse(viewModel.state.value.isLoading)
+
+        repository.agreedResult = Result.success(true)
+        viewModel.onAction(MarketingAgreeAction.InitialLoad)
+        runCurrent()
+
+        assertEquals(2, repository.loadCount)
+        assertTrue(viewModel.state.value.isLoaded)
+        assertTrue(viewModel.state.value.isAgreed)
+    }
+
     /** 동의하지 않은 상태를 불러온 ViewModel을 만듭니다. */
     private fun TestScope.loadedViewModel(): MarketingAgreeViewModel {
         val viewModel = MarketingAgreeViewModel(repository)
@@ -124,10 +175,21 @@ class MarketingAgreeViewModelTest {
     ) {
         var agreedResult: Result<Boolean> = Result.success(false)
 
+        /** 동의 상태 조회의 응답을 늦출 때 지정. 완료하면 [agreedResult]가 돌아감 */
+        var loadGate: CompletableDeferred<Unit>? = null
+
+        /** 동의 상태를 조회한 횟수 */
+        var loadCount = 0
+            private set
+
         /** 받은 순서대로 쌓인 변경 요청. 완료하면 응답이 돌아감 */
         val updates = mutableListOf<CompletableDeferred<Result<Unit>>>()
 
-        override suspend fun checkMarketingTermsAgreed(): Result<Boolean> = agreedResult
+        override suspend fun checkMarketingTermsAgreed(): Result<Boolean> {
+            loadCount++
+            loadGate?.await()
+            return agreedResult
+        }
 
         override suspend fun updateMarketingTerms(): Result<Unit> =
             CompletableDeferred<Result<Unit>>().also { updates += it }.await()
