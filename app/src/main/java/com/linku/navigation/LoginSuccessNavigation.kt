@@ -28,8 +28,6 @@ import com.linku.login.presentation.navigation.LoginRoute
  * @param viewModel 인증 상태와 보류된 알림을 제공하는 [MainViewModel]
  * @param fileViewModel 초대 처리 결과에 맞는 폴더 위치를 열 [FileViewModel]
  * @param deepLinkViewModel 초대를 수락하고 보류된 딥링크를 관리하는 [DeepLinkHandlerViewModel]
- * @param setShowNavBar 하단 내비게이션 바 표시 여부를 갱신하는 함수
- * @param onEdgeToEdgeChange 상태바와 내비게이션 바 숨김 여부를 갱신하는 함수
  * @param navigateByNotification 보류된 푸시 알림 대상으로 이동하는 함수
  * @param reopenLogin 로그인 화면을 다시 여는 함수
  */
@@ -40,8 +38,6 @@ internal fun handleLoginSuccess(
     viewModel: MainViewModel,
     fileViewModel: FileViewModel,
     deepLinkViewModel: DeepLinkHandlerViewModel,
-    setShowNavBar: (Boolean) -> Unit,
-    onEdgeToEdgeChange: (hideStatusBar: Boolean, hideNavigationBar: Boolean) -> Unit,
     navigateByNotification: (type: AlarmType, targetId: Long) -> Unit,
     reopenLogin: () -> Unit,
 ) {
@@ -50,7 +46,6 @@ internal fun handleLoginSuccess(
      */
     fun reopenLoginScreen() {
         if (navigator.currentDestination?.route == LoginRoute.ROOT) {
-            setShowNavBar(false)
             reopenLogin()
         }
     }
@@ -65,7 +60,6 @@ internal fun handleLoginSuccess(
         acceptedResult: AcceptSharedFolderInvitationResult.Accepted? = null,
     ) {
         if (navigator.currentDestination?.route == LoginRoute.ROOT) {
-            setShowNavBar(true)
             fileViewModel.onAction(
                 if (acceptedResult == null) {
                     FileAction.OpenSharedFolderGroups
@@ -88,7 +82,6 @@ internal fun handleLoginSuccess(
      */
     fun handlePendingInvitationFailure(messageResId: Int) {
         if (navigator.currentDestination?.route == LoginRoute.ROOT) {
-            setShowNavBar(true)
             fileViewModel.onAction(FileAction.OpenPersonalFolders)
             Toast.makeText(
                 context,
@@ -103,9 +96,7 @@ internal fun handleLoginSuccess(
         }
     }
 
-    setShowNavBar(true)
     viewModel.setAuthenticated(true)
-    onEdgeToEdgeChange(false, false)
 
     // 보류된 초대 토큰을 먼저 처리하고, 없을 때만 정상 로그인 경로로 홈 화면을 엽니다.
     val pendingInvitationToken = deepLinkViewModel.consumePendingInvitation()
@@ -172,7 +163,6 @@ internal fun handleLoginSuccess(
     }
 
     // pending 알림이 없는 경우의 기본 동작
-    setShowNavBar(true)
     scope.launch {
         // 캐시된 닉네임을 먼저 반영한 뒤 홈으로 이동해야 "링큐" 기본값이
         // 잠깐 보였다가 실제 닉네임으로 바뀌는 깜빡임이 없음.

@@ -19,8 +19,6 @@ import com.linku.login.presentation.navigation.LoginRoute
  * @param searchViewModel 검색 상태를 초기화할 [SearchViewModel]
  * @param deepLinkViewModel 보류된 딥링크를 정리할 [DeepLinkHandlerViewModel]
  * @param fileViewModel 파일 화면의 상태를 초기화할 [FileViewModel]
- * @param setShowNavBar 하단 내비게이션 바 표시 여부를 갱신하는 함수
- * @param onEdgeToEdgeChange 상태바와 내비게이션 바 숨김 여부를 갱신하는 함수
  */
 internal fun handleLogoutToLogin(
     navigator: NavHostController,
@@ -29,15 +27,8 @@ internal fun handleLogoutToLogin(
     searchViewModel: SearchViewModel,
     deepLinkViewModel: DeepLinkHandlerViewModel,
     fileViewModel: FileViewModel,
-    setShowNavBar: (Boolean) -> Unit,
-    onEdgeToEdgeChange: (hideStatusBar: Boolean, hideNavigationBar: Boolean) -> Unit,
 ) {
-    setShowNavBar(false)
     viewModel.setAuthenticated(false)
-    // onImmersiveTransitionChange(true)가 버튼 클릭 시점에 이미
-    // 처리했지만, 안전하게 한 번 더 명시함(대칭적으로 로그인 성공 시
-    // false로 되돌리는 것과 짝).
-    onEdgeToEdgeChange(true, true)
 
     homeViewModel.clearData()// 모든 홈 데이터를 초기화 - 이전 데이터 방지.
     searchViewModel.reset()

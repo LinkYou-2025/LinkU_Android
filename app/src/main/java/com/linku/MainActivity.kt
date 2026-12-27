@@ -1,9 +1,12 @@
 package com.linku
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.designsystem.theme.ThemeProvider
@@ -13,8 +16,8 @@ import timber.log.Timber
 /**
  * 앱의 Compose UI를 시작하고 Activity 수준의 Intent를 관리합니다.
  *
- * 시스템 바 표시/숨김은 MainScreen의 EdgeToEdgeSystemBars(hideSystemBars)에서 통일해서 처리하므로
- * 여기서는 별도로 다루지 않습니다.
+ * 시스템 바는 투명하게 두어 화면의 배경이 그 뒤까지 이어지게 하고, 아이콘 색은 [AppScaffold]가 화면에
+ * 맞춰 바꿉니다.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -30,6 +33,14 @@ class MainActivity : ComponentActivity() {
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // auto가 아닌 스타일은 3버튼 내비게이션의 반투명 배경도 끔.
+        // 시작 화면인 스플래시가 그라데이션이므로 흰 아이콘으로 시작
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+
         Timber.tag("_MainActivity").d("onCreate")
         handleIntent(intent)
 

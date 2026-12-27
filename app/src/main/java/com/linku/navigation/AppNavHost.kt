@@ -26,7 +26,7 @@ import com.linku.mypage.presentation.navigation.myPageGraph
  * 그래프는 각 기능 모듈이 소유하고, 이 호스트는 모듈 사이를 잇는 이동과 앱 전역 상태 변경만
  * 콜백으로 연결합니다.
  *
- * @param appState 내비게이션과 셸 UI 상태를 제공하는 [AppState]
+ * @param appState 내비게이션 상태를 제공하는 [AppState]
  * @param viewModels 그래프들이 공유하는 [AppViewModels]
  * @param deepLinkHost https 앱 링크로 인식할 서버 호스트
  */
@@ -70,19 +70,11 @@ internal fun AppNavHost(
             navigator = navigator,
             viewModel = viewModel,
             homeViewModel = homeViewModel,
-            setShowNavBar = { appState.showNavBar = it },
-            onEdgeToEdgeChange = appState::updateSystemBars,
             navigateByNotification = appState::navigateToNotificationTarget,
         )
 
         loginGraph(
             route = LoginRoute.ROOT,
-            onEnter = {
-                // 로그인 화면은 별도 Activity가 그리므로, 돌아와서 전환하기 전까지 메인 쪽은
-                // 스플래시와 같은 몰입 상태를 유지함.
-                appState.showNavBar = false
-                appState.updateSystemBars(true, true)
-            },
             onLoginSuccess = { loginScope, reopenLogin ->
                 handleLoginSuccess(
                     scope = loginScope,
@@ -91,8 +83,6 @@ internal fun AppNavHost(
                     viewModel = viewModel,
                     fileViewModel = fileViewModel,
                     deepLinkViewModel = deepLinkViewModel,
-                    setShowNavBar = { appState.showNavBar = it },
-                    onEdgeToEdgeChange = appState::updateSystemBars,
                     navigateByNotification = appState::navigateToNotificationTarget,
                     reopenLogin = reopenLogin,
                 )
@@ -134,11 +124,6 @@ internal fun AppNavHost(
             navigator = navigator,
             appNavigator = appNavigator,
             myPageViewModel = viewModels.myPage,
-            // 로그아웃/탈퇴 버튼을 누른 "즉시"(API 응답 기다리지 않고) 시스템 바를
-            // 몰입 모드로 전환함 — API 호출 및 Toast 표시 사이에 시스템 바가
-            // 잠깐 보였다가 사라지는 깜빡임을 없애기 위함. 실패해서 MyPage에 남으면
-            // myPageGraph가 false로 되돌림.
-            onImmersiveTransitionChange = { appState.updateSystemBars(it, it) },
             onLogoutToLogin = {
                 handleLogoutToLogin(
                     navigator = navigator,
@@ -147,8 +132,6 @@ internal fun AppNavHost(
                     searchViewModel = searchViewModel,
                     deepLinkViewModel = deepLinkViewModel,
                     fileViewModel = fileViewModel,
-                    setShowNavBar = { appState.showNavBar = it },
-                    onEdgeToEdgeChange = appState::updateSystemBars,
                 )
             },
             onDeleteLink = { userLinkuId, onSuccess, onFailed ->

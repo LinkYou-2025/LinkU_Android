@@ -263,7 +263,7 @@ fun MyPageScreen(
             )
         ) {
             val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-            // 다이얼로그 기본 딤을 끄고, 아래 커스텀 딤(0.5f)만 적용해 MainScreen과 동일하게 맞춤.
+            // 다이얼로그 기본 딤을 끄고, 아래 커스텀 딤(0.5f)만 적용해 앱 틀의 딤과 동일하게 맞춤.
             SideEffect { dialogWindow?.setDimAmount(0f) }
 
             Box(

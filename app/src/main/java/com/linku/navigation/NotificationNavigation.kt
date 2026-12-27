@@ -33,19 +33,16 @@ internal fun navigateToCurationFromAlarm(navigator: NavHostController, targetId:
  * 홈이 백 스택에 있어야 뒤로가기 시 홈으로 돌아오므로 홈까지만 남기고 이동합니다.
  *
  * @param navigator 화면 전환에 사용할 내비게이션 컨트롤러
- * @param setShowNavBar 하단 내비게이션 바 표시 여부를 갱신하는 함수
  * @param type 알림 종류
  * @param targetId 알림 대상 ID
  */
 internal fun navigateByNotification(
     navigator: NavHostController,
-    setShowNavBar: (Boolean) -> Unit,
     type: AlarmType,
     targetId: Long,
 ) {
     when (type) {
         AlarmType.NOTICE -> {
-            setShowNavBar(false)
             navigator.navigate(LinkuRoute.Notice.create(targetId)) {
                 popUpTo(LinkuRoute.HOME) { inclusive = false }
             }
@@ -58,7 +55,6 @@ internal fun navigateByNotification(
         }
         AlarmType.FOLDER -> { /* TODO */ }
         AlarmType.CURATION -> {
-            setShowNavBar(false)
             navigator.navigate(CurationRoute.detail(currentCurationMonth(), targetId)) {
                 popUpTo(LinkuRoute.HOME) { inclusive = false }
             }

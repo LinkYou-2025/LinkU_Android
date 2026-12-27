@@ -67,7 +67,7 @@ fun ResetPasswordScreen(
     val focusManager = LocalFocusManager.current
 
     // 딤(로딩/성공 알럿)이 뜨는 동안엔 상태바 아이콘이 검정색 그대로라 딤 배경(검정 50%) 위에서
-    // 거의 안 보임 — 상태바도 edge-to-edge라 딤이 그 아래까지 비치기 때문(EdgeToEdgeSystemBars 참고).
+    // 거의 안 보임 — 상태바도 edge-to-edge라 딤이 그 아래까지 비치기 때문.
     // 딤이 떠 있는 동안만 흰 아이콘으로 전환하고, 화면을 벗어나면 기본값(검정)으로 되돌림.
     val statusBarDarkIcons = LocalStatusBarDarkIcons.current
     val isDimmed = ui.isLoading || ui.showSuccessDialog || ui.socialAlertProviders.isNotEmpty() || ui.showNotRegisteredAlert

@@ -107,9 +107,6 @@ fun HomeScreen(
         homeViewModel.refreshHomeData()
     }
 
-    // 시스템 바 숨김/복원은 MainScreen의 EdgeToEdgeSystemBars(hideSystemBars) 한 곳에서만 처리함
-    // (MainApp.kt가 로그인 성공 시 edgeToEdgeSystemBars=false로 되돌림).
-
     var openedDeleteMenuId by remember { mutableStateOf<Long?>(null) }
 
     // 알림 읽지 않음 여부 갱신

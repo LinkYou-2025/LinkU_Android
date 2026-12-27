@@ -14,7 +14,7 @@ import com.linku.search.presentation.SearchViewModel
 /**
  * 앱 전역에서 공유하는 ViewModel 모음입니다.
  *
- * 모두 Activity 범위의 인스턴스이며, 내비게이션 그래프와 셸이 같은 인스턴스를 함께 사용합니다.
+ * 모두 Activity 범위의 인스턴스이며, 내비게이션 그래프와 화면 틀이 같은 인스턴스를 함께 사용합니다.
  *
  * @property main 앱 전역 상태와 세션, 사이드 이펙트를 제공하는 [MainViewModel]
  * @property home 홈 화면 상태를 제공하는 [HomeViewModel]

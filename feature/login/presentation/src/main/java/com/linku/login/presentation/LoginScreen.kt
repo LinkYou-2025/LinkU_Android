@@ -206,9 +206,6 @@ fun LoginScreen(
 //        }
 //    }
 
-    // 시스템 바 숨김/복원은 MainScreen의 EdgeToEdgeSystemBars(hideSystemBars) 한 곳에서만 처리함
-    // (LoginApp.kt의 "login"/"social_login_gate" 진입 시 edgeToEdgeSystemBars=true로 세팅함).
-
     Box(
         modifier = Modifier
             .fillMaxSize()

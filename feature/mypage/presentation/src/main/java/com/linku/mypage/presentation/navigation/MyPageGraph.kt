@@ -46,8 +46,6 @@ import com.linku.mypage.presentation.screen.ServiceQuitScreen
  * @param navigator 마이페이지 모듈 안의 화면 전환에 사용할 내비게이션 컨트롤러
  * @param appNavigator 다른 모듈의 화면으로 이동할 때 사용하는 [AppNavigator]
  * @param myPageViewModel 마이페이지 상태를 제공하는 [MyPageViewModel]
- * @param onImmersiveTransitionChange 로그아웃, 탈퇴 버튼을 누른 즉시 시스템 바를 몰입 모드로 전환하거나
- * 되돌리는 함수
  * @param onLogoutToLogin 로그아웃이나 탈퇴가 끝난 뒤 로그인 화면으로 돌아가는 함수
  * @param onDeleteLink 링크를 삭제하는 함수
  */
@@ -55,7 +53,6 @@ fun NavGraphBuilder.myPageGraph(
     navigator: NavHostController,
     appNavigator: AppNavigator,
     myPageViewModel: MyPageViewModel,
-    onImmersiveTransitionChange: (Boolean) -> Unit,
     onLogoutToLogin: () -> Unit,
     onDeleteLink: (
         userLinkuId: Long,
@@ -100,15 +97,12 @@ fun NavGraphBuilder.myPageGraph(
             onNavigateTerms = { navigator.navigate(MyPageRoute.TERMS) },
             onNavigateAISummary = { navigator.navigate(MyPageRoute.AI_SUMMARY) },
             onRequestLogout = {
-                onImmersiveTransitionChange(true)
                 myPageViewModel.logout(
                     onSuccess = {
                         Toast.makeText(context, "로그아웃 되었습니다.", Toast.LENGTH_SHORT).show()
                         onLogoutToLogin()
                     },
                     onError = { msg ->
-                        // 실패 시 계속 MyPage에 남으므로 몰입 모드를 되돌림
-                        onImmersiveTransitionChange(false)
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
                 )
@@ -322,7 +316,6 @@ fun NavGraphBuilder.myPageGraph(
                     Toast.makeText(context, "탈퇴 사유를 입력해주세요.", Toast.LENGTH_SHORT).show()
                     return@ServiceQuitScreen
                 }
-                onImmersiveTransitionChange(true)
                 myPageViewModel.leaveUser(
                     reason = reason,
                     onSuccess = {
@@ -332,8 +325,6 @@ fun NavGraphBuilder.myPageGraph(
                         onLogoutToLogin()
                     },
                     onError = { msg ->
-                        // 실패 시 계속 MyPage에 남으므로 몰입 모드를 되돌림
-                        onImmersiveTransitionChange(false)
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
                 )

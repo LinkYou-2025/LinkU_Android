@@ -55,9 +55,6 @@ fun Splash(
         }
     }
 
-    // 시스템 바 숨김/복원은 MainScreen의 EdgeToEdgeSystemBars(hideSystemBars) 한 곳에서만 처리함
-    // (MainApp.kt가 Splash 진입 시 edgeToEdgeSystemBars=true로 세팅함).
-
     val rotationAnim = remember { Animatable(0f) }
     var isGlowPhase by remember { mutableStateOf(false) }
 

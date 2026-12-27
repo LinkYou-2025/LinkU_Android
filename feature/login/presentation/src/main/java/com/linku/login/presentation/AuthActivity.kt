@@ -1,9 +1,12 @@
 package com.linku.login.presentation
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -13,19 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.linku.core.designsystem.theme.ThemeProvider
-import com.linku.core.designsystem.util.EdgeToEdgeSystemBars
-import com.linku.core.designsystem.util.LocalScaffoldBackgroundReporter
-import com.linku.core.designsystem.util.LocalStatusBarDarkIcons
 import com.linku.login.presentation.navigation.LoginApp
 import com.linku.login.presentation.viewmodel.LoginViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -51,6 +45,13 @@ class AuthActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // 바를 투명하게 두어 화면의 배경이 그 뒤까지 이어지게 함. auto가 아닌 스타일은
+        // 3버튼 내비게이션의 반투명 배경도 끔. 로그인이 그라데이션이므로 흰 아이콘으로 시작
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+        )
+
         // Compose의 BackHandler보다 먼저 등록해 우선순위를 가장 낮게 둡니다. 로그인 플로우 내부에서
         // 처리할 이전 화면이 없을 때만 앱 작업 전체를 종료합니다.
         onBackPressedDispatcher.addCallback(
@@ -64,12 +65,11 @@ class AuthActivity : ComponentActivity() {
 
         setContent {
             ThemeProvider {
-                AuthScreenShell { onEdgeToEdgeChange ->
+                AuthScreenShell {
                     val loginViewModel: LoginViewModel = hiltViewModel()
 
                     LoginApp(
                         loginViewModel = loginViewModel,
-                        onEdgeToEdgeChange = onEdgeToEdgeChange,
                         onLoginSuccess = {
                             setResult(RESULT_OK)
                             finish()
@@ -85,58 +85,26 @@ class AuthActivity : ComponentActivity() {
 }
 
 /**
- * 로그인 플로우의 시스템 바 정책과 배경색 보고 채널을 제공하는 공통 틀입니다.
+ * 로그인 플로우의 화면에 하단과 키보드 인셋을 주는 공통 틀입니다.
  *
- * 시스템 바 숨김과 아이콘 밝기는 이 한 곳의 [EdgeToEdgeSystemBars]에서만 처리합니다. 스플래시에서 이어지는
- * 몰입형 화면이 깜빡이지 않도록 시스템 바는 숨긴 상태에서 시작합니다.
- *
- * @param content 시스템 바 변경 요청 함수를 받아 로그인 UI를 그리는 콘텐츠
+ * @param content 로그인 UI를 그리는 콘텐츠
  */
 @Composable
-private fun AuthScreenShell(
-    content: @Composable (
-        onEdgeToEdgeChange: (hideStatusBar: Boolean, hideNavigationBar: Boolean) -> Unit,
-    ) -> Unit,
-) {
-    var hideStatusBar by rememberSaveable { mutableStateOf(true) }
-    var hideNavigationBar by rememberSaveable { mutableStateOf(true) }
-    val statusBarDarkIcons = remember { mutableStateOf(true) }
-    var reportedContainerColor by remember { mutableStateOf(Color.White) }
-
-    // 그라데이션 몰입 화면(상태바 숨김)에서는 Scaffold를 투명하게 둬 창 배경의 그라데이션이 그대로
-    // 비치게 합니다. 화면이 그려지기 전 첫 프레임에 흰색이 보이는 것을 막기 위함입니다.
-    val containerColor = if (hideStatusBar) Color.Transparent else reportedContainerColor
-
-    EdgeToEdgeSystemBars(
-        statusBarDarkIcons = statusBarDarkIcons.value,
-        navigationBarDarkIcons = statusBarDarkIcons.value,
-        hidden = hideStatusBar,
-        hideNavigationBar = hideNavigationBar,
-    )
-
-    CompositionLocalProvider(
-        LocalStatusBarDarkIcons provides statusBarDarkIcons,
-        LocalScaffoldBackgroundReporter provides { reportedContainerColor = it },
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Scaffold(
-                contentWindowInsets = WindowInsets.safeDrawing.only(
-                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
-                ),
-                modifier = Modifier.fillMaxSize(),
-                containerColor = containerColor,
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    content { hideStatus, hideNavigation ->
-                        hideStatusBar = hideStatus
-                        hideNavigationBar = hideNavigation
-                    }
-                }
-            }
+private fun AuthScreenShell(content: @Composable () -> Unit) {
+    Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+        ),
+        modifier = Modifier.fillMaxSize(),
+        // 화면이 그려지기 전 첫 프레임에 흰색 대신 창 배경의 그라데이션이 비치게 함
+        containerColor = Color.Transparent,
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            content()
         }
     }
 }

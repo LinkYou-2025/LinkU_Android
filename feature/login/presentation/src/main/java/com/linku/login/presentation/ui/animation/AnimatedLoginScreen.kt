@@ -41,11 +41,6 @@ fun AnimatedLoginScreen(
     viewModel: SocialAuthViewModel,
     onLoginSuccess: () -> Unit = {}
 ) {
-
-    // 시스템 바 숨김/복원은 MainScreen의 EdgeToEdgeSystemBars(hideSystemBars) 한 곳에서만 처리함
-    // (LoginApp.kt가 "login" 화면 진입 시 edgeToEdgeSystemBars=true로 세팅함). 예전엔 여기와
-    // LoginScreen이 각자 DesignSystemBars(immersive=true)를 따로 호출해서 같은 Window를
-    // 서로 다른 색상값으로 중복 제어했음.
     var hasAnimated by rememberSaveable { mutableStateOf(false) }
 
     val logoOffsetY = remember { Animatable(0f) }

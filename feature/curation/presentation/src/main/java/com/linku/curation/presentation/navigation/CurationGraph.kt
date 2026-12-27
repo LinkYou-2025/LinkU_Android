@@ -45,7 +45,6 @@ fun NavGraphBuilder.curationGraph(
     // 하위 화면은 "curation/..." 접두사를 붙여 MainApp의 isTabRoute("curation" 기준)와
     // DoubleBackToExitIfTop의 탭 판정 로직에 별도 처리 없이 그대로 매칭되도록 한다.
     composable(CurationRoute.ROOT) {
-        // 상태바/내비게이션 바는 MainScreen(app 모듈)에서 공통으로 흰색 처리함.
         val viewModel = hiltViewModel<CurationViewModel>()
 
         CurationScreen(

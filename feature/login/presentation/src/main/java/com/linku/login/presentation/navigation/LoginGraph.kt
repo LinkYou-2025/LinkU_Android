@@ -28,13 +28,11 @@ import kotlinx.coroutines.CoroutineScope
  * 모듈과 얽히는 흐름은 호출한 쪽이 [onLoginSuccess]로 이어받습니다.
  *
  * @param route 로그인 플로우를 등록할 경로
- * @param onEnter 로그인 플로우에 진입할 때 한 번 호출하는 함수
  * @param onLoginSuccess 로그인 성공 시 호출하는 함수. 이 목적지의 생명주기에 묶인 [CoroutineScope]와
  * 로그인 화면을 다시 여는 함수를 함께 전달합니다.
  */
 fun NavGraphBuilder.loginGraph(
     route: String,
-    onEnter: () -> Unit,
     onLoginSuccess: (scope: CoroutineScope, reopenLogin: () -> Unit) -> Unit,
 ) {
     composable(route) {
@@ -55,7 +53,6 @@ fun NavGraphBuilder.loginGraph(
         LaunchedEffect(openRequest) {
             if (openedRequest != openRequest) {
                 openedRequest = openRequest
-                onEnter()
                 // 전환 애니메이션 없이 열어 뒤의 자리표시자가 비치지 않게 합니다.
                 loginLauncher.launch(Unit, ActivityOptionsCompat.makeCustomAnimation(context, 0, 0))
             }
