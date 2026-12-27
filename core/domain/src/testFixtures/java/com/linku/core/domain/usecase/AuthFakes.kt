@@ -136,13 +136,13 @@ class FakeAuthRepository(
  * 복구 API 호출을 기록하는 테스트용 [UserRepository]입니다.
  *
  * @property recoverResponse 복구 API에 돌려줄 결과
- * @property onRecover 복구 API가 호출될 때 실행할 동작
  * @property onGetUserInfo 사용자 정보 조회에 돌려줄 결과를 만드는 동작. 기본값은 호출하면 실패함
+ * @property onRecover 복구 API가 호출될 때 실행할 동작
  */
 class FakeUserRepository(
     private val recoverResponse: Result<RecoverResult>,
-    private val onRecover: () -> Unit = {},
     private val onGetUserInfo: suspend (userId: Long) -> Result<UserInfo> = { unused() },
+    private val onRecover: () -> Unit = {},
 ) : UserRepository {
     override val cachedUserInfo: StateFlow<UserInfo?> = MutableStateFlow(null)
 
