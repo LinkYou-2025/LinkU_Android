@@ -131,14 +131,14 @@ SearchOverlay(
 | 현재 구조 | 유지 이유와 다음 판단 |
 | --- | --- |
 | [LinkCategoryOption](../feature/link/presentation/src/main/java/com/linku/link/presentation/component/LinkDetailCategoryDropdown.kt)은 `:feature:link:presentation`에서 서버 ID·이름과 `CategoryColorStyle`을 묶는다. | 이 객체를 그대로 `:core:domain`으로 옮기면 디자인 시스템과 순환이 생긴다. 데이터와 표현의 분리는 화면 상태를 다시 설계할 때 검토한다. 신규 전달 모델에 디자인 타입을 넣는 선례로 삼지 않는다. |
-| [HomeViewModel](../feature/home/presentation/src/main/java/com/linku/home/presentation/HomeViewModel.kt)과 [FileViewModel](../feature/file/presentation/src/main/java/com/linku/file/presentation/FileViewModel.kt)은 `StateFlow<Map<String, CategoryColorStyle>>`을 노출한다. | 화면이 관찰하는 목록 순서와 갱신 시점을 유지한다. 화면 상태를 다시 설계할 때 원본을 보관하고 표시 단계에서 변환할지 재검토한다. |
+| [HomeViewModel](../feature/home/presentation/src/main/java/com/linku/home/presentation/HomeViewModel.kt)은 `StateFlow<Map<String, CategoryColorStyle>>`을, 파일 화면은 같은 맵을 [FileState](../feature/file/presentation/src/main/java/com/linku/file/presentation/viewmodel/state/FileState.kt)의 `personal.categoryColorMap`으로 노출한다. | 화면이 관찰하는 목록 순서와 갱신 시점을 유지한다. 화면 상태를 다시 설계할 때 원본을 보관하고 표시 단계에서 변환할지 재검토한다. |
 | [MainScreen](../app/src/main/java/com/linku/MainScreen.kt), [LinkuNavigationBar](../app/src/main/java/com/linku/component/LinkuNavigationBar.kt)와 [가운데 버튼](../app/src/main/java/com/linku/component/LinkuNavigationBarFAB.kt)은 `:app`에 있다. | [탭 항목](../app/src/main/java/com/linku/navigation/LinkuNavigationItem.kt)이 제목과 아이콘 규격을 함께 전달한다. 이 입력과 이동·복원 동작을 유지하고 독립 규격만 `:core:design-system`으로 분리했다. 탭 입력을 재설계할 때 시각 UI를 디자인 시스템으로 옮길지 재검토한다. |
-| `FileViewModel`이 Retrofit의 `HttpException`을 직접 처리한다. | `:feature:file:presentation`에만 Retrofit 의존을 남겼다. 오류 처리를 바꿀 때 도메인 오류로 대체하고 의존을 없앤다. |
 | `DeepLinkError`는 파일 기능만 쓰지만 `:core:domain`에 있다. | 상위 타입 `BaseError`가 `sealed`라 다른 모듈에서 상속할 수 없다. 오류 타입을 다시 설계할 때 옮긴다. |
-| 파일 기능의 `FileViewModel`, `DeepLinkHandlerViewModel`, `DeleteStateViewModel`, `EditStateViewModel`, `FolderStateViewModel`, `LeaveStateViewModel`은 `BaseViewModel`을 쓰지 않는다. | 한 화면에 모인 ViewModel을 합치고 `FileViewModel`을 나누는 작업과 함께 전환한다. |
+| 파일 기능의 `DeepLinkHandlerViewModel`은 `BaseViewModel`을 쓰지 않는다. | 화면 상태가 없고, 호출한 쪽이 초대 수락 결과를 기다려 이동한다. 딥링크 처리를 다시 설계할 때 검토한다. |
 | `MainViewModel`, `HomeViewModel`, `LinkViewModel`, `SearchViewModel`, `MyPageViewModel`은 `BaseViewModel`을 쓰지 않는다. | [AppViewModels](../app/src/main/java/com/linku/AppViewModels.kt)에 묶여 여러 화면이 함께 쓴다. 이 공유 구조를 해체할 때 전환한다. |
 | `MyPageEditViewModel`, `AlarmViewModel`, `AILinkuListViewModel`, `AIArticleViewModel`, `SplashViewModel`은 `BaseViewModel`을 쓰지 않는다. | 상태가 나뉘어 있거나 없고 콜백, 페이징, 다른 ViewModel과 얽혀 있다. `AppViewModels`를 해체할 때 함께 검토한다. |
 | 로그인의 `LoginViewModel`, `ResetPasswordViewModel`, `SocialAuthViewModel`은 상태, 액션, 이벤트 타입을 공개한다. | `AppViewModels`가 `LoginViewModel`을 참조하고, 공개 클래스는 `internal` 타입을 넣은 `BaseViewModel`을 상속할 수 없다. `AppViewModels`를 해체할 때 세 ViewModel과 함께 `internal`로 좁힌다. |
+| 파일의 `FileViewModel`은 상태, 액션, 이벤트 타입을 공개한다. | `:app`이 하단 바의 딤과 공유 링크 상세에 `FileState`를 읽고, 탭 재선택, 초대, 로그아웃을 `FileAction`으로 보낸다. `AppViewModels`를 해체할 때 `FileViewModel`과 함께 `internal`로 좁힌다. |
 
 ## 변경 후 확인
 
