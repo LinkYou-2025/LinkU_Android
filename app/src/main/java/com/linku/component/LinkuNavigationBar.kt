@@ -4,18 +4,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,36 +23,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.preset.NavigationBarStyle
 import com.linku.core.designsystem.preset.navigationIconGradient
-import com.linku.core.designsystem.theme.ThemeProvider
+import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.theme.linkuFont
 import com.linku.navigation.LinkuNavigationItem
 
-/*
-* 링큐의 바텀 내비게이션 바
-* */
+/**
+ * 네 탭과 가운데 링크 추가 버튼으로 이루어진 하단 바입니다.
+ *
+ * 내용의 높이는 70dp이고, 흰 배경은 그 아래 시스템 내비게이션 바 뒤까지 이어집니다.
+ *
+ * @param currentLinkuNavigationItem 선택된 탭. 선택된 탭이 없으면 `null`
+ * @param onNavigate 탭 클릭 콜백. 이미 선택된 탭을 눌러도 호출됨
+ * @param onFABClick 링크 추가 버튼 클릭 콜백
+ */
 @Composable
 fun LinkuNavigationBar(
-    /*
-    * currentLinkuNavigationItem: 현재 선택된 아이템 및 보이는 화면의 이름
-    * onNavigate: 아이템 클릭 시 호출되는 콜백
-    * onFABClick: 링크 추가 버튼 클릭 시 호출되는 콜백
-    * */
     currentLinkuNavigationItem: LinkuNavigationItem?,
     onNavigate: (LinkuNavigationItem) -> Unit,
     onFABClick: () -> Unit,
 ) {
-
-    // 시스템 내비게이션 바(제스처 바 또는 3버튼 바) 높이만큼의 하단 여백.
-    // 앱이 항상 엣지투엣지라 Scaffold의 bottomBar는 시스템 인셋을 자동으로 받지 못하므로, 이 값이 있어야
-    // 하단바 뒤로 흰 배경이 이어지고 아이콘이 시스템 바에 가려지지 않음. (동작 여부 확인 완료)
-    // 몰입 모드로 시스템 바가 숨겨지면 0이 됨.
-    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     // 내비게이션 바의 전체 레이아웃
     Row(
@@ -65,14 +59,17 @@ fun LinkuNavigationBar(
             // 흰색 배경색
             .background(MaterialTheme.linkuColors.white)
 
+            // 배경 안쪽에 적용해야 흰색이 시스템 내비게이션 바 뒤까지 이어짐
+            .navigationBarsPadding()
+
             // Row의 양 옆에 여백을 줌
             .padding(horizontal = 8.dp)
 
-            // Row의 밑에 bottomPadding만큼 여백을 줌
-            .padding(bottom = bottomPadding)
+            // 시스템 내비게이션 바를 뺀 내용의 높이
+            .height(70.dp)
 
-            // 가장 큰 자식 높이에 Row 전체 높이를 맞춰 모든 칸이 동일 높이
-            .height(IntrinsicSize.Min)
+            // 탭들을 하나의 선택 그룹으로 묶음
+            .selectableGroup()
     ) {
 
         // 가운데 링크 추가 버튼을 기준으로 앞쪽 탭: 홈, 파일
@@ -106,18 +103,15 @@ fun LinkuNavigationBar(
     }
 }
 
-/*
-* LinkuNavigationItem의 필드를 통해
-* 내비게이션 바에 들어갈 아이템 컴포넌트를
-* 생성하여 반환하는 컴포저블 함수
-* */
+/**
+ * 하단 바의 탭 하나를 아이콘과 이름으로 표시하는 컴포저블입니다.
+ *
+ * @param item 표시할 탭
+ * @param selected 선택 여부. `true`면 아이콘과 이름에 메인 그라데이션을 적용
+ * @param onClick 탭 클릭 콜백
+ */
 @Composable
 private fun RowScope.NavItem(
-    /*
-    * item: 전달된 LinkuNavigationItem
-    * selected: 현재 선택된 아이템인지 여부
-    * onClick: 아이템 클릭 시 해당 페이지로 이동하는 콜백
-    * */
     item: LinkuNavigationItem,
     selected: Boolean,
     onClick: () -> Unit,
@@ -136,11 +130,17 @@ private fun RowScope.NavItem(
             // 동일한 간격을 위해 같은 가중치 1f 부여
             .weight(1f)
 
-            // Row의 IntrinsicSize.Min과 맞물려 동일 높이 보장
+            // 모든 탭의 누르는 영역을 하단 바의 내용 높이로 통일
             .fillMaxHeight()
 
-            // 매개변수로 받은 콜백 함수 등록 (클릭 시 리플/박스 효과 없음)
-            .noRippleClickable(onClick = onClick)
+            // 선택 상태와 탭 역할을 스크린 리더에 전달 (클릭 시 리플/박스 효과 없음)
+            .selectable(
+                selected = selected,
+                interactionSource = null,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            )
 
             // 위 아래 여백
             .padding(top = topPadding, bottom = 3.dp),
@@ -158,7 +158,8 @@ private fun RowScope.NavItem(
             // LinkuNavigationItem의 icon 필드로 아이콘을 설정
             painter = painterResource(id = item.icon),
 
-            contentDescription = "내비게이션 바 아이템 아이콘",
+            // 탭의 이름을 글자로 읽으므로 아이콘은 따로 읽지 않음
+            contentDescription = null,
 
             modifier = Modifier
                 // 길이 지정
@@ -185,14 +186,48 @@ private fun RowScope.NavItem(
     }
 }
 
-@Preview
+@Preview(name = "홈 선택")
 @Composable
-private fun PreviewNavigationBar() {
-    ThemeProvider {
+private fun LinkuNavigationBarHomePreview() {
+    LinkuNavigationBarPreviewContent(currentTab = LinkuNavigationItem.HOME)
+}
+
+@Preview(name = "파일 선택")
+@Composable
+private fun LinkuNavigationBarFilePreview() {
+    LinkuNavigationBarPreviewContent(currentTab = LinkuNavigationItem.FILE)
+}
+
+@Preview(name = "큐레이션 선택")
+@Composable
+private fun LinkuNavigationBarCurationPreview() {
+    LinkuNavigationBarPreviewContent(currentTab = LinkuNavigationItem.CURATION)
+}
+
+@Preview(name = "마이 선택")
+@Composable
+private fun LinkuNavigationBarMyPagePreview() {
+    LinkuNavigationBarPreviewContent(currentTab = LinkuNavigationItem.MY_PAGE)
+}
+
+@Preview(name = "선택된 탭 없음")
+@Composable
+private fun LinkuNavigationBarUnselectedPreview() {
+    LinkuNavigationBarPreviewContent(currentTab = null)
+}
+
+/**
+ * 상태별 프리뷰에서 함께 쓰는 하단 바입니다.
+ *
+ * @param currentTab 선택된 탭. 선택된 탭이 없으면 `null`
+ */
+@Composable
+private fun LinkuNavigationBarPreviewContent(currentTab: LinkuNavigationItem?) {
+    LinkuPreview {
         LinkuNavigationBar(
-            currentLinkuNavigationItem = LinkuNavigationItem.HOME,
+            currentLinkuNavigationItem = currentTab,
             onNavigate = {},
-            onFABClick = {}
+            onFABClick = {},
         )
     }
 }

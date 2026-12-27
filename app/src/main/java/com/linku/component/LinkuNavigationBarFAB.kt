@@ -1,5 +1,6 @@
 package com.linku.component
 
+import com.linku.R as AppR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,20 +18,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.preset.NavigationBarStyle
 import com.linku.core.designsystem.preset.navigationIconGradient
 import com.linku.core.designsystem.theme.linkuColors
 
-/*
-* 내비게이션 바 중앙에 들어갈 링크 추가 버튼 컴포넌트
-* */
+/**
+ * 하단 바 가운데에 들어가는 링크 추가 버튼입니다.
+ *
+ * @param onClick 버튼 클릭 콜백. 링크 저장 화면을 엶
+ */
 @Composable
 fun LinkuNavigationBarFAB(
-    /*
-    * onClick: 링크 추가 버튼 클릭 시 링크 추가 페이지로 이동하는 콜백
-    * */
     onClick: () -> Unit,
 ){
     // 클릭 상태를 추적하는 인스턴스
@@ -56,6 +58,7 @@ fun LinkuNavigationBarFAB(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick
             ),
 
@@ -65,7 +68,8 @@ fun LinkuNavigationBarFAB(
         Icon(
             painter = painterResource(id = R.drawable.ic_plus_shell_add_link),
 
-            contentDescription = "링큐 추가 버튼 더하기 아이콘",
+            // 글자가 없는 버튼이라 아이콘의 설명을 버튼의 이름으로 읽음
+            contentDescription = stringResource(AppR.string.navigation_add_link),
 
             modifier = Modifier.size(NavigationBarStyle.addIconSize)
 

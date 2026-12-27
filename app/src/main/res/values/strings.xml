@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">링큐</string>
+    <string name="navigation_add_link">링크 추가</string>
     <string name="invalid_share_link">유효하지 않은 공유 링크입니다.</string>
     <string name="undefined_behavior">예상치 못한 오류가 발생했습니다.</string>
     <string name="authentication_required">로그인이 필요한 공유 링크입니다.</string>
