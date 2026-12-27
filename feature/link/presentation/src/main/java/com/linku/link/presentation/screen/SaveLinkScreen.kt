@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -240,7 +241,8 @@ fun SaveLinkScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colors.white)
-                    .padding(top = 59.dp, start = 20.dp, end = 20.dp, bottom = 22.dp)
+                    .statusBarsPadding()
+                    .padding(top = 21.dp, start = 20.dp, end = 20.dp, bottom = 22.dp)
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_back_app_curation_design_file_link_login_mypage_navigation),
@@ -607,7 +609,8 @@ fun SaveLinkScreen(
             onDismiss = { isToastVisible = false },
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 86.dp)
+                .statusBarsPadding()
+                .padding(top = 48.dp)
         )
     }
 }

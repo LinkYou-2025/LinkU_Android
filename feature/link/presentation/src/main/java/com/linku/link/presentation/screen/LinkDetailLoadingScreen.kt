@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -171,7 +172,8 @@ fun LinkDetailLoadErrorScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top = 44.dp, start = 2.dp)
+                .statusBarsPadding()
+                .padding(top = 6.dp, start = 2.dp)
                 .size(48.dp)
                 .noRippleClickable(
                     role = Role.Button,
@@ -336,7 +338,8 @@ private fun LinkDetailNavigationRow(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 59.dp, start = 20.dp, end = 24.dp),
+            .statusBarsPadding()
+            .padding(top = 21.dp, start = 20.dp, end = 24.dp),
     ) {
         Image(
             painter = painterResource(DesignR.drawable.ic_back_white),

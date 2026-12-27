@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -128,7 +129,8 @@ fun LinkDetailTopBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 59.dp, start = 20.dp, end = 24.dp)
+                    .statusBarsPadding()
+                    .padding(top = 21.dp, start = 20.dp, end = 24.dp)
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_back_white),

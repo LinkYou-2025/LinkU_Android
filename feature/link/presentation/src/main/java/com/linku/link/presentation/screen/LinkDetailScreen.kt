@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -1114,7 +1115,8 @@ fun LinkDetailScreen(
                 },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 100.dp, end = 20.dp)
+                    .statusBarsPadding()
+                    .padding(top = 62.dp, end = 20.dp)
                     .zIndex(2f)
             )
         }
@@ -1333,7 +1335,8 @@ fun LinkDetailScreen(
             },
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 86.dp)
+                .statusBarsPadding()
+                .padding(top = 48.dp)
                 .zIndex(3f)
         )
 
