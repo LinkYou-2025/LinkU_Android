@@ -8,6 +8,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
@@ -25,9 +26,7 @@ import com.linku.core.designsystem.theme.font.Laundrygothic
 import com.linku.core.designsystem.theme.font.Paperlogy
 import com.linku.core.designsystem.theme.font.Taebaek
 import com.linku.core.designsystem.theme.font.ThemeFontScheme
-import com.linku.core.designsystem.util.LocalScaffoldBackgroundReporter
 import com.linku.core.designsystem.util.LocalStatusBarDarkIcons
-import com.linku.core.designsystem.util.ReportScaffoldBackground
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -168,34 +167,19 @@ class ThemeProviderTest {
     }
 
     @Test
-    fun previewPreservesHostInputsAndScaffoldReportsWhiteOnDisposal() {
+    fun previewPreservesHostStatusBarIconState() {
         val darkIcons = mutableStateOf(false)
-        val background = mutableStateOf<Color?>(Color.Blue)
-        val reports = mutableListOf<Color>()
+        lateinit var icons: MutableState<Boolean>
 
         compose.setContent {
-            CompositionLocalProvider(
-                LocalStatusBarDarkIcons provides darkIcons,
-                LocalScaffoldBackgroundReporter provides { reports.add(it) }
-            ) {
+            CompositionLocalProvider(LocalStatusBarDarkIcons provides darkIcons) {
                 LinkuPreview {
-                    val icons = LocalStatusBarDarkIcons.current
-                    SideEffect { assertSame(darkIcons, icons) }
-                    background.value?.let { ReportScaffoldBackground(it) }
+                    val currentIcons = LocalStatusBarDarkIcons.current
+                    SideEffect { icons = currentIcons }
                 }
             }
         }
 
-        compose.runOnIdle {
-            assertEquals(listOf(Color.Blue), reports)
-            background.value = Color.Red
-        }
-        compose.runOnIdle {
-            assertEquals(listOf(Color.Blue, Color.White, Color.Red), reports)
-            background.value = null
-        }
-        compose.runOnIdle {
-            assertEquals(listOf(Color.Blue, Color.White, Color.Red, Color.White), reports)
-        }
+        compose.runOnIdle { assertSame(darkIcons, icons) }
     }
 }

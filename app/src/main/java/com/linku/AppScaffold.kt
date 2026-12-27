@@ -3,28 +3,23 @@ package com.linku
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.linku.component.LinkuNavigationBar
 import com.linku.core.designsystem.preset.OverlayScrim
 import com.linku.core.designsystem.theme.LinkuPreview
-import com.linku.core.designsystem.util.LocalScaffoldBackgroundReporter
+import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.util.LocalStatusBarDarkIcons
 import com.linku.core.designsystem.util.SystemBarIcons
 import com.linku.navigation.LinkuNavigationItem
@@ -63,18 +58,12 @@ internal fun AppScaffold(
         mutableStateOf(statusBarDarkIcons)
     }
 
-    // 화면이 보고한 배경색. 시스템 내비게이션 바 뒤의 여백에 비침
-    var containerColor by remember { mutableStateOf(Color.White) }
-
     SystemBarIcons(
         statusBarDarkIcons = statusBarDarkIconsState.value,
         navigationBarDarkIcons = navigationBarDarkIcons,
     )
 
-    CompositionLocalProvider(
-        LocalStatusBarDarkIcons provides statusBarDarkIconsState,
-        LocalScaffoldBackgroundReporter provides { containerColor = it },
-    ) {
+    CompositionLocalProvider(LocalStatusBarDarkIcons provides statusBarDarkIconsState) {
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
@@ -87,10 +76,9 @@ internal fun AppScaffold(
                         )
                     }
                 },
-                containerColor = containerColor,
-                contentWindowInsets = WindowInsets.safeDrawing.only(
-                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
-                ),
+                containerColor = MaterialTheme.linkuColors.white,
+                // 시스템 바와 키보드 인셋은 화면이 직접 적용하고, 틀은 하단 바의 높이만 줌
+                contentWindowInsets = WindowInsets(0),
             ) { innerPadding ->
                 Box(
                     modifier = Modifier
