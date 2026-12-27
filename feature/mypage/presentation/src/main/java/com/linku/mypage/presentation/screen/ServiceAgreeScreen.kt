@@ -7,12 +7,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +36,6 @@ import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.theme.LocalFontTheme
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.theme.linkuColors
-import com.linku.core.designsystem.util.ReportScaffoldBackground
 import com.linku.core.designsystem.R as Res
 
 @Composable
@@ -41,14 +45,13 @@ fun ServiceAgreeScreen(
 ) {
     val colors = MaterialTheme.linkuColors
 
-    ReportScaffoldBackground(colors.gray[100])
-
     val uriHandler = LocalUriHandler.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.gray[100])
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
             .padding(horizontal = 20.dp)
     ) {
         Box(

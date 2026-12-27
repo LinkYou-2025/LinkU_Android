@@ -11,13 +11,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -75,7 +81,6 @@ import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.preset.AILinkuFilterStyle
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.theme.linkuColors
-import com.linku.core.designsystem.util.ReportScaffoldBackground
 import com.linku.core.designsystem.component.TimedCustomToastMessage
 import com.linku.mypage.presentation.AILinkuListViewModel
 import com.linku.mypage.presentation.R
@@ -224,6 +229,7 @@ fun AILinkuListScreen(
             onDismiss = { isDeleteToastVisible = false },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                 .padding(bottom = 22.dp)
                 .zIndex(20f),
         )
@@ -285,10 +291,6 @@ private fun AILinkuListFrame(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = MaterialTheme.linkuColors
-
-    // 시스템 내비게이션 바 뒤로 비치는 상위 Scaffold 배경색을 이 화면의 실제 배경(gray[100])과
-    // 맞춰서, 다른 화면(기본 흰색)과 전환될 때 배경색이 안 맞아 보이는 것을 막음.
-    ReportScaffoldBackground(colors.gray[100])
 
     Column(
         modifier = Modifier
@@ -657,7 +659,11 @@ private fun BoxScope.AILinkuPagingContent(
 
     when {
         refreshState is LoadState.Loading && links.itemCount == 0 -> {
-            AILinkuLoadingContent(modifier = Modifier.align(Alignment.Center))
+            AILinkuLoadingContent(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+            )
         }
 
         refreshState is LoadState.Error && links.itemCount == 0 -> {
@@ -670,12 +676,18 @@ private fun BoxScope.AILinkuPagingContent(
             AILinkuErrorContent(
                 message = message,
                 onRetry = links::retry,
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
             )
         }
 
         refreshState is LoadState.NotLoading && links.itemCount == 0 -> {
-            AILinkuEmptyContent(modifier = Modifier.align(Alignment.Center))
+            AILinkuEmptyContent(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+            )
         }
 
         else -> {
@@ -742,7 +754,9 @@ private fun AILinkuPagingList(
                     Modifier
                 },
             ),
-        contentPadding = PaddingValues(bottom = 100.dp),
+        contentPadding = PaddingValues(
+            bottom = 100.dp + WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(

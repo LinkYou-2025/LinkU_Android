@@ -8,11 +8,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -40,7 +45,6 @@ import com.linku.core.designsystem.preset.SettingsCardShape
 import com.linku.core.designsystem.preset.settingsCardShadow
 import com.linku.core.designsystem.theme.LocalFontTheme
 import com.linku.core.designsystem.theme.ThemeProvider
-import com.linku.core.designsystem.util.ReportScaffoldBackground
 import com.linku.core.designsystem.alarm.AlarmAllowDialog
 import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.mypage.presentation.NotificationEvent
@@ -109,13 +113,12 @@ private fun AlarmSettingScreenContent(
     onBackClick: () -> Unit,
     onAction: (NotificationAction) -> Unit
 ) {
-    ReportScaffoldBackground(LocalColorTheme.current.gray[100])
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(LocalColorTheme.current.gray[100])
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
     ) {
         Box(
             modifier = Modifier

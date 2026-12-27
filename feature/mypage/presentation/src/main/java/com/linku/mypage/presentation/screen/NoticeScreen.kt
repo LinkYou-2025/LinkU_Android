@@ -4,11 +4,15 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,7 +36,6 @@ import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.theme.LocalFontTheme
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.theme.linkuColors
-import com.linku.core.designsystem.util.ReportScaffoldBackground
 import com.linku.mypage.presentation.R
 import com.linku.mypage.presentation.component.NoticeItem
 import com.linku.mypage.presentation.model.noticeList
@@ -43,8 +46,6 @@ fun NoticeScreen(
     onBackClick: () -> Unit
 ) {
     val colors = MaterialTheme.linkuColors
-
-    ReportScaffoldBackground(colors.gray[100]) // 안드 하단바 컬러 정의
 
     var expandedNoticeId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -86,6 +87,9 @@ fun NoticeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 20.dp),
+            contentPadding = PaddingValues(
+                bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+            ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             items(
