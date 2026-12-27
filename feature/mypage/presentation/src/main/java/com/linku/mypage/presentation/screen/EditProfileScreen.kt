@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -140,7 +141,8 @@ fun EditProfileScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 59.dp, start = 20.dp, end = 20.dp)
+                .statusBarsPadding()
+                .padding(top = 21.dp, start = 20.dp, end = 20.dp)
                 .height(24.dp)
         ) {
             Image(

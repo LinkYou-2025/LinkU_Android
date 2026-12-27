@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,7 +70,8 @@ fun MypageTopBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 49.dp, start = 16.dp, end = 16.dp, bottom = 20.dp)
+                .statusBarsPadding()
+                .padding(top = 11.dp, start = 16.dp, end = 16.dp, bottom = 20.dp)
         ) {
             Row(
                 modifier = Modifier
