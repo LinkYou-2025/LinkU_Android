@@ -109,7 +109,7 @@ class FileStateTransitionsTest {
                 leaveTarget = SharedFolderLeaveTarget(sharedScope, sharedFolder),
             ),
             overlay = FileOverlayState(topMenuExpanded = true, bottomMenuExpanded = true),
-            shareSheet = ShareSheetState(sessionId = 1L),
+            shareSheet = ShareSheetState(),
         )
 
         val dialogClosed = state.goBack()
@@ -175,7 +175,7 @@ class FileStateTransitionsTest {
     fun `닫을 것이 하나라도 있으면 최상위 위치에서도 뒤로 가기를 처리한다`() {
         val states = listOf(
             FileState(mode = FolderMode.Edit),
-            FileState(shareSheet = ShareSheetState(sessionId = 1L)),
+            FileState(shareSheet = ShareSheetState()),
             FileState(overlay = FileOverlayState(topMenuExpanded = true)),
             FileState(overlay = FileOverlayState(bottomMenuExpanded = true)),
         )
@@ -199,7 +199,7 @@ class FileStateTransitionsTest {
                 openSheet = FileSheet.CategoryEdit,
                 folderToEdit = parentFolder,
             ),
-            shareSheet = ShareSheetState(sessionId = 1L),
+            shareSheet = ShareSheetState(),
         )
 
         assertEquals(

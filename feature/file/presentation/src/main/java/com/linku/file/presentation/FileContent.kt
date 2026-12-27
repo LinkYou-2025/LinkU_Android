@@ -46,6 +46,7 @@ import com.linku.file.presentation.ui.bottom.sheet.CategoryEditBottomSheet
 import com.linku.file.presentation.ui.bottom.sheet.LinkCategorizationBottomSheet
 import com.linku.file.presentation.ui.bottom.sheet.MyFolderEditBottomSheet
 import com.linku.file.presentation.ui.bottom.sheet.NewMyFolderBottomSheet
+import com.linku.file.presentation.ui.bottom.sheet.ShareBottomSheet
 import com.linku.file.presentation.ui.content.CategoryGrid
 import com.linku.file.presentation.ui.content.ClassifiedLinksGrid
 import com.linku.file.presentation.ui.content.LoadingFoldersGrid
@@ -260,6 +261,18 @@ internal fun FileContent(
         onConfirm = { onAction(FileAction.OnLeaveConfirm) },
         onDismiss = { onAction(FileAction.OnLeaveDismiss) },
     )
+
+    // 폴더 공유 시트
+    state.shareSheet?.let { shareSheet ->
+        ShareBottomSheet(
+            state = shareSheet,
+            onFolderTreeRetry = { onAction(FileAction.OnShareFolderTreeRetryClick) },
+            onFolderChange = { onAction(FileAction.OnShareFolderChange) },
+            onLinkCreate = { folderId -> onAction(FileAction.OnShareLinkCreateClick(folderId)) },
+            onLinkFailureDismiss = { onAction(FileAction.OnShareLinkFailureDismiss) },
+            onDismissRequest = { onAction(FileAction.OnShareSheetDismiss) },
+        )
+    }
 }
 
 /**

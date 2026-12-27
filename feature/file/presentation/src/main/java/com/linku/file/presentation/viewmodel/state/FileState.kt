@@ -170,10 +170,48 @@ enum class FileSheet {
 }
 
 /**
- * 공유 시트의 상태입니다.
+ * 공유 시트의 상태입니다. 시트를 열 때마다 새로 만들어 이전 링크가 남지 않게 합니다.
  *
- * @property sessionId 시트를 열 때마다 커지는 번호. 이전 선택과 링크가 새 시트에 남지 않게 구분함
+ * @property folderTree 공유할 폴더를 고를 폴더 트리. 새로 불러오기 전에는 마지막으로 불러온 트리
+ * @property folderTreeStatus 폴더 트리의 조회 상태
+ * @property link 선택한 폴더의 공유 링크 생성 상태
  */
 data class ShareSheetState(
-    val sessionId: Long,
-)
+    val folderTree: List<FolderSimpleInfo> = emptyList(),
+    val folderTreeStatus: ShareFolderTreeStatus = ShareFolderTreeStatus.Loading,
+    val link: ShareLinkState = ShareLinkState.None,
+) {
+    /** 하위 폴더만 공유할 수 있으므로, 하위 폴더가 하나라도 있는지 여부입니다. */
+    val hasShareableFolder: Boolean = folderTree.any { it.children.isNotEmpty() }
+}
+
+/** 공유 시트의 폴더 트리 조회 상태입니다. */
+enum class ShareFolderTreeStatus {
+    /** 조회 중. 폴더를 선택할 수 없음 */
+    Loading,
+
+    /** 조회를 마침. 실패했어도 마지막으로 불러온 트리가 있으면 여기에 해당 */
+    Loaded,
+
+    /** 조회에 실패했고 대신 보여 줄 트리도 없음 */
+    Failed,
+}
+
+/** 공유 링크의 생성 상태입니다. */
+sealed interface ShareLinkState {
+    /** 아직 만들지 않음 */
+    data object None : ShareLinkState
+
+    /** 만드는 중 */
+    data object Creating : ShareLinkState
+
+    /**
+     * 만들기를 마침
+     *
+     * @property link 복사하거나 다른 앱으로 보낼 전체 링크
+     */
+    data class Created(val link: String) : ShareLinkState
+
+    /** 만들지 못함. 실패 안내가 닫히면 [None]으로 돌아감 */
+    data object Failed : ShareLinkState
+}

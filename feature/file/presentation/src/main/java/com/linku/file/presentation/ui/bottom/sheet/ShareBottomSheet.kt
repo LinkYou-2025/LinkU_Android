@@ -38,8 +38,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,6 +73,9 @@ import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.component.OuterShadowResourceImage
 import com.linku.core.designsystem.component.TimedCustomToastMessage
 import com.linku.file.presentation.R
+import com.linku.file.presentation.viewmodel.state.ShareFolderTreeStatus
+import com.linku.file.presentation.viewmodel.state.ShareLinkState
+import com.linku.file.presentation.viewmodel.state.ShareSheetState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -111,128 +112,29 @@ private sealed interface SelectDepth {
     ) : SelectDepth
 }
 
-/** 링크 생성 결과가 필요로 하는 데이터까지 함께 소유하는 화면 상태입니다. */
-private sealed interface LinkGenerateState {
-    data object Before : LinkGenerateState
-    data object Loading : LinkGenerateState
-    data class Done(val link: String) : LinkGenerateState
-    data object Error : LinkGenerateState
-}
-
-private enum class ShareFeedback {
-    CopyCompleted,
-    GenerationFailed,
-}
-
-private enum class FolderTreeLoadState {
-    Loading,
-    Loaded,
-    Failed,
-}
-
 /**
- * 파일 화면에서 공유 바텀시트를 조건부로 표시하고 폴더 트리를 한 번 요청합니다.
+ * 공유할 폴더를 고르고 공유 링크를 만들어 복사하거나 다른 앱으로 보내는 바텀시트입니다.
  *
- * 네트워크 요청의 생명주기는 호출자의 ViewModel이 소유합니다. 이 컴포저블은 요청 시작과 결과
- * callback만 받아 바텀시트가 열려 있는 동안의 화면 상태를 관리합니다.
+ * 폴더 선택 단계와 복사 완료 안내는 시트를 닫으면 사라져도 되므로 여기서 기억합니다.
  *
- * @param visible 바텀시트 표시 여부
- * @param sessionId 열기 이벤트마다 증가해 이전 선택과 일회성 상태를 재사용하지 않는 세션 ID
- * @param folderTree 공유 대상으로 선택할 카테고리와 하위 폴더 트리
- * @param onLoadFolderTree 바텀시트가 열릴 때 폴더 트리를 갱신하고 성공 또는 실패 callback 중
- * 정확히 하나를 호출하는 함수
- * @param onDismissRequest 바텀시트 닫기 요청
- * @param onLinkGenerate 폴더 ID와 성공·실패 callback을 받아 초대 링크 생성을 시작하고 둘 중
- * 정확히 하나를 호출하는 함수
+ * @param state 폴더 트리와 공유 링크의 상태
+ * @param onFolderTreeRetry 폴더 트리를 다시 불러오는 콜백
+ * @param onFolderChange 공유할 폴더가 바뀔 때 호출되는 콜백. 같은 폴더를 다시 고르면 호출하지 않음
+ * @param onLinkCreate 공유 링크 생성 콜백. 선택한 하위 폴더의 ID를 전달함
+ * @param onLinkFailureDismiss 링크 생성 실패 안내가 닫힐 때 호출되는 콜백
+ * @param onDismissRequest 시트를 닫는 콜백
+ * @param modifier 레이아웃 수정을 위한 Modifier
  */
-@Composable
-internal fun ShareBottomSheet(
-    modifier: Modifier = Modifier,
-    visible: Boolean,
-    sessionId: Long,
-    folderTree: List<FolderSimpleInfo>,
-    onLoadFolderTree: (
-        onSuccess: (List<FolderSimpleInfo>) -> Unit,
-        onFailure: (Throwable) -> Unit,
-    ) -> Unit,
-    onDismissRequest: () -> Unit,
-    onLinkGenerate: (
-        folderId: Long,
-        onSuccess: (String) -> Unit,
-        onFailure: (Throwable) -> Unit,
-    ) -> Unit,
-) {
-    if (!visible) return
-
-    var folderTreeLoadState by remember(sessionId) { mutableStateOf(FolderTreeLoadState.Loading) }
-    var displayedFolderTree by remember(sessionId) { mutableStateOf(folderTree) }
-
-    LaunchedEffect(folderTree) {
-        displayedFolderTree = folderTree
-    }
-
-    fun loadFolderTree() {
-        folderTreeLoadState = FolderTreeLoadState.Loading
-        onLoadFolderTree(
-            { loadedFolderTree ->
-                displayedFolderTree = loadedFolderTree
-                folderTreeLoadState = FolderTreeLoadState.Loaded
-            },
-            {
-                folderTreeLoadState = if (displayedFolderTree.isEmpty()) {
-                    FolderTreeLoadState.Failed
-                } else {
-                    FolderTreeLoadState.Loaded
-                }
-            },
-        )
-    }
-
-    LaunchedEffect(sessionId) {
-        try {
-            loadFolderTree()
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            folderTreeLoadState = if (displayedFolderTree.isEmpty()) {
-                FolderTreeLoadState.Failed
-            } else {
-                FolderTreeLoadState.Loaded
-            }
-        }
-    }
-
-    key(sessionId) {
-        ShareBottomSheetLayout(
-            modifier = modifier,
-            folderTree = displayedFolderTree,
-            folderTreeLoadState = folderTreeLoadState,
-            onReloadFolderTree = {
-                try {
-                    loadFolderTree()
-                } catch (_: Exception) {
-                    folderTreeLoadState = FolderTreeLoadState.Failed
-                }
-            },
-            onDismissRequest = onDismissRequest,
-            onLinkGenerate = onLinkGenerate,
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ShareBottomSheetLayout(
-    modifier: Modifier,
-    folderTree: List<FolderSimpleInfo>,
-    folderTreeLoadState: FolderTreeLoadState,
-    onReloadFolderTree: () -> Unit,
+internal fun ShareBottomSheet(
+    state: ShareSheetState,
+    onFolderTreeRetry: () -> Unit,
+    onFolderChange: () -> Unit,
+    onLinkCreate: (folderId: Long) -> Unit,
+    onLinkFailureDismiss: () -> Unit,
     onDismissRequest: () -> Unit,
-    onLinkGenerate: (
-        folderId: Long,
-        onSuccess: (String) -> Unit,
-        onFailure: (Throwable) -> Unit,
-    ) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.linkuColors
     val context = LocalContext.current
@@ -242,53 +144,21 @@ private fun ShareBottomSheetLayout(
 
     var screenState by remember { mutableStateOf(ScreenState.Main) }
     var selectedDepth by remember { mutableStateOf<SelectDepth>(SelectDepth.None) }
-    var linkGenerateState by remember {
-        mutableStateOf<LinkGenerateState>(LinkGenerateState.Before)
-    }
-    var feedback by remember { mutableStateOf<ShareFeedback?>(null) }
-    var requestVersion by remember { mutableLongStateOf(0L) }
+    var isCopyCompletedVisible by remember { mutableStateOf(false) }
     var isOpeningSystemShare by remember { mutableStateOf(false) }
-
-    LaunchedEffect(folderTreeLoadState, folderTree, selectedDepth) {
-        if (folderTreeLoadState != FolderTreeLoadState.Loaded) return@LaunchedEffect
-
-        val selectedFolder = selectedDepth as? SelectDepth.Folder ?: return@LaunchedEffect
-        val currentCategory = folderTree.firstOrNull {
-            it.folderId == selectedFolder.category.folderId
-        }
-        val currentFolder = currentCategory?.children?.firstOrNull {
-            it.folderId == selectedFolder.folder.folderId
-        }
-        if (currentCategory == null || currentFolder == null) {
-            requestVersion += 1
-            selectedDepth = SelectDepth.None
-            linkGenerateState = LinkGenerateState.Before
-            feedback = null
-        } else {
-            val currentDepth = SelectDepth.Folder(currentCategory, currentFolder)
-            if (currentDepth != selectedFolder) {
-                selectedDepth = currentDepth
-            }
-        }
-    }
 
     val sheetTop = when (screenState) {
         ScreenState.Main -> MainSheetTop
         ScreenState.Select -> SelectSheetTop
     }
-    val feedbackMessage = when (feedback) {
-        ShareFeedback.CopyCompleted -> stringResource(R.string.share_bottom_sheet_copy_completed)
-        ShareFeedback.GenerationFailed -> stringResource(R.string.share_bottom_sheet_generation_failed)
-        null -> ""
+    val feedbackMessage = when {
+        state.link == ShareLinkState.Failed ->
+            stringResource(R.string.share_bottom_sheet_generation_failed)
+        isCopyCompletedVisible -> stringResource(R.string.share_bottom_sheet_copy_completed)
+        else -> null
     }
     val chooserTitle = stringResource(R.string.share_bottom_sheet_chooser_title)
     val shareLaunchFailedMessage = stringResource(R.string.share_link_create_failed)
-    val hasShareableFolder = folderTree.any { it.children.isNotEmpty() }
-    val showFolderTreeFailure = folderTreeLoadState == FolderTreeLoadState.Failed
-    val showNoShareableFolder =
-        folderTreeLoadState == FolderTreeLoadState.Loaded && !hasShareableFolder
-    val folderSelectionEnabled =
-        folderTreeLoadState == FolderTreeLoadState.Loaded && hasShareableFolder
 
     ModalBottomSheet(
         // 시트 외곽 그림자는 내부 드래그 위치를 따라가지 않고 Dialog 원점에 남을 수 있습니다.
@@ -321,61 +191,24 @@ private fun ShareBottomSheetLayout(
                         modifier = Modifier.fillMaxSize(),
                         colors = colors,
                         selectedDepth = selectedDepth,
-                        linkGenerateState = linkGenerateState,
+                        state = state,
                         bottomSystemInset = bottomSystemInset,
-                        showNoShareableFolder = showNoShareableFolder,
-                        showFolderTreeFailure = showFolderTreeFailure,
-                        showFolderMenuArrow = hasShareableFolder || showFolderTreeFailure,
-                        folderSelectionEnabled = folderSelectionEnabled,
                         onMenuClick = {
-                            if (showFolderTreeFailure) {
-                                onReloadFolderTree()
+                            // 폴더 트리가 없으면 메뉴가 다시 불러오기 버튼을 대신함
+                            if (state.folderTreeStatus == ShareFolderTreeStatus.Failed) {
+                                onFolderTreeRetry()
                             } else {
-                                feedback = null
+                                isCopyCompletedVisible = false
                                 screenState = ScreenState.Select
                             }
                         },
-                        onGenerateClick = generate@{
-                            val selectedFolder = selectedDepth as? SelectDepth.Folder
-                                ?: return@generate
-                            if (linkGenerateState is LinkGenerateState.Loading) {
-                                return@generate
-                            }
-
-                            requestVersion += 1
-                            val currentRequest = requestVersion
-                            val folderId = selectedFolder.folder.folderId
-                            feedback = null
-                            linkGenerateState = LinkGenerateState.Loading
-
-                            try {
-                                onLinkGenerate(
-                                    folderId,
-                                    { generatedLink ->
-                                        val currentFolderId =
-                                            (selectedDepth as? SelectDepth.Folder)?.folder?.folderId
-                                        if (requestVersion == currentRequest && currentFolderId == folderId) {
-                                            linkGenerateState = LinkGenerateState.Done(generatedLink)
-                                        }
-                                    },
-                                    {
-                                        val currentFolderId =
-                                            (selectedDepth as? SelectDepth.Folder)?.folder?.folderId
-                                        if (requestVersion == currentRequest && currentFolderId == folderId) {
-                                            linkGenerateState = LinkGenerateState.Error
-                                            feedback = ShareFeedback.GenerationFailed
-                                        }
-                                    },
-                                )
-                            } catch (cancellation: CancellationException) {
-                                throw cancellation
-                            } catch (_: Exception) {
-                                linkGenerateState = LinkGenerateState.Error
-                                feedback = ShareFeedback.GenerationFailed
+                        onGenerateClick = {
+                            (selectedDepth as? SelectDepth.Folder)?.let { selected ->
+                                onLinkCreate(selected.folder.folderId)
                             }
                         },
                         onCopyClick = copy@{
-                            val link = (linkGenerateState as? LinkGenerateState.Done)?.link
+                            val link = (state.link as? ShareLinkState.Created)?.link
                                 ?: return@copy
                             clipboard.nativeClipboard.setPrimaryClip(
                                 ClipData.newPlainText(
@@ -383,12 +216,13 @@ private fun ShareBottomSheetLayout(
                                     link,
                                 ),
                             )
+                            // Android 13부터는 시스템이 복사 완료를 직접 알림
                             if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-                                feedback = ShareFeedback.CopyCompleted
+                                isCopyCompletedVisible = true
                             }
                         },
                         onShareClick = share@{
-                            val link = (linkGenerateState as? LinkGenerateState.Done)?.link
+                            val link = (state.link as? ShareLinkState.Created)?.link
                                 ?: return@share
                             if (isOpeningSystemShare) return@share
 
@@ -417,49 +251,23 @@ private fun ShareBottomSheetLayout(
                         modifier = Modifier.fillMaxSize(),
                         colors = colors,
                         committedDepth = selectedDepth,
-                        categories = folderTree,
+                        categories = state.folderTree,
                         bottomSystemInset = bottomSystemInset,
                         onCancel = { screenState = ScreenState.Main },
-                        onApply = apply@{ appliedFolder ->
-                            val currentCategory = folderTree.firstOrNull {
-                                it.folderId == appliedFolder.category.folderId
-                            }
-                            val currentFolder = currentCategory?.children?.firstOrNull {
-                                it.folderId == appliedFolder.folder.folderId
-                            }
-                            if (currentCategory == null || currentFolder == null) {
-                                requestVersion += 1
-                                linkGenerateState = LinkGenerateState.Before
-                                feedback = null
-                                selectedDepth = SelectDepth.None
-                                screenState = ScreenState.Main
-                                return@apply
-                            }
-
-                            val currentDepth = SelectDepth.Folder(currentCategory, currentFolder)
-                            if (currentDepth != selectedDepth) {
-                                requestVersion += 1
-                                linkGenerateState = LinkGenerateState.Before
-                                feedback = null
-                            }
-                            selectedDepth = currentDepth
+                        onApply = { appliedFolder ->
+                            if (appliedFolder != selectedDepth) onFolderChange()
+                            selectedDepth = appliedFolder
                             screenState = ScreenState.Main
                         },
                     )
                 }
 
                 TimedCustomToastMessage(
-                    visible = feedback != null,
-                    toastMessage = feedbackMessage,
+                    visible = feedbackMessage != null,
+                    toastMessage = feedbackMessage.orEmpty(),
                     onDismiss = {
-                        val dismissedFeedback = feedback
-                        feedback = null
-                        if (
-                            dismissedFeedback == ShareFeedback.GenerationFailed &&
-                            linkGenerateState is LinkGenerateState.Error
-                        ) {
-                            linkGenerateState = LinkGenerateState.Before
-                        }
+                        isCopyCompletedVisible = false
+                        if (state.link == ShareLinkState.Failed) onLinkFailureDismiss()
                     },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -474,22 +282,33 @@ private fun ShareBottomSheetLayout(
     }
 }
 
+/**
+ * 공유할 폴더와 만든 링크를 보여 주는 시트의 첫 단계입니다.
+ *
+ * @param modifier 레이아웃 수정을 위한 Modifier
+ * @param colors 시트에 사용할 테마 색상
+ * @param selectedDepth 공유하려고 선택한 폴더
+ * @param state 폴더 트리와 공유 링크의 상태
+ * @param bottomSystemInset 시스템 내비게이션 버튼에 가려지는 높이
+ * @param onMenuClick 폴더 선택 메뉴 클릭 콜백. 폴더 트리를 불러오지 못했으면 다시 불러오기로 쓰임
+ * @param onGenerateClick 공유 링크 생성 버튼 클릭 콜백
+ * @param onCopyClick 링크 복사 버튼 클릭 콜백
+ * @param onShareClick 링크 공유 버튼 클릭 콜백
+ */
 @Composable
 private fun ShareBottomSheetMainScreen(
     modifier: Modifier,
     colors: ThemeColorScheme,
     selectedDepth: SelectDepth,
-    linkGenerateState: LinkGenerateState,
+    state: ShareSheetState,
     bottomSystemInset: Dp,
-    showNoShareableFolder: Boolean,
-    showFolderTreeFailure: Boolean,
-    showFolderMenuArrow: Boolean,
-    folderSelectionEnabled: Boolean,
     onMenuClick: () -> Unit,
     onGenerateClick: () -> Unit,
     onCopyClick: () -> Unit,
     onShareClick: () -> Unit,
 ) {
+    val hasFailedFolderTree = state.folderTreeStatus == ShareFolderTreeStatus.Failed
+    val hasLoadedFolderTree = state.folderTreeStatus == ShareFolderTreeStatus.Loaded
     val isFolderSelected = selectedDepth is SelectDepth.Folder
     val contentTop = if (isFolderSelected) 84.dp else 99.dp
 
@@ -555,27 +374,26 @@ private fun ShareBottomSheetMainScreen(
                     .height(52.dp),
                 colors = colors,
                 selectedDepth = selectedDepth,
-                showNoShareableFolder = showNoShareableFolder,
-                showFolderTreeFailure = showFolderTreeFailure,
-                showArrow = showFolderMenuArrow,
-                enabled = if (showFolderTreeFailure) {
-                    true
-                } else {
-                    folderSelectionEnabled &&
-                        linkGenerateState !is LinkGenerateState.Loading &&
-                        linkGenerateState !is LinkGenerateState.Error
-                },
+                showNoShareableFolder = hasLoadedFolderTree && !state.hasShareableFolder,
+                showFolderTreeFailure = hasFailedFolderTree,
+                showArrow = state.hasShareableFolder || hasFailedFolderTree,
+                // 링크를 만드는 중이거나 실패 안내가 보이는 동안에는 폴더를 바꾸지 않음
+                enabled = hasFailedFolderTree || (
+                    hasLoadedFolderTree && state.hasShareableFolder &&
+                        state.link != ShareLinkState.Creating &&
+                        state.link != ShareLinkState.Failed
+                    ),
                 onClick = onMenuClick,
             )
 
-            if (isFolderSelected && linkGenerateState !is LinkGenerateState.Before) {
+            if (isFolderSelected && state.link != ShareLinkState.None) {
                 Spacer(modifier = Modifier.height(10.dp))
                 ShareLink(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
                     colors = colors,
-                    state = linkGenerateState,
+                    link = state.link,
                 )
             }
         }
@@ -591,8 +409,8 @@ private fun ShareBottomSheetMainScreen(
                         bottom = ActionBottomSpacing + bottomSystemInset,
                     ),
             ) {
-                when (linkGenerateState) {
-                    LinkGenerateState.Before -> LinkGenerationButton(
+                when (state.link) {
+                    ShareLinkState.None -> LinkGenerationButton(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -601,8 +419,8 @@ private fun ShareBottomSheetMainScreen(
                         onClick = onGenerateClick,
                     )
 
-                    LinkGenerateState.Loading,
-                    LinkGenerateState.Error,
+                    ShareLinkState.Creating,
+                    ShareLinkState.Failed,
                     -> LinkGenerationButton(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -612,7 +430,7 @@ private fun ShareBottomSheetMainScreen(
                         onClick = onGenerateClick,
                     )
 
-                    is LinkGenerateState.Done -> Row(
+                    is ShareLinkState.Created -> Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -978,11 +796,18 @@ private fun ShareFolderMenu(
     }
 }
 
+/**
+ * 만든 공유 링크를 보여 주는 칸입니다. 만드는 중이거나 실패했으면 자리표시자를 보여 줍니다.
+ *
+ * @param modifier 레이아웃 수정을 위한 Modifier
+ * @param colors 시트에 사용할 테마 색상
+ * @param link 공유 링크의 생성 상태
+ */
 @Composable
 private fun ShareLink(
     modifier: Modifier,
     colors: ThemeColorScheme,
-    state: LinkGenerateState,
+    link: ShareLinkState,
 ) {
     Box(
         modifier = modifier
@@ -990,12 +815,12 @@ private fun ShareLink(
             .border(width = 1.dp, color = colors.gray[200], shape = FileSheetStyle.controlShape),
         contentAlignment = Alignment.Center,
     ) {
-        when (state) {
-            is LinkGenerateState.Done -> Text(
+        when (link) {
+            is ShareLinkState.Created -> Text(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 22.dp),
-                text = state.link,
+                text = link.link,
                 color = colors.black,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
@@ -1004,8 +829,8 @@ private fun ShareLink(
                 overflow = TextOverflow.Ellipsis,
             )
 
-            LinkGenerateState.Loading,
-            LinkGenerateState.Error,
+            ShareLinkState.Creating,
+            ShareLinkState.Failed,
             -> Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1017,7 +842,7 @@ private fun ShareLink(
                     ),
             )
 
-            LinkGenerateState.Before -> Unit
+            ShareLinkState.None -> Unit
         }
     }
 }
@@ -1345,22 +1170,18 @@ private fun previewFolderTree(): List<FolderSimpleInfo> {
 
 @Composable
 private fun ShareBottomSheetMainPreviewContent(
-    selectedDepth: SelectDepth,
-    linkGenerateState: LinkGenerateState,
-    showNoShareableFolder: Boolean = false,
-    showFolderTreeFailure: Boolean = false,
+    selectedDepth: SelectDepth = SelectDepth.None,
+    folderTree: List<FolderSimpleInfo> = previewFolderTree(),
+    folderTreeStatus: ShareFolderTreeStatus = ShareFolderTreeStatus.Loaded,
+    link: ShareLinkState = ShareLinkState.None,
 ) {
     ThemeProvider {
         ShareBottomSheetMainScreen(
             modifier = Modifier.fillMaxSize(),
             colors = MaterialTheme.linkuColors,
             selectedDepth = selectedDepth,
-            linkGenerateState = linkGenerateState,
+            state = ShareSheetState(folderTree, folderTreeStatus, link),
             bottomSystemInset = FigmaSystemNavigationOverlayHeight,
-            showNoShareableFolder = showNoShareableFolder,
-            showFolderTreeFailure = showFolderTreeFailure,
-            showFolderMenuArrow = !showNoShareableFolder || showFolderTreeFailure,
-            folderSelectionEnabled = !showNoShareableFolder && !showFolderTreeFailure,
             onMenuClick = {},
             onGenerateClick = {},
             onCopyClick = {},
@@ -1388,19 +1209,32 @@ private fun SelectFolderToSharePreviewContent(committedDepth: SelectDepth) {
 @Preview(name = "18134:4082 Main None Before", widthDp = 412, heightDp = 850)
 @Composable
 private fun ShareBottomSheetMainNonePreview() {
-    ShareBottomSheetMainPreviewContent(
-        selectedDepth = SelectDepth.None,
-        linkGenerateState = LinkGenerateState.Before,
-    )
+    ShareBottomSheetMainPreviewContent()
 }
 
 @Preview(name = "18134:4248 Main Empty", widthDp = 412, heightDp = 850)
 @Composable
 private fun ShareBottomSheetMainEmptyPreview() {
     ShareBottomSheetMainPreviewContent(
-        selectedDepth = SelectDepth.None,
-        linkGenerateState = LinkGenerateState.Before,
-        showNoShareableFolder = true,
+        folderTree = previewFolderTree().map { it.copy(children = emptyList()) },
+    )
+}
+
+@Preview(name = "폴더 목록 불러오는 중", widthDp = 412, heightDp = 850)
+@Composable
+private fun ShareBottomSheetMainFolderTreeLoadingPreview() {
+    ShareBottomSheetMainPreviewContent(
+        folderTree = emptyList(),
+        folderTreeStatus = ShareFolderTreeStatus.Loading,
+    )
+}
+
+@Preview(name = "폴더 목록 조회 실패", widthDp = 412, heightDp = 850)
+@Composable
+private fun ShareBottomSheetMainFolderTreeFailedPreview() {
+    ShareBottomSheetMainPreviewContent(
+        folderTree = emptyList(),
+        folderTreeStatus = ShareFolderTreeStatus.Failed,
     )
 }
 
@@ -1410,7 +1244,6 @@ private fun ShareBottomSheetMainBeforePreview() {
     val category = previewFolderTree().first()
     ShareBottomSheetMainPreviewContent(
         selectedDepth = SelectDepth.Folder(category, category.children.first()),
-        linkGenerateState = LinkGenerateState.Before,
     )
 }
 
@@ -1420,7 +1253,7 @@ private fun ShareBottomSheetMainLoadingPreview() {
     val category = previewFolderTree().first()
     ShareBottomSheetMainPreviewContent(
         selectedDepth = SelectDepth.Folder(category, category.children.first()),
-        linkGenerateState = LinkGenerateState.Loading,
+        link = ShareLinkState.Creating,
     )
 }
 
@@ -1430,7 +1263,7 @@ private fun ShareBottomSheetMainDonePreview() {
     val category = previewFolderTree().first()
     ShareBottomSheetMainPreviewContent(
         selectedDepth = SelectDepth.Folder(category, category.children.first()),
-        linkGenerateState = LinkGenerateState.Done(
+        link = ShareLinkState.Created(
             "https://linku.example/open?token=very-long-share-token",
         ),
     )
@@ -1442,7 +1275,7 @@ private fun ShareBottomSheetMainErrorPreview() {
     val category = previewFolderTree().first()
     ShareBottomSheetMainPreviewContent(
         selectedDepth = SelectDepth.Folder(category, category.children.first()),
-        linkGenerateState = LinkGenerateState.Error,
+        link = ShareLinkState.Failed,
     )
 }
 

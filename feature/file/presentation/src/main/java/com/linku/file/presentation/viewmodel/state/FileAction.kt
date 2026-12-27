@@ -140,6 +140,22 @@ sealed interface FileAction {
     /** 공유 시트 닫기 */
     data object OnShareSheetDismiss : FileAction
 
+    /** 불러오지 못한 폴더 트리를 다시 요청함 */
+    data object OnShareFolderTreeRetryClick : FileAction
+
+    /** 공유할 폴더를 바꿈. 이전 폴더로 만든 링크는 더 쓰지 않음 */
+    data object OnShareFolderChange : FileAction
+
+    /**
+     * 공유 링크 생성을 누름
+     *
+     * @property folderId 공유할 하위 폴더 ID
+     */
+    data class OnShareLinkCreateClick(val folderId: Long) : FileAction
+
+    /** 링크를 만들지 못했다는 안내가 닫힘 */
+    data object OnShareLinkFailureDismiss : FileAction
+
     // ===== 앱의 화면 이동 =====
 
     /** 파일 탭을 다시 누르거나 초대를 처리하지 못해 상위 폴더 목록으로 돌아감 */

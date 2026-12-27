@@ -2,16 +2,13 @@ package com.linku.file.presentation
 
 import android.widget.Toast
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.presentation.mvi.ObserveAsEvents
-import com.linku.file.presentation.ui.bottom.sheet.ShareBottomSheet
 import com.linku.file.presentation.viewmodel.state.FileAction
 import com.linku.file.presentation.viewmodel.state.FileEvent
 
@@ -56,17 +53,6 @@ fun FileScreen(
         onLinkClick = onLinkClick,
         onSharedLinkClick = onSharedLinkClick,
         onSearchOpen = onSearchOpen,
-    )
-
-    // 폴더 공유 시트
-    ShareBottomSheet(
-        modifier = Modifier.fillMaxWidth(),
-        visible = state.shareSheet != null,
-        sessionId = state.shareSheet?.sessionId ?: 0L,
-        folderTree = state.personal.folderTree,
-        onLoadFolderTree = fileViewModel::getFolderTree,
-        onDismissRequest = { fileViewModel.onAction(FileAction.OnShareSheetDismiss) },
-        onLinkGenerate = fileViewModel::createInvitationLink,
     )
 }
 

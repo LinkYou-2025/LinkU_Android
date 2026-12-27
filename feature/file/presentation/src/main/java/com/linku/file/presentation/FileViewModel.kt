@@ -36,6 +36,8 @@ import com.linku.file.presentation.viewmodel.state.FileState
 import com.linku.file.presentation.viewmodel.state.FolderLinksRequest
 import com.linku.file.presentation.viewmodel.state.FolderMode
 import com.linku.file.presentation.viewmodel.state.PersonalFolderState
+import com.linku.file.presentation.viewmodel.state.ShareFolderTreeStatus
+import com.linku.file.presentation.viewmodel.state.ShareLinkState
 import com.linku.file.presentation.viewmodel.state.ShareSheetState
 import com.linku.file.presentation.viewmodel.state.SharedFolderLeaveTarget
 import com.linku.file.presentation.viewmodel.state.SharedFolderState
@@ -130,14 +132,11 @@ class FileViewModel @Inject constructor(
     /** 상세에서 나가며 이미 갱신한 목록을 다시 불러오지 않도록 다음 조회를 한 번 건너뛸지 여부 */
     private var skipNextSharedListLoad = false
 
-    /** 공유 시트를 연 횟수 */
-    private var shareSheetSessionId = 0L
-
     /** 진행 중인 폴더 트리 조회. 시트를 닫거나 다시 조회하면 취소함 */
     private var folderTreeJob: Job? = null
 
-    /** 진행 중인 공유 링크 생성. 시트를 닫거나 다시 만들면 취소함 */
-    private var invitationLinkJob: Job? = null
+    /** 진행 중인 공유 링크 생성. 시트를 닫거나 다른 폴더를 고르면 취소함 */
+    private var shareLinkJob: Job? = null
 
     override fun onAction(action: FileAction) {
         when (action) {
@@ -222,6 +221,11 @@ class FileViewModel @Inject constructor(
             FileAction.OnLeaveDismiss -> updateState { closeLeaveDialog() }
             FileAction.OnShareClick -> openShareSheet()
             FileAction.OnShareSheetDismiss -> closeShareSheet()
+            FileAction.OnShareFolderTreeRetryClick -> loadFolderTree()
+            is FileAction.OnShareLinkCreateClick -> createShareLink(action.folderId)
+            FileAction.OnShareFolderChange,
+            FileAction.OnShareLinkFailureDismiss,
+            -> resetShareLink()
 
             // 앱의 화면 이동
             FileAction.OpenPersonalFolders -> returnToPersonalFolders()
@@ -939,17 +943,17 @@ class FileViewModel @Inject constructor(
 
     // ===== 공유 시트 =====
 
-    /** 모드와 메뉴를 닫고 공유 시트를 새로 엽니다. */
+    /** 모드와 메뉴를 닫고 공유 시트를 새로 열어 폴더 트리를 불러옵니다. */
     private fun openShareSheet() {
         cancelShareSheetRequests()
-        shareSheetSessionId += 1L
         updateState {
             closeLeaveDialog().copy(
                 mode = FolderMode.None,
                 overlay = overlay.copy(topMenuExpanded = false, bottomMenuExpanded = false),
-                shareSheet = ShareSheetState(sessionId = shareSheetSessionId),
+                shareSheet = ShareSheetState(folderTree = personal.folderTree),
             )
         }
+        loadFolderTree()
     }
 
     /** 공유 시트를 닫고 시트에서 시작한 요청을 취소합니다. */
@@ -961,59 +965,65 @@ class FileViewModel @Inject constructor(
     /** 닫힌 시트의 결과가 다음에 연 시트에 나타나지 않도록 시트의 요청을 취소합니다. */
     private fun cancelShareSheetRequests() {
         folderTreeJob?.cancel()
-        invitationLinkJob?.cancel()
+        shareLinkJob?.cancel()
     }
 
-    /**
-     * 공유할 폴더를 고를 폴더 트리를 불러옵니다. 진행과 실패는 공유 시트가 표시합니다.
-     *
-     * @param onSuccess 불러온 폴더 트리를 받는 콜백
-     * @param onFailure 실패 원인을 받는 콜백
-     */
-    fun getFolderTree(
-        onSuccess: (List<FolderSimpleInfo>) -> Unit,
-        onFailure: (Throwable) -> Unit,
-    ) {
+    /** 공유할 폴더를 고를 폴더 트리를 불러옵니다. 실패하면 마지막으로 불러온 트리를 대신 사용합니다. */
+    private fun loadFolderTree() {
         folderTreeJob?.cancel()
         folderTreeJob = viewModelScope.launch {
+            updateShareSheet { copy(folderTreeStatus = ShareFolderTreeStatus.Loading) }
             try {
                 val folderTree = folderRepository.getMyFolderTree()
                 updatePersonal { copy(folderTree = folderTree) }
-                onSuccess(folderTree)
+                updateShareSheet {
+                    copy(folderTree = folderTree, folderTreeStatus = ShareFolderTreeStatus.Loaded)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.tag(TAG).d(e, "getFolderTree 실패")
-                onFailure(e)
+                Timber.tag(TAG).d(e, "loadFolderTree 실패")
+                updateShareSheet {
+                    copy(
+                        folderTreeStatus = if (folderTree.isEmpty()) {
+                            ShareFolderTreeStatus.Failed
+                        } else {
+                            ShareFolderTreeStatus.Loaded
+                        },
+                    )
+                }
             }
         }
     }
 
     /**
-     * 폴더의 공유 링크를 만듭니다. 진행과 실패는 공유 시트가 표시합니다.
+     * 폴더의 공유 링크를 만듭니다. 이미 만드는 중이면 다시 요청하지 않습니다.
      *
      * @param folderId 공유할 하위 폴더 ID
-     * @param onSuccess 만든 링크를 받는 콜백
-     * @param onFailure 실패 원인을 받는 콜백
      */
-    fun createInvitationLink(
-        folderId: Long,
-        onSuccess: (String) -> Unit,
-        onFailure: (Throwable) -> Unit,
-    ) {
-        invitationLinkJob?.cancel()
-        invitationLinkJob = viewModelScope.launch {
-            try {
-                val link = buildInvitationLink(folderRepository.makeInvitationLink(folderId))
+    private fun createShareLink(folderId: Long) {
+        if (state.value.shareSheet?.link == ShareLinkState.Creating) return
+        updateShareSheet { copy(link = ShareLinkState.Creating) }
+
+        shareLinkJob = viewModelScope.launch {
+            val link = try {
+                val createdLink = buildInvitationLink(folderRepository.makeInvitationLink(folderId))
                 analyticsLogger.log(AnalyticsEvent.FolderShared(ShareMethod.DEEPLINK))
-                onSuccess(link)
+                ShareLinkState.Created(createdLink)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.tag(TAG).e(e, "createInvitationLink 실패")
-                onFailure(e)
+                Timber.tag(TAG).e(e, "createShareLink 실패")
+                ShareLinkState.Failed
             }
+            updateShareSheet { copy(link = link) }
         }
+    }
+
+    /** 이전에 고른 폴더의 링크가 나타나지 않도록 요청을 취소하고 만들기 전으로 되돌립니다. */
+    private fun resetShareLink() {
+        shareLinkJob?.cancel()
+        updateShareSheet { copy(link = ShareLinkState.None) }
     }
 
     // ===== 공통 =====
@@ -1069,6 +1079,11 @@ class FileViewModel @Inject constructor(
     /** 공유폴더 영역의 상태만 바꿉니다. */
     private fun updateShared(reducer: SharedFolderState.() -> SharedFolderState) {
         updateState { copy(shared = shared.reducer()) }
+    }
+
+    /** 공유 시트의 상태만 바꿉니다. 시트가 닫혀 있으면 아무것도 바꾸지 않습니다. */
+    private fun updateShareSheet(reducer: ShareSheetState.() -> ShareSheetState) {
+        updateState { copy(shareSheet = shareSheet?.reducer()) }
     }
 
     /** 메뉴와 시트의 열림 상태만 바꿉니다. */
