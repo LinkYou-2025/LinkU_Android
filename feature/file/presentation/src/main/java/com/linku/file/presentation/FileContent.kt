@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -223,7 +224,8 @@ internal fun FileContent(
             onDismiss = { noLeaveNotice = null },
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 94.dp),
+                .statusBarsPadding()
+                .padding(top = 56.dp),
         )
     }
 

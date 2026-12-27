@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -117,11 +118,12 @@ internal fun FileTopBar(
         // 전체 영역을 가득 채우도록
         modifier = Modifier
             .fillMaxWidth()
-            // 세로 길이 지정 (206dp)
-            .height(206.dp)
             .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
             // Box 배경에 메인 그라데이션 적용
             .background(brush = colors.maincolor)
+            // 배경은 상태 바 뒤까지 칠하고 내용은 그 아래 168dp에 배치
+            .statusBarsPadding()
+            .height(168.dp)
     ) {
 
         // 1. 흐린 로고 (배경 맨 뒤)
@@ -131,8 +133,8 @@ internal fun FileTopBar(
                 .alpha(0.2f)
                 // 오른쪽 위에 정렬
                 .align(Alignment.TopEnd)
-                // 위쪽 여백 (80dp), 오른쪽으로 22.5dp 밀기
-                .padding(top = 80.dp)
+                // 위쪽 여백 (42dp), 오른쪽으로 22.5dp 밀기
+                .padding(top = 42.dp)
                 .offset(x = 22.5.dp)
                 // 아이콘 크기 지정 (149.49 x 106 dp)
                 .size(width = 149.49561.dp, height = 106.dp),
@@ -149,8 +151,8 @@ internal fun FileTopBar(
             // 왼쪽 위에 정렬
             modifier = Modifier
                 .align(Alignment.TopStart)
-                // 왼쪽 35dp, 위 52dp 여백
-                .padding(start = 35.dp, top = 52.dp),
+                // 왼쪽 35dp, 위 14dp 여백
+                .padding(start = 35.dp, top = 14.dp),
             // 텍스트 내용 ("링큐")
             text = "링큐",
             // 폰트 크기 (24sp)
@@ -168,8 +170,8 @@ internal fun FileTopBar(
             // 상단 중앙에 정렬
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                // 위쪽 여백 (91dp)
-                .padding(top = 91.dp, start = 16.dp, end = 16.dp)
+                // 위쪽 여백 (53dp)
+                .padding(top = 53.dp, start = 16.dp, end = 16.dp)
                 .noRippleClickable(onClick = onSearchClick),
         ) {
             // 커스텀 검색창
@@ -181,8 +183,8 @@ internal fun FileTopBar(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
-                // 좌우 20dp, 위쪽 153dp 여백
-                .padding(start = 20.dp, top = 153.dp, end = 20.dp),
+                // 좌우 20dp, 위쪽 115dp 여백
+                .padding(start = 20.dp, top = 115.dp, end = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ){
             Box(
@@ -281,7 +283,7 @@ internal fun FileTopBar(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(end = 20.dp, top = 153.dp),
+                    .padding(end = 20.dp, top = 115.dp),
             ) {
                 ParentFolderSortMenu(
                     selectedSort = parentFolderSort,

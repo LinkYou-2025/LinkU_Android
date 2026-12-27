@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -75,9 +76,11 @@ internal fun SharedFolderDetailTopBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(206.dp)
             .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
-            .background(colors.maincolor),
+            .background(colors.maincolor)
+            // 배경은 상태 바 뒤까지 칠하고 내용은 그 아래 168dp에 배치
+            .statusBarsPadding()
+            .height(168.dp),
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_logo_white),
@@ -86,7 +89,7 @@ internal fun SharedFolderDetailTopBar(
             modifier = Modifier
                 .alpha(0.2f)
                 .align(Alignment.TopEnd)
-                .padding(top = 80.dp)
+                .padding(top = 42.dp)
                 .offset(x = 22.5.dp)
                 .size(width = 149.496.dp, height = 106.dp),
         )
@@ -94,7 +97,7 @@ internal fun SharedFolderDetailTopBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 54.dp, start = 20.dp, end = 20.dp),
+                .padding(top = 16.dp, start = 20.dp, end = 20.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -194,7 +197,7 @@ internal fun SharedFolderDetailTopBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 20.dp, top = 105.dp, end = 20.dp),
+                .padding(start = 20.dp, top = 67.dp, end = 20.dp),
         )
 
         Row(
