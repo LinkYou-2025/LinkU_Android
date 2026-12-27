@@ -2,16 +2,26 @@ package com.linku.search.presentation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -137,6 +147,32 @@ class SearchBarTopSheetTest {
         compose.onNodeWithText("최근 검색").assertIsDisplayed()
     }
 
+    /** 입력창은 상태 바 아래 8dp에서 시작하고 높이가 42dp이므로, 글자의 가운데가 상태 바에서 29dp 아래입니다. */
+    @Test
+    fun 입력창은_상태_바_높이만큼_내려간다() {
+        var inset by mutableStateOf(0.dp)
+        val results = flowOf(PagingData.empty<SearchResultItem>())
+        setSheetContent {
+            WithWindowInsets(statusBar = inset) {
+                SearchBarTopSheet(
+                    visible = true,
+                    onDismiss = {},
+                    onQueryChange = {},
+                    onQueryDelete = {},
+                    onQueryClear = {},
+                    onLinkClick = {},
+                    searchResults = results,
+                )
+            }
+        }
+
+        listOf(24.dp, 38.dp, 52.dp).forEach {
+            inset = it
+            val input = compose.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+            assertEquals((it + 29.dp).value, ((input.top + input.bottom) / 2).value, 1f)
+        }
+    }
+
     private fun setSheetContent(content: @Composable () -> Unit) {
         compose.setContent {
             ThemeProvider {
@@ -146,4 +182,23 @@ class SearchBarTopSheetTest {
             }
         }
     }
+}
+
+/**
+ * 기기와 상관없이 정해 둔 인셋을 받는 창에 [content]를 그립니다.
+ *
+ * @param statusBar 상태 바의 높이
+ * @param content 인셋을 받을 내용
+ */
+@Composable
+private fun WithWindowInsets(
+    statusBar: Dp = 0.dp,
+    content: @Composable () -> Unit,
+) {
+    val insets = with(LocalDensity.current) {
+        WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBar.roundToPx(), 0, 0))
+            .build()
+    }
+    DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(insets), content)
 }
