@@ -17,8 +17,6 @@ import com.linku.file.domain.model.ParentFolderSort
 import com.linku.core.domain.repository.CategoryRepository
 import com.linku.file.domain.repository.FolderRepository
 import com.linku.core.domain.repository.UserRepository
-import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
-import com.linku.file.domain.usecase.AcceptSharedFolderInvitationUseCase
 import com.linku.file.domain.usecase.GetFolderLinksUseCase
 import com.linku.core.domain.analytics.AnalyticsLogger
 import com.linku.core.domain.preference.AuthPreference
@@ -34,8 +32,6 @@ import com.linku.file.presentation.viewmodel.shared.state.SharedFolderListState
 import com.linku.file.presentation.viewmodel.shared.state.SharedFolderLoadState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -62,8 +58,6 @@ import timber.log.Timber
 /**
  * 파일 화면에서 폴더, 링크, 공유 상태와 관련 비동기 작업을 관리하는 ViewModel입니다.
  *
- * @property acceptSharedFolderInvitationUseCase 초대 토큰을 사용해 공유 폴더 초대를 수락하고
- * 최신 공유 폴더 목록을 함께 반환하는 UseCase입니다.
  * @property getFolderLinksUseCase 선택한 소분류 폴더의 링크를 커서 Paging 스트림으로 조회합니다.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -73,7 +67,6 @@ class FileViewModel @Inject constructor(
     private val folderRepository: FolderRepository,
     private val userRepository: UserRepository,
     private val authPreference: AuthPreference,
-    private val acceptSharedFolderInvitationUseCase: AcceptSharedFolderInvitationUseCase,
     private val getFolderLinksUseCase: GetFolderLinksUseCase,
     private val analyticsLogger: AnalyticsLogger,
 ) : ViewModel() {
@@ -234,13 +227,6 @@ class FileViewModel @Inject constructor(
 
     /** DataStore에 마지막으로 기록된 정렬 기준입니다. */
     private var persistedParentFolderSort = ParentFolderSort.NAME
-
-    /**
-     * 현재 진행 중인 공유 폴더 초대 수락 요청입니다.
-     *
-     * 새 요청이 시작되거나 공유 폴더 상태가 초기화되면 기존 요청을 취소하기 위해 사용합니다.
-     */
-    private var receiveSharedFolderInvitationJob: Deferred<AcceptSharedFolderInvitationResult>? = null
 
     private var sharedFolderGroupsJob: Job? = null
     private var sharedFolderListJob: Job? = null
@@ -683,8 +669,6 @@ class FileViewModel @Inject constructor(
 
     fun resetSharedFolderState() {
         cancelShareBottomSheetSession()
-        receiveSharedFolderInvitationJob?.cancel()
-        receiveSharedFolderInvitationJob = null
         sharedFolderGroupsJob?.cancel()
         sharedFolderGroupsJob = null
         sharedFolderListJob?.cancel()
@@ -1231,61 +1215,6 @@ class FileViewModel @Inject constructor(
         folderTreeLoadJob = null
         invitationLinkCreateJob?.cancel()
         invitationLinkCreateJob = null
-    }
-
-    /**
-     * 로그인한 사용자의 공유 폴더 초대를 수락하고 결과를 파일 화면 상태에 반영합니다.
-     *
-     * 새 요청이 시작되면 이전 초대 수락 요청을 취소합니다. 수락에 성공하면 최신 공유 폴더 목록을
-     * 갱신하고, 실패 결과는 화면에 노출할 오류 메시지로 반영합니다.
-     *
-     * @param token 수락할 공유 폴더 초대 토큰입니다.
-     * @return 초대 수락과 공유 폴더 목록 갱신 결과를 구분한 [AcceptSharedFolderInvitationResult]입니다.
-     * @throws CancellationException 호출이 취소되거나 새 요청으로 기존 요청이 취소된 경우 발생합니다.
-     */
-    suspend fun receiveSharedFolderInvitation(
-        token: String,
-    ): AcceptSharedFolderInvitationResult {
-        Timber.tag("FileViewModel").d("receiveSharedFolderInvitation")
-
-        receiveSharedFolderInvitationJob?.cancel()
-        val request = viewModelScope.async(start = CoroutineStart.LAZY) {
-            Timber.tag("FileViewModel").d("receiveSharedFolderInvitation launch")
-
-            startLoading()
-
-            try {
-                val userId = authPreference.getUserId()
-
-                val result = if (userId == null) {
-                    AcceptSharedFolderInvitationResult.AuthenticationRequired(
-                        UserIdNullException()
-                    )
-                } else {
-                    acceptSharedFolderInvitationUseCase(token)
-                }
-
-                Timber.tag("FileViewModel").d("receiveSharedFolderInvitation well done")
-                result
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag("FileViewModel").d(e, "receiveSharedFolderInvitation catch")
-                AcceptSharedFolderInvitationResult.Failure(e)
-            } finally {
-                stopLoading()
-            }
-        }
-
-        receiveSharedFolderInvitationJob = request
-        request.invokeOnCompletion {
-            if (receiveSharedFolderInvitationJob === request) {
-                receiveSharedFolderInvitationJob = null
-            }
-        }
-        request.start()
-
-        return request.await()
     }
 
     /**

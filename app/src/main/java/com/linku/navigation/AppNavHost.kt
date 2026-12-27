@@ -90,7 +90,6 @@ internal fun AppNavHost(
                     context = context,
                     navigator = navigator,
                     viewModel = viewModel,
-                    fileViewModel = fileViewModel,
                     folderStateViewModel = folderStateViewModel,
                     deepLinkViewModel = deepLinkViewModel,
                     setShowNavBar = { appState.showNavBar = it },
@@ -182,7 +181,6 @@ internal fun AppNavHost(
             deepLinkHost = deepLinkHost,
             navigator = navigator,
             hasValidSession = viewModel::hasValidRefreshToken,
-            fileViewModel = fileViewModel,
             folderStateViewModel = folderStateViewModel,
             deepLinkViewModel = deepLinkViewModel,
         )

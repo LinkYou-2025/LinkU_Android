@@ -9,7 +9,6 @@ import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
 import com.linku.file.presentation.deeplink.DeepLinkHandlerViewModel
 import com.linku.file.presentation.deeplink.showAcceptedSharedFolder
-import com.linku.file.presentation.FileViewModel
 import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -27,9 +26,8 @@ import com.linku.login.presentation.navigation.LoginRoute
  * @param context 토스트를 표시할 [Context]
  * @param navigator 화면 전환에 사용할 내비게이션 컨트롤러
  * @param viewModel 인증 상태와 보류된 알림을 제공하는 [MainViewModel]
- * @param fileViewModel 공유 폴더 초대 수락을 처리하는 [FileViewModel]
  * @param folderStateViewModel 파일 화면의 폴더 상태를 관리하는 [FolderStateViewModel]
- * @param deepLinkViewModel 보류된 딥링크를 관리하는 [DeepLinkHandlerViewModel]
+ * @param deepLinkViewModel 초대를 수락하고 보류된 딥링크를 관리하는 [DeepLinkHandlerViewModel]
  * @param setShowNavBar 하단 내비게이션 바 표시 여부를 갱신하는 함수
  * @param onEdgeToEdgeChange 상태바와 내비게이션 바 숨김 여부를 갱신하는 함수
  * @param navigateByNotification 보류된 푸시 알림 대상으로 이동하는 함수
@@ -40,7 +38,6 @@ internal fun handleLoginSuccess(
     context: Context,
     navigator: NavHostController,
     viewModel: MainViewModel,
-    fileViewModel: FileViewModel,
     folderStateViewModel: FolderStateViewModel,
     deepLinkViewModel: DeepLinkHandlerViewModel,
     setShowNavBar: (Boolean) -> Unit,
@@ -115,7 +112,7 @@ internal fun handleLoginSuccess(
 
     if (pendingInvitationToken.isNotBlank()) {
         scope.launch {
-            when (val result = fileViewModel.receiveSharedFolderInvitation(
+            when (val result = deepLinkViewModel.acceptSharedFolderInvitation(
                 pendingInvitationToken
             )) {
                 is AcceptSharedFolderInvitationResult.Accepted -> {

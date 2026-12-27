@@ -41,6 +41,10 @@ androidComponents {
 
 dependencies {
     implementation(project(":feature:file:domain"))
+    testImplementation(testFixtures(project(":core:domain")))
+    testImplementation(testFixtures(project(":feature:file:domain")))
+    androidTestImplementation(testFixtures(project(":core:domain")))
+    androidTestImplementation(testFixtures(project(":feature:file:domain")))
 
     implementation(libs.androidx.appcompat)
     implementation(libs.material)

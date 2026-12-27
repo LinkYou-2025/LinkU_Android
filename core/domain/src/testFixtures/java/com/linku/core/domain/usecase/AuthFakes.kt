@@ -137,10 +137,12 @@ class FakeAuthRepository(
  *
  * @property recoverResponse 복구 API에 돌려줄 결과
  * @property onRecover 복구 API가 호출될 때 실행할 동작
+ * @property onGetUserInfo 사용자 정보 조회에 돌려줄 결과를 만드는 동작. 기본값은 호출하면 실패함
  */
 class FakeUserRepository(
     private val recoverResponse: Result<RecoverResult>,
     private val onRecover: () -> Unit = {},
+    private val onGetUserInfo: suspend (userId: Long) -> Result<UserInfo> = { unused() },
 ) : UserRepository {
     override val cachedUserInfo: StateFlow<UserInfo?> = MutableStateFlow(null)
 
@@ -150,7 +152,7 @@ class FakeUserRepository(
     }
 
     override suspend fun deleteUser(reason: String): Result<Unit> = unused()
-    override suspend fun getUserInfo(userId: Long): Result<UserInfo> = unused()
+    override suspend fun getUserInfo(userId: Long): Result<UserInfo> = onGetUserInfo(userId)
     override suspend fun updateUserInfo(
         nickname: String,
         jobId: Long,
@@ -170,12 +172,14 @@ class FakeUserRepository(
  * @property deviceId 기기 ID
  * @property deviceType 기기 종류
  * @property recentLoginType 마지막 로그인 수단
+ * @property onGetUserId 로그인한 사용자의 ID를 돌려주는 동작. 기본값은 호출하면 실패함
  */
 class FakeAuthPreference(
     private val deviceId: String = "device",
     private val deviceType: String = "PHONE",
     private val recentLoginType: LoginType = LoginType.NONE,
     loggedIn: Flow<Boolean> = flowOf(false),
+    private val onGetUserId: suspend () -> Long? = { unused() },
 ) : AuthPreference {
     val savedTokens = mutableListOf<SavedTokens>()
     val updatedAccessTokens = mutableListOf<Pair<String, String?>>()
@@ -220,7 +224,7 @@ class FakeAuthPreference(
     override suspend fun initDeviceInfo(deviceId: String, deviceType: String) = unused()
     override suspend fun getAccessToken(): String? = unused()
     override suspend fun getRefreshToken(): String? = unused()
-    override suspend fun getUserId(): Long? = unused()
+    override suspend fun getUserId(): Long? = onGetUserId()
     override suspend fun updateLoginType(loginType: LoginType) = unused()
     override suspend fun getCachedNickname(): String? = unused()
     override suspend fun saveNickname(nickname: String) = unused()
