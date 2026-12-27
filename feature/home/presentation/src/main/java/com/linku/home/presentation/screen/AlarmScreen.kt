@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
@@ -154,7 +157,7 @@ private fun AlarmScreenContent(
         modifier = Modifier
             .fillMaxSize()
             .background(LocalColorTheme.current.gray[100])
-            .padding(start = 20.dp, end = 20.dp, top = 56.dp, bottom = 15.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 56.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         AlarmTopBar(
@@ -202,7 +205,11 @@ private fun AlarmScreenContent(
                  */
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(top = 12.dp),
+                    // 항목이 시스템 내비게이션 바 뒤로 지나가고, 끝까지 스크롤하면 그 위에 보이게 함
+                    contentPadding = PaddingValues(
+                        top = 12.dp,
+                        bottom = 15.dp + WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+                    ),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     when (val refreshState = alarmPagingItems.loadState.refresh) {
