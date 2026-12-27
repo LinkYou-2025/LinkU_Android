@@ -1,16 +1,19 @@
 package com.linku.home.presentation.navigation
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.navigation.AppNavigator
 import com.linku.core.navigation.LinkuRoute
-import com.linku.home.presentation.HomeApp
 import com.linku.home.presentation.HomeViewModel
 import com.linku.home.presentation.screen.AlarmScreen
+import com.linku.home.presentation.screen.HomeScreen
 import com.linku.home.presentation.screen.NoticeScreen
 
 /**
@@ -46,20 +49,30 @@ fun NavGraphBuilder.homeGraph(
     composable(LinkuRoute.HOME) {
         LaunchedEffect(Unit) { onHomeEntered() }
 
-        HomeApp(
-            viewModel = homeViewModel,
-            onSearchOpen = onSearchOpen,
-            nickname = nickname(),
+        val recentLinksUiState by homeViewModel.recentLinksUiState.collectAsStateWithLifecycle()
+        val recommendedLinks = homeViewModel.recommendedLinks.collectAsLazyPagingItems()
+
+        HomeScreen(
+            homeViewModel = homeViewModel,
+            userName = nickname(),
             isNicknameLoading = isNicknameLoading(),
-            onNavigateToSetting = {
-                navigator.navigate(LinkuRoute.ALARM_SETTING)
+            recommendedLinks = recommendedLinks,
+            recentLinksUiState = recentLinksUiState,
+            isRecommendMode = homeViewModel.isRecommendMode,
+            onRecommendRequest = { emotionId, situationId ->
+                homeViewModel.fetchRecommendations(
+                    situationId = situationId,
+                    emotionId = emotionId,
+                )
             },
-            onNavigateToSaveLink = appNavigator::navigateToSaveLinkWithUrl,
-            onNavigateToLinkDetail = appNavigator::navigateToLinkDetail,
+            onExitRecommendMode = homeViewModel::exitRecommendMode,
+            needMoreForRecommendation = homeViewModel.needMoreForRecommendation,
+            jobId = homeViewModel.jobId ?: 2L,
+            onLinkClick = appNavigator::navigateToLinkDetail,
             onDeleteLink = onDeleteLink,
-            onNavigateToAlarm = {
-                navigator.navigate(LinkuRoute.ALARM)
-            }
+            onNavigateToSaveLink = appNavigator::navigateToSaveLinkWithUrl,
+            onAlarmClick = { navigator.navigate(LinkuRoute.ALARM) },
+            onSearchOpen = onSearchOpen,
         )
     }
 

@@ -23,8 +23,7 @@ internal enum class NavBarPolicy {
 /**
  * 현재 라우트의 하단 내비게이션 바 정책을 돌려줍니다.
  *
- * 마이페이지는 내부 내비게이션이 화면마다 값을 요청하고, 스플래시와 로그인은 로그인 흐름이 값을
- * 요청하므로 [NavBarPolicy.Inherit]입니다. 링크 저장과 상세 화면의 숨김은 [AppState]가 따로 처리합니다.
+ * 스플래시와 로그인은 로그인 흐름이 값을 요청하므로 [NavBarPolicy.Inherit]입니다. 링크 저장과 상세 화면의 숨김은 [AppState]가 따로 처리합니다.
  *
  * @param route 현재 라우트 패턴
  * @return 해당 라우트의 [NavBarPolicy]
@@ -32,14 +31,16 @@ internal enum class NavBarPolicy {
 internal fun navBarPolicyOf(route: String?): NavBarPolicy = when {
     route == LinkuRoute.HOME ||
         route == LinkuRoute.FILE ||
+        route == LinkuRoute.MY_PAGE ||
         route == CurationRoute.ROOT -> NavBarPolicy.Show
 
     route == LinkuRoute.ALARM ||
         route == LinkuRoute.ALARM_SETTING ||
         route == LinkuRoute.Notice.PATTERN -> NavBarPolicy.Hide
 
-    // 큐레이션 하위 화면은 모두 `curation/` 접두사를 사용합니다.
+    // 큐레이션과 마이페이지의 하위 화면은 모두 첫 화면의 경로를 접두사로 사용합니다.
     route != null && route.startsWith("${CurationRoute.ROOT}/") -> NavBarPolicy.Hide
+    route != null && route.startsWith("${LinkuRoute.MY_PAGE}/") -> NavBarPolicy.Hide
 
     else -> NavBarPolicy.Inherit
 }

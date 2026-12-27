@@ -29,6 +29,14 @@ class MarketingAgreeViewModel @Inject constructor(
     }
 
     override fun onAction(action: MarketingAgreeAction) {
+        if (action is MarketingAgreeAction.InitialLoad) {
+            // 마이페이지 첫 화면으로 돌아올 때마다 요청하므로 이미 불러왔거나 불러오는 중이면 무시
+            if (state.value.isLoaded || state.value.isLoading) return
+
+            // 큐에서 처리되기 전에 들어온 중복 요청도 걸러지도록 미리 표시
+            updateState { copy(isLoading = true) }
+        }
+
         // 연타한 요청이 겹치면 화면과 서버의 값이 어긋날 수 있어 큐에 넣기만 함
         actionChannel.trySend(action)
     }

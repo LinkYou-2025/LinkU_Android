@@ -131,13 +131,13 @@ internal fun AppNavHost(
         )
 
         myPageGraph(
+            navigator = navigator,
             appNavigator = appNavigator,
             myPageViewModel = viewModels.myPage,
-            onShowNavBarChange = { appState.showNavBar = it },
             // 로그아웃/탈퇴 버튼을 누른 "즉시"(API 응답 기다리지 않고) 시스템 바를
             // 몰입 모드로 전환함 — API 호출 및 Toast 표시 사이에 시스템 바가
             // 잠깐 보였다가 사라지는 깜빡임을 없애기 위함. 실패해서 MyPage에 남으면
-            // MyPageApp이 false로 되돌림.
+            // myPageGraph가 false로 되돌림.
             onImmersiveTransitionChange = { appState.updateSystemBars(it, it) },
             onLogoutToLogin = {
                 handleLogoutToLogin(
@@ -163,7 +163,6 @@ internal fun AppNavHost(
                     onFailed = onFailed,
                 )
             },
-            onAlarmSettingBack = { navigator.popBackStack() },
         )
 
         linkGraph(

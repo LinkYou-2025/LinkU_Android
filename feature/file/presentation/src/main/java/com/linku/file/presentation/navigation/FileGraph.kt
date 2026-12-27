@@ -3,7 +3,7 @@ package com.linku.file.presentation.navigation
 import androidx.navigation.NavGraphBuilder
 import com.linku.core.navigation.AppNavigator
 import com.linku.core.navigation.LinkuRoute
-import com.linku.file.presentation.FileApp
+import com.linku.file.presentation.FileScreen
 import com.linku.file.presentation.FileViewModel
 import androidx.navigation.compose.composable
 
@@ -22,10 +22,10 @@ fun NavGraphBuilder.fileGraph(
     onSearchOpen: () -> Unit,
 ) {
     composable(LinkuRoute.FILE) {
-        FileApp(
+        FileScreen(
             fileViewModel = fileViewModel,
-            onNavigateToLinkDetail = appNavigator::navigateToLinkDetail,
-            onNavigateToSharedLinkDetail = appNavigator::navigateToSharedLinkDetail,
+            onLinkClick = appNavigator::navigateToLinkDetail,
+            onSharedLinkClick = appNavigator::navigateToSharedLinkDetail,
             onSearchOpen = onSearchOpen,
         )
     }

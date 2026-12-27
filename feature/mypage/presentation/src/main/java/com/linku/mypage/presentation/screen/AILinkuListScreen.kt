@@ -63,7 +63,6 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -87,14 +86,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 /**
  * AI 요약 링크 화면의 ViewModel과 Compose Paging 수집을 연결합니다.
  *
- * @param navController 마이페이지 내부 뒤로가기를 처리할 내비게이션 컨트롤러
+ * @param onBack 이전 화면으로 돌아가는 콜백
  * @param onNavigateToLinkDetail 선택한 사용자 저장 링크 ID를 앱 루트 상세 화면으로 전달하는 콜백
  * @param onDeleteLink 사용자 저장 링크 삭제를 요청하고 성공 또는 실패 결과를 전달하는 콜백
  * @param viewModel 카테고리 선택과 Paging Flow를 관리하는 ViewModel
  */
 @Composable
 fun AILinkuListRoute(
-    navController: NavController,
+    onBack: () -> Unit,
     onNavigateToLinkDetail: (userLinkuId: Long) -> Unit,
     onDeleteLink: (
         userLinkuId: Long,
@@ -109,7 +108,7 @@ fun AILinkuListRoute(
     AILinkuListScreen(
         selectedCategory = selectedCategory,
         links = links,
-        onBack = { navController.popBackStack() },
+        onBack = onBack,
         onSelectAll = viewModel::selectAll,
         onSelectCategory = viewModel::selectCategory,
         onLinkClick = onNavigateToLinkDetail,
