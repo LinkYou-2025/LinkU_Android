@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
@@ -32,7 +33,7 @@ import com.linku.core.designsystem.component.SkeletonBox
 /**
  * 월별 큐레이션 계열 화면(모아보기 #41-1, 상세 #42-1 등)에서 공통으로 쓰는 상단 헤더.
  *
- * 백버튼은 모든 화면에서 피그마 기준 고정 위치(top 59 / start 20)라 파라미터로 받지 않고,
+ * 백버튼은 모든 화면에서 피그마 기준 고정 위치(상태 바 아래 21 / start 20)라 파라미터로 받지 않고,
  * 트윙클 이미지 + [title]/[description] 영역만 화면마다 상단 여백(y)이 달라서
  * [contentTopOffset]으로 조절한다. 나머지(좌우 20 여백, 가로 중앙 정렬)는 화면 공통이라 고정.
  *
@@ -41,7 +42,7 @@ import com.linku.core.designsystem.component.SkeletonBox
  * [title]과 [description] 사이 간격도 화면마다 달라서(모아보기 12 / 상세 18.49 등) [titleDescriptionGap]으로 받는다.
  *
  * @param onBackClick 백버튼 클릭 콜백
- * @param contentTopOffset 트윙클+텍스트 영역의 상단 여백 (피그마 px에 [scaler]를 적용해서 전달)
+ * @param contentTopOffset 상태 바 아래에서 트윙클+텍스트 영역까지의 여백 (피그마 px에서 상태 바 38을 뺀 값에 [scaler]를 적용해서 전달)
  * @param showTwinkle 트윙클 이미지 노출 여부
  * @param title 큐레이션 제목. ex) "월간 큐레이션 5월호". 없으면 빈 문자열
  * @param description 큐레이션 설명. ex) "세나님의 이번 달을 링큐가 분석했어요!". 없으면 빈 문자열
@@ -62,13 +63,17 @@ internal fun CurationTopHeader(
 ) {
     val colorTheme = MaterialTheme.linkuColors
 
-    Box(modifier = modifier.fillMaxWidth()) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+    ) {
         Image(
             painter = painterResource(id = R.drawable.ic_curation_back),
             contentDescription = "뒤로가기",
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top = 59.scaler, start = 20.scaler)
+                .padding(top = 21.scaler, start = 20.scaler)
                 .noRippleClickable(onClick = onBackClick)
                 .width(10.scaler)
                 .height(16.25f.scaler)
@@ -161,7 +166,7 @@ private fun CurationTopHeaderDetailPreview() {
     LinkuPreview {
         CurationTopHeader(
             onBackClick = {},
-            contentTopOffset = 68.scaler,
+            contentTopOffset = 30.scaler,
             title = "2026\n 월간 큐레이션",
             description = "세나님의 이번 달을 링큐가 분석했어요!",
             titleDescriptionGap = 18.49f.scaler

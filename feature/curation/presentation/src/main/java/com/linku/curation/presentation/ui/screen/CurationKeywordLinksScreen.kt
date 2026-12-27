@@ -107,7 +107,7 @@ internal fun CurationKeywordLinksScreen(
 private fun CurationKeywordLinksEmptyHeader(keyword: String, onBack: () -> Unit) {
     CurationTopHeader(
         onBackClick = onBack,
-        contentTopOffset = 406.scaler,
+        contentTopOffset = 368.scaler,
         title = "\"$keyword\"\n관련된 링크가 없어요",
         description = "이 키워드로 링크를 더 저장해보세요!",
         titleDescriptionGap = 12.scaler,
@@ -134,7 +134,7 @@ private fun CurationKeywordLinksScreenContent(
             Column(modifier = Modifier.fillMaxWidth()) {
                 CurationTopHeaderSkeleton(
                     onBack = onBack,
-                    contentTopOffset = 105.scaler,
+                    contentTopOffset = 67.scaler,
                 )
 
                 Spacer(modifier = Modifier.height(44.scaler))
@@ -154,14 +154,14 @@ private fun CurationKeywordLinksScreenContent(
                 CurationKeywordLinksEmptyHeader(keyword = keyword, onBack = onBack)
             } else {
                 val listState = rememberLazyListState()
-                // 스크롤을 시작하면 헤더를 위로 붙여서(105 -> 59) 리스트가 더 많이 보이게 함 => pm이 감명 받은 포인트..
+                // 스크롤을 시작하면 헤더를 위로 붙여서(67 -> 21) 리스트가 더 많이 보이게 함 => pm이 감명 받은 포인트..
                 val isScrolled by remember {
                     derivedStateOf {
                         listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
                     }
                 }
                 val headerContentTopOffset by animateDpAsState(
-                    targetValue = if (isScrolled) 59.scaler else 105.scaler,
+                    targetValue = if (isScrolled) 21.scaler else 67.scaler,
                     label = "curationKeywordLinksHeaderOffset"
                 )
 

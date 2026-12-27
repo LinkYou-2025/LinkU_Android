@@ -127,7 +127,7 @@ private fun CurationKeywordDetailContent(
         if (isEmpty) {
             CurationTopHeader(
                 onBackClick = onBack,
-                contentTopOffset = 406.scaler,
+                contentTopOffset = 368.scaler,
                 title = "이번달 관심 키워드를\n도출하지 못했어요",
                 description = "더 많은 링크를 저장해주세요!",
                 titleDescriptionGap = 12.scaler,
@@ -140,7 +140,7 @@ private fun CurationKeywordDetailContent(
             ) {
                 CurationTopHeader(
                     onBackClick = onBack,
-                    contentTopOffset = 92.scaler,
+                    contentTopOffset = 54.scaler,
                     title = "${nickname}님과 같은 ${jobName}들은\n이번 달, 이런 키워드를 많이 봤어요",
                     description = "나와 비슷한 사람들의 관심 키워드",
                     titleDescriptionGap = 12.scaler,

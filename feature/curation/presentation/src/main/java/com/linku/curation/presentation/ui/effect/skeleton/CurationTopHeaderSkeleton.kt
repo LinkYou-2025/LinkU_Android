@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +29,7 @@ import com.linku.core.designsystem.component.SkeletonBox
  * 로딩 중에도 백버튼은 실제 아이콘으로 유지해 뒤로가기가 가능하게 한다.
  *
  * @param onBack 백버튼 클릭 콜백
- * @param contentTopOffset 트윙클+텍스트 영역의 상단 여백 ([CurationTopHeader]와 동일한 값을 전달)
+ * @param contentTopOffset 상태 바 아래에서 트윙클+텍스트 영역까지의 여백 ([CurationTopHeader]와 동일한 값을 전달)
  */
 @Composable
 internal fun CurationTopHeaderSkeleton(
@@ -37,14 +38,18 @@ internal fun CurationTopHeaderSkeleton(
 ) {
     val skeletonColor = MaterialTheme.linkuColors.gray[300]
 
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+    ) {
         // 백버튼 — 로딩 중에도 실제 아이콘으로 유지
         Image(
             painter = painterResource(id = R.drawable.ic_curation_back),
             contentDescription = "뒤로가기",
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top = 59.scaler, start = 20.scaler)
+                .padding(top = 21.scaler, start = 20.scaler)
                 .noRippleClickable(onClick = onBack)
                 .width(10.scaler)
                 .height(16.25f.scaler)

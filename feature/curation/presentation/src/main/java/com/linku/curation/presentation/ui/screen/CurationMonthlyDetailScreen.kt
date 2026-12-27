@@ -174,7 +174,7 @@ private fun CurationMonthlyDetailScreenContent(
         ) {
             CurationTopHeader(
                 onBackClick = onBack,
-                contentTopOffset = 92.scaler,
+                contentTopOffset = 54.scaler,
                 title = title,
                 titleDescriptionGap = 12.scaler, // 피그마상 18.49f인데 아무리 봐도 피그마랑 다른데? 12로 했는데 디자이너와 조정해주세용
                 isLoading = isLoading,

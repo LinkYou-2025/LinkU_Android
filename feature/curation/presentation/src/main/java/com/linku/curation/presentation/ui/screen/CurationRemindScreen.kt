@@ -106,7 +106,7 @@ private fun remindMonthText(): String {
 private fun CurationRemindEmptyHeader(onBack: () -> Unit) {
     CurationTopHeader(
         onBackClick = onBack,
-        contentTopOffset = 406.scaler,
+        contentTopOffset = 368.scaler,
         title = "지난 달 저장한 링크를\n잘 보고 있어요",
         description = "저장해둔 링크들을 꾸준히 소비하고 있네요!",
         titleDescriptionGap = 12.scaler,
@@ -133,7 +133,7 @@ private fun CurationRemindScreenContent(
             Column(modifier = Modifier.fillMaxWidth()) {
                 CurationTopHeaderSkeleton(
                     onBack = onBack,
-                    contentTopOffset = 105.scaler,
+                    contentTopOffset = 67.scaler,
                 )
 
                 Spacer(modifier = Modifier.height(44.scaler))
@@ -153,14 +153,14 @@ private fun CurationRemindScreenContent(
                 CurationRemindEmptyHeader(onBack = onBack)
             } else {
                 val listState = rememberLazyListState()
-                // 스크롤을 시작하면 헤더를 위로 붙여서(105 -> 59) 리스트가 더 많이 보이게 함
+                // 스크롤을 시작하면 헤더를 위로 붙여서(67 -> 21) 리스트가 더 많이 보이게 함
                 val isScrolled by remember {
                     derivedStateOf {
                         listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
                     }
                 }
                 val headerContentTopOffset by animateDpAsState(
-                    targetValue = if (isScrolled) 59.scaler else 105.scaler,
+                    targetValue = if (isScrolled) 21.scaler else 67.scaler,
                     label = "curationRemindHeaderOffset"
                 )
 
@@ -251,7 +251,7 @@ private fun CurationRemindScreenPreview() {
 }
 
 /**
- * 링크가 0개일 때 [CurationTopHeader]가 contentTopOffset = 406.scaler 위치까지
+ * 링크가 0개일 때 [CurationTopHeader]가 contentTopOffset = 368.scaler 위치까지
  * 내려간 채로 단독 노출되는지 확인하기 위한 프리뷰.
  */
 @Preview(name = "큐레이션 리마인드 - 빈 상태 (#44-1)", showBackground = true)

@@ -140,7 +140,7 @@ private fun MonthlyCurationScreenContent(
 
         CurationTopHeader(
             onBackClick = onBackClick,
-            contentTopOffset = 92.scaler,
+            contentTopOffset = 54.scaler,
             title = "",                       // 슬롯을 쓰니 비워둬요 (title은 필수 파라미터)
             description = "월간 큐레이션",
             titleDescriptionGap = 8.scaler,
