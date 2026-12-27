@@ -7,9 +7,9 @@ import com.linku.MainViewModel
 import com.linku.R
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
+import com.linku.file.presentation.FileViewModel
 import com.linku.file.presentation.deeplink.DeepLinkHandlerViewModel
-import com.linku.file.presentation.deeplink.showAcceptedSharedFolder
-import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
+import com.linku.file.presentation.viewmodel.state.FileAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import com.linku.core.navigation.LinkuRoute
@@ -26,7 +26,7 @@ import com.linku.login.presentation.navigation.LoginRoute
  * @param context 토스트를 표시할 [Context]
  * @param navigator 화면 전환에 사용할 내비게이션 컨트롤러
  * @param viewModel 인증 상태와 보류된 알림을 제공하는 [MainViewModel]
- * @param folderStateViewModel 파일 화면의 폴더 상태를 관리하는 [FolderStateViewModel]
+ * @param fileViewModel 초대 처리 결과에 맞는 폴더 위치를 열 [FileViewModel]
  * @param deepLinkViewModel 초대를 수락하고 보류된 딥링크를 관리하는 [DeepLinkHandlerViewModel]
  * @param setShowNavBar 하단 내비게이션 바 표시 여부를 갱신하는 함수
  * @param onEdgeToEdgeChange 상태바와 내비게이션 바 숨김 여부를 갱신하는 함수
@@ -38,7 +38,7 @@ internal fun handleLoginSuccess(
     context: Context,
     navigator: NavHostController,
     viewModel: MainViewModel,
-    folderStateViewModel: FolderStateViewModel,
+    fileViewModel: FileViewModel,
     deepLinkViewModel: DeepLinkHandlerViewModel,
     setShowNavBar: (Boolean) -> Unit,
     onEdgeToEdgeChange: (hideStatusBar: Boolean, hideNavigationBar: Boolean) -> Unit,
@@ -66,12 +66,13 @@ internal fun handleLoginSuccess(
     ) {
         if (navigator.currentDestination?.route == LoginRoute.ROOT) {
             setShowNavBar(true)
-            if (acceptedResult == null) {
-                folderStateViewModel.resetSharedFolderState()
-                folderStateViewModel.showSharedFolderGroups()
-            } else {
-                folderStateViewModel.showAcceptedSharedFolder(acceptedResult)
-            }
+            fileViewModel.onAction(
+                if (acceptedResult == null) {
+                    FileAction.OpenSharedFolderGroups
+                } else {
+                    FileAction.OpenAcceptedSharedFolder(acceptedResult)
+                }
+            )
 
             navigator.navigate(LinkuRoute.FILE) {
                 popUpTo(LoginRoute.ROOT) { inclusive = true }
@@ -88,8 +89,7 @@ internal fun handleLoginSuccess(
     fun handlePendingInvitationFailure(messageResId: Int) {
         if (navigator.currentDestination?.route == LoginRoute.ROOT) {
             setShowNavBar(true)
-            folderStateViewModel.resetSharedFolderState()
-            folderStateViewModel.updateIsSharedFolders(false)
+            fileViewModel.onAction(FileAction.OpenPersonalFolders)
             Toast.makeText(
                 context,
                 messageResId,

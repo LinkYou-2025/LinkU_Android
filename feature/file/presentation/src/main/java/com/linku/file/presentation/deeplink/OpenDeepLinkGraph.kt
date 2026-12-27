@@ -8,9 +8,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
+import com.linku.file.presentation.FileViewModel
 import com.linku.file.presentation.R
 import com.linku.core.domain.error.DeepLinkError
-import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
+import com.linku.file.presentation.viewmodel.state.FileAction
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -22,14 +23,14 @@ import kotlin.coroutines.cancellation.CancellationException
  * @param deepLinkHost https 앱 링크로 인식할 서버 호스트
  * @param navigator 처리 결과에 따라 루트 화면을 전환할 내비게이션 컨트롤러
  * @param hasValidSession 유효한 로그인 세션이 있는지 확인하는 함수
- * @param folderStateViewModel 파일 화면의 폴더 상태를 관리하는 [FolderStateViewModel]
+ * @param fileViewModel 초대 처리 결과에 맞는 폴더 위치를 열 [FileViewModel]
  * @param deepLinkViewModel 초대를 수락하고, 로그인 후 이어서 처리할 초대를 보관하는 [DeepLinkHandlerViewModel]
  */
 fun NavGraphBuilder.openDeepLinkGraph(
     deepLinkHost: String,
     navigator: NavHostController,
     hasValidSession: suspend () -> Boolean,
-    folderStateViewModel: FolderStateViewModel,
+    fileViewModel: FileViewModel,
     deepLinkViewModel: DeepLinkHandlerViewModel,
 ) {
     composable(
@@ -73,12 +74,17 @@ fun NavGraphBuilder.openDeepLinkGraph(
                     isLoggedIn = hasValidSession(),
                     onReceiveSharedFolderInvitation = deepLinkViewModel::acceptSharedFolderInvitation,
                     onOpenAcceptedSharedFolder = { acceptedResult ->
-                        folderStateViewModel.showAcceptedSharedFolder(acceptedResult)
+                        fileViewModel.onAction(
+                            FileAction.OpenAcceptedSharedFolder(acceptedResult)
+                        )
                     },
                     onUpdateIsSharedFolders = { isSharedFolders ->
-                        folderStateViewModel.resetSharedFolderState()
-                        folderStateViewModel.updateIsSharedFolders(
-                            isSharedFolders
+                        fileViewModel.onAction(
+                            if (isSharedFolders) {
+                                FileAction.OpenSharedFolderGroups
+                            } else {
+                                FileAction.OpenPersonalFolders
+                            }
                         )
                     },
                     onSetPendingInvitation = deepLinkViewModel::setPendingInvitation,

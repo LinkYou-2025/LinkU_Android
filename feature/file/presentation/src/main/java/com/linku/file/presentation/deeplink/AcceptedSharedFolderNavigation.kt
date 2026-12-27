@@ -4,7 +4,6 @@ import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.SharedFolderInfo
 import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
 import com.linku.file.presentation.viewmodel.folder.state.FileNavigationState
-import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
 import com.linku.file.presentation.viewmodel.folder.state.SharedFolderScope
 import com.linku.file.presentation.viewmodel.folder.state.SharedFolderTarget
 
@@ -34,34 +33,6 @@ internal fun AcceptSharedFolderInvitationResult.Accepted.toSharedFolderDetailDes
             folderName = folder.folderName,
         ),
     )
-}
-
-/**
- * 초대 수락 결과를 파일 화면의 공유 폴더 상세 상태에 반영합니다.
- *
- * 대상 폴더가 갱신 목록에 아직 없으면 데이터 동기화 지연으로 간주하고 공유 폴더 그룹 화면으로
- * 대체하여 사용자가 목록을 다시 조회할 수 있게 합니다.
- *
- * @receiver 파일 화면의 탐색 상태를 관리하는 ViewModel
- * @param result 화면에 반영할 초대 수락 성공 결과
- * @return 정확한 공유 폴더 상세를 찾았으면 `true`, 그룹 화면으로 대체했으면 `false`
- */
-fun FolderStateViewModel.showAcceptedSharedFolder(
-    result: AcceptSharedFolderInvitationResult.Accepted,
-): Boolean {
-    resetSharedFolderState()
-    val destination = result.toSharedFolderDetailDestination()
-
-    if (destination == null) {
-        showSharedFolderGroups()
-        return false
-    }
-
-    showSharedFolderDetail(
-        scope = destination.scope,
-        folder = destination.folder,
-    )
-    return true
 }
 
 /**

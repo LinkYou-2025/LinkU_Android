@@ -5,7 +5,7 @@ import com.linku.MainViewModel
 import com.linku.core.navigation.LinkuRoute
 import com.linku.file.presentation.deeplink.DeepLinkHandlerViewModel
 import com.linku.file.presentation.FileViewModel
-import com.linku.file.presentation.viewmodel.folder.state.FolderStateViewModel
+import com.linku.file.presentation.viewmodel.state.FileAction
 import com.linku.home.presentation.HomeViewModel
 import com.linku.search.presentation.SearchViewModel
 import com.linku.login.presentation.navigation.LoginRoute
@@ -18,8 +18,7 @@ import com.linku.login.presentation.navigation.LoginRoute
  * @param homeViewModel 홈 데이터를 초기화할 [HomeViewModel]
  * @param searchViewModel 검색 상태를 초기화할 [SearchViewModel]
  * @param deepLinkViewModel 보류된 딥링크를 정리할 [DeepLinkHandlerViewModel]
- * @param folderStateViewModel 폴더 화면 상태를 초기화할 [FolderStateViewModel]
- * @param fileViewModel 공유 폴더 상태를 초기화할 [FileViewModel]
+ * @param fileViewModel 파일 화면의 상태를 초기화할 [FileViewModel]
  * @param setShowNavBar 하단 내비게이션 바 표시 여부를 갱신하는 함수
  * @param onEdgeToEdgeChange 상태바와 내비게이션 바 숨김 여부를 갱신하는 함수
  */
@@ -29,7 +28,6 @@ internal fun handleLogoutToLogin(
     homeViewModel: HomeViewModel,
     searchViewModel: SearchViewModel,
     deepLinkViewModel: DeepLinkHandlerViewModel,
-    folderStateViewModel: FolderStateViewModel,
     fileViewModel: FileViewModel,
     setShowNavBar: (Boolean) -> Unit,
     onEdgeToEdgeChange: (hideStatusBar: Boolean, hideNavigationBar: Boolean) -> Unit,
@@ -44,8 +42,7 @@ internal fun handleLogoutToLogin(
     homeViewModel.clearData()// 모든 홈 데이터를 초기화 - 이전 데이터 방지.
     searchViewModel.reset()
     deepLinkViewModel.clearPendingDeepLinks()
-    folderStateViewModel.resetSharedFolderState()
-    fileViewModel.resetSharedFolderState()
+    fileViewModel.onAction(FileAction.OnLogout)
     // 🔐 토큰/세션은 ViewModel 쪽에서 이미 정리한 뒤,
     // 전역 스택을 지우고 로그인 루트로 이동
     viewModel.clearNickname()

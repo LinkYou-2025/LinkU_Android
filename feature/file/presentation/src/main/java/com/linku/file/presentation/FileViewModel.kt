@@ -1,64 +1,77 @@
 package com.linku.file.presentation
 
-import android.net.Uri
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
-import com.linku.core.domain.analytics.AnalyticsEvent
-import com.linku.core.domain.analytics.ShareMethod
-import com.linku.file.presentation.error.SameNameException
-import com.linku.file.presentation.error.UserIdNullException
-import com.linku.file.domain.model.FolderSimpleInfo
-import com.linku.core.domain.model.LinkItemInfo
-import com.linku.file.domain.model.OwnedSharedFolderInfo
-import com.linku.file.domain.model.ParentFolderSort
-import com.linku.core.domain.repository.CategoryRepository
-import com.linku.file.domain.repository.FolderRepository
-import com.linku.core.domain.repository.UserRepository
-import com.linku.file.domain.usecase.GetFolderLinksUseCase
-import com.linku.core.domain.analytics.AnalyticsLogger
-import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.designsystem.category.toCategoryColorStyleMap
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
+import com.linku.core.domain.analytics.AnalyticsEvent
+import com.linku.core.domain.analytics.AnalyticsLogger
+import com.linku.core.domain.analytics.ShareMethod
+import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.preference.AuthPreference
+import com.linku.core.domain.repository.CategoryRepository
+import com.linku.core.domain.repository.UserRepository
+import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.file.domain.model.FolderSimpleInfo
+import com.linku.file.domain.model.OwnedSharedFolderInfo
+import com.linku.file.domain.model.ParentFolderSort
+import com.linku.file.domain.repository.FolderRepository
+import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
+import com.linku.file.domain.usecase.GetFolderLinksUseCase
+import com.linku.file.presentation.deeplink.buildInvitationLink
+import com.linku.file.presentation.deeplink.toSharedFolderDetailDestination
+import com.linku.file.presentation.viewmodel.ParentFolderSortSaver
+import com.linku.file.presentation.viewmodel.folder.state.FileNavigationState
 import com.linku.file.presentation.viewmodel.folder.state.SharedFolderScope
 import com.linku.file.presentation.viewmodel.folder.state.SharedFolderTarget
-import com.linku.file.presentation.viewmodel.shared.state.SharedFolderDetailState
 import com.linku.file.presentation.viewmodel.shared.state.SharedFolderGroupsContent
-import com.linku.file.presentation.viewmodel.shared.state.SharedFolderGroupsState
-import com.linku.file.presentation.viewmodel.shared.state.SharedFolderLeaveState
-import com.linku.file.presentation.viewmodel.shared.state.SharedFolderListState
 import com.linku.file.presentation.viewmodel.shared.state.SharedFolderLoadState
+import com.linku.file.presentation.viewmodel.state.FileAction
+import com.linku.file.presentation.viewmodel.state.FileEvent
+import com.linku.file.presentation.viewmodel.state.FileOverlayState
+import com.linku.file.presentation.viewmodel.state.FileSheet
+import com.linku.file.presentation.viewmodel.state.FileState
+import com.linku.file.presentation.viewmodel.state.FolderLinksRequest
+import com.linku.file.presentation.viewmodel.state.FolderMode
+import com.linku.file.presentation.viewmodel.state.PersonalFolderState
+import com.linku.file.presentation.viewmodel.state.ShareSheetState
+import com.linku.file.presentation.viewmodel.state.SharedFolderLeaveTarget
+import com.linku.file.presentation.viewmodel.state.SharedFolderState
+import com.linku.file.presentation.viewmodel.state.closeLeaveDialog
+import com.linku.file.presentation.viewmodel.state.endUnavailableMode
+import com.linku.file.presentation.viewmodel.state.goBack
+import com.linku.file.presentation.viewmodel.state.moveTo
+import com.linku.file.presentation.viewmodel.state.returnToPersonalTop
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
-import javax.inject.Inject
 import timber.log.Timber
+import javax.inject.Inject
 
 /**
- * 파일 화면에서 폴더, 링크, 공유 상태와 관련 비동기 작업을 관리하는 ViewModel입니다.
+ * 파일 화면의 폴더 위치, 모드, 데이터와 폴더, 링크 요청을 관리하는 ViewModel입니다. [FileScreen]에서 사용합니다.
  *
- * @property getFolderLinksUseCase 선택한 소분류 폴더의 링크를 커서 Paging 스트림으로 조회합니다.
+ * Activity 범위로 만들어지며, 앱의 화면 이동과 하단 바도 같은 인스턴스의 상태를 읽습니다.
+ *
+ * @param categoryRepository 상위 폴더의 색상을 조회하고 변경
+ * @param folderRepository 폴더와 폴더 안의 링크를 조회하고 변경
+ * @param userRepository 공유폴더 상세에 표시할 닉네임을 조회
+ * @param authPreference 닉네임을 조회할 사용자 ID를 제공
+ * @param getFolderLinksUseCase 하위 폴더의 링크를 페이지 단위로 조회
+ * @param analyticsLogger 폴더 공유를 기록
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -69,451 +82,666 @@ class FileViewModel @Inject constructor(
     private val authPreference: AuthPreference,
     private val getFolderLinksUseCase: GetFolderLinksUseCase,
     private val analyticsLogger: AnalyticsLogger,
-) : ViewModel() {
+) : BaseViewModel<FileState, FileAction, FileEvent>(FileState()) {
 
-    // ---------- field ----------
-    // *닉네임*
-    private val _nickname = MutableStateFlow<String?>(null)
-    val nickname: StateFlow<String?> = _nickname.asStateFlow()
+    private val parentFolderSortSaver = ParentFolderSortSaver(folderRepository, viewModelScope)
 
-    private val _sharedFolderGroupsState = MutableStateFlow<SharedFolderGroupsState>(
-        SharedFolderLoadState.Initial,
-    )
-    val sharedFolderGroupsState: StateFlow<SharedFolderGroupsState> =
-        _sharedFolderGroupsState.asStateFlow()
-
-    private val _sharedFolderListState = MutableStateFlow<SharedFolderListState>(
-        SharedFolderLoadState.Initial,
-    )
-    val sharedFolderListState: StateFlow<SharedFolderListState> =
-        _sharedFolderListState.asStateFlow()
-
-    private val _sharedFolderDetailState = MutableStateFlow<SharedFolderDetailState>(
-        SharedFolderLoadState.Initial,
-    )
-    val sharedFolderDetailState: StateFlow<SharedFolderDetailState> =
-        _sharedFolderDetailState.asStateFlow()
-
-    private val _sharedFolderLeaveState = MutableStateFlow<SharedFolderLeaveState>(
-        SharedFolderLeaveState.Idle,
-    )
-    val sharedFolderLeaveState: StateFlow<SharedFolderLeaveState> =
-        _sharedFolderLeaveState.asStateFlow()
-
-    // 색깔 리스트
-    private val _categoryColorMap = MutableStateFlow<Map<String, CategoryColorStyle>>(emptyMap())
-    val categoryColorMap: StateFlow<Map<String, CategoryColorStyle>> = _categoryColorMap.asStateFlow()
-
-    // 내 폴더 트리
-    private val _folderTree = MutableStateFlow<List<FolderSimpleInfo>>(emptyList())
-    val folderTree: StateFlow<List<FolderSimpleInfo>> = _folderTree.asStateFlow()
-
-    // 상위 폴더 리스트
-    private val _parentFolders = MutableStateFlow<List<FolderSimpleInfo>>(emptyList())
-
-    /** 서버가 정렬한 순서를 각 그룹 안에서 유지하면서 북마크 폴더를 먼저 노출합니다. */
-    val parentFolders: StateFlow<List<FolderSimpleInfo>> =
-        _parentFolders.asStateFlow()
-            .map { list ->
-                list.sortedByDescending { it.isBookmarked }
-            }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = emptyList()
-            )
-
-    private val _parentFolderSort = MutableStateFlow(ParentFolderSort.NAME)
-
-    /** 현재 상위 폴더 목록과 기기에 적용된 정렬 기준입니다. */
-    val parentFolderSort: StateFlow<ParentFolderSort> = _parentFolderSort.asStateFlow()
-
-    // 하위 폴더 리스트
-    private val _subFolders = MutableStateFlow<List<FolderSimpleInfo>>(emptyList())
-    val subFolders: StateFlow<List<FolderSimpleInfo>> = _subFolders.asStateFlow()
-
-    // 하위 폴더 요청 커서
-    private var subFoldersCursor: String? = null
-
-    /** 폴더 ID가 같아도 재진입과 명시적 갱신을 새 Pager 요청으로 구분하는 조회 조건입니다. */
-    internal data class FolderLinksRequest(
-        val folderId: Long,
-        val generation: Long,
-    )
-
-    private val _folderLinksRequest = MutableStateFlow<FolderLinksRequest?>(null)
-
-    /** 화면의 탐색 폴더와 실제 Paging 요청 대상을 대조하기 위한 현재 조회 조건입니다. */
-    internal val folderLinksRequest: StateFlow<FolderLinksRequest?> =
-        _folderLinksRequest.asStateFlow()
-
-    /** 서버에서 삭제된 링크가 Paging 새로고침 실패로 다시 노출되지 않게 하는 세션 오버레이입니다. */
-    private val _deletedFolderLinkIds = MutableStateFlow<Set<Long>>(emptySet())
-
-    /** 분류 성공 직후 서버 재조회 결과와 무관하게 대상 폴더에 표시할 링크 오버레이입니다. */
-    private val _categorizedFolderLinks =
-        MutableStateFlow<Map<Long, List<LinkItemInfo>>>(emptyMap())
-
-    /** 서버 페이지에서 확인되기 전까지 UI가 먼저 표시할 폴더별 분류 성공 링크입니다. */
-    internal val categorizedFolderLinks: StateFlow<Map<Long, List<LinkItemInfo>>> =
-        _categorizedFolderLinks.asStateFlow()
+    /** 서버에서 불러오는 원본 링크 목록. 삭제한 ID가 바뀌어 다시 걸러도 새로 요청하지 않도록 먼저 캐시함 */
+    private val pagedFolderLinks: Flow<PagingData<LinkItemInfo>> = state
+        .map { it.personal.linksRequest }
+        .distinctUntilChanged()
+        .flatMapLatest { request ->
+            request?.let { getFolderLinksUseCase(it.folderId) }
+                ?: flowOf(PagingData.empty())
+        }
+        .cachedIn(viewModelScope)
 
     /**
-     * 삭제 오버레이 변경으로 동일한 원본 PagingData가 다시 제출되어도 페이지 이벤트를 안전하게
-     * 재수집할 수 있도록 Pager 스트림을 먼저 캐시합니다.
-     */
-    private val pagedFolderLinks: Flow<PagingData<LinkItemInfo>> =
-        _folderLinksRequest
-            .flatMapLatest { request ->
-                request?.let { getFolderLinksUseCase(it.folderId) }
-                    ?: flowOf(PagingData.empty())
-            }
-            .cachedIn(viewModelScope)
-
-    /**
-     * 현재 선택한 하위 폴더의 분류 링크 Paging 스트림입니다.
+     * 현재 하위 폴더의 링크를 페이지 단위로 제공합니다. 조회할 폴더가 없으면 빈 목록입니다.
      *
-     * 폴더 또는 [FolderLinksRequest.generation]이 바뀌면 이전 Pager 수집을 취소합니다. 조회 대상이
-     * 없을 때는 빈 PagingData를 내보냅니다. 삭제 성공 ID는 이후 서버 페이지에서도 걸러
-     * 새로고침 실패 시 삭제된 카드가 다시 나타나지 않게 합니다. 분류 성공 항목은
-     * [categorizedFolderLinks]를 통해 UI가 서버 응답과 조정합니다.
+     * 폴더나 [FolderLinksRequest.generation]이 바뀌면 이전 조회를 취소합니다. 삭제한 링크는 새로고침에
+     * 실패해도 다시 나타나지 않게 걸러 냅니다. 방금 분류한 링크는 [PersonalFolderState.categorizedLinks]에
+     * 따로 있습니다.
      */
-    val links: Flow<PagingData<LinkItemInfo>> =
-        combine(
-            pagedFolderLinks,
-            _deletedFolderLinkIds,
-        ) { pagingData, deletedIds ->
-            pagingData.filter { link ->
-                link.userLinkuId !in deletedIds
-            }
-        }.cachedIn(viewModelScope)
+    val links: Flow<PagingData<LinkItemInfo>> = combine(
+        pagedFolderLinks,
+        state.map { it.personal.deletedLinkIds }.distinctUntilChanged(),
+    ) { pagingData, deletedIds ->
+        pagingData.filter { link -> link.userLinkuId !in deletedIds }
+    }.cachedIn(viewModelScope)
 
-    // 분류되지않은 링크 리스트
-    private val _notCategorizationLinks = MutableStateFlow<List<LinkItemInfo>>(emptyList())
-    val notCategorizationLinks: StateFlow<List<LinkItemInfo>> = _notCategorizationLinks.asStateFlow()
+    /** 진행 중인 요청의 식별자. 비어 있지 않으면 로딩으로 표시함 */
+    private val loadingRequests = mutableSetOf<Any>()
 
-    // 로딩/에러 상태
-    private val _loadingCount = MutableStateFlow(0)
+    /** 진행 중인 상위 폴더 조회. 새 정렬을 고르면 취소함 */
+    private var parentFoldersJob: Job? = null
 
-    fun startLoading() {
-        _loadingCount.update { it + 1 }
-    }
-
-    fun stopLoading() {
-        _loadingCount.update { count -> (count - 1).coerceAtLeast(0) }
-    }
-
-    // 로딩중
-    private val _loading = _loadingCount
-        .map { it > 0 } // 카운트가 0보다 크면 true
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
-    val loading: StateFlow<Boolean> = _loading
-
-    /** 새 공유 바텀시트 조회가 시작될 때 이전 폴더 트리 응답이 상태를 덮지 않도록 추적합니다. */
-    private var folderTreeLoadJob: Job? = null
-
-    /** 새 링크 생성 요청이 시작될 때 이전 결과가 현재 바텀시트 상태를 덮지 않도록 추적합니다. */
-    private var invitationLinkCreateJob: Job? = null
-
-    /** 진행 중인 상위 폴더 정렬 조회 작업입니다. */
-    private var parentFoldersLoadJob: Job? = null
-
-    /** 화면에 적용된 정렬 기준을 순서대로 저장하는 작업입니다. */
-    private var parentFolderSortSaveJob: Job? = null
-
-    /** 연속 선택 시 마지막으로 요청된 정렬 기준입니다. */
+    /** 연달아 고른 정렬 가운데 마지막으로 요청한 정렬 */
     private var requestedParentFolderSort = ParentFolderSort.NAME
 
-    /** DataStore에 마지막으로 기록된 정렬 기준입니다. */
-    private var persistedParentFolderSort = ParentFolderSort.NAME
+    /** 하위 폴더를 이어서 조회할 위치 */
+    private var subFoldersCursor: String? = null
 
-    private var sharedFolderGroupsJob: Job? = null
-    private var sharedFolderListJob: Job? = null
-    private var sharedFolderDetailJob: Job? = null
-    private var sharedFolderLeaveJob: Job? = null
-    // ---------- field ----------
+    private var sharedGroupsJob: Job? = null
+    private var sharedListJob: Job? = null
+    private var sharedDetailJob: Job? = null
+    private var sharedLeaveJob: Job? = null
 
-    // ---------- get method ----------
-    // 유저 닉네임 가져오기
-    fun loadNickname() {
-        Timber.tag("FileViewModel").d("loadNickname")
+    /** 상세에서 나가며 이미 갱신한 목록을 다시 불러오지 않도록 다음 조회를 한 번 건너뛸지 여부 */
+    private var skipNextSharedListLoad = false
 
-        viewModelScope.launch {
-            Timber.tag("FileViewModel").d("loadNickname launch")
+    /** 공유 시트를 연 횟수 */
+    private var shareSheetSessionId = 0L
 
-            startLoading()
+    /** 진행 중인 폴더 트리 조회. 시트를 닫거나 다시 조회하면 취소함 */
+    private var folderTreeJob: Job? = null
 
-            try{
-                val userId = authPreference.getUserId() ?: throw UserIdNullException()
+    /** 진행 중인 공유 링크 생성. 시트를 닫거나 다시 만들면 취소함 */
+    private var invitationLinkJob: Job? = null
 
-                val userInfo = userRepository.getUserInfo(userId).getOrThrow()
-                _nickname.value = userInfo.nickname
-            }catch (e: Exception){
-                Timber.tag("FileViewModel").d(e, "loadNickname catch")
-
-            }finally {
-                Timber.tag("FileViewModel").d("loadNickname finally")
-
-                stopLoading()
+    override fun onAction(action: FileAction) {
+        when (action) {
+            // 화면과 위치
+            FileAction.OnScreenShown -> {
+                loadParentFoldersBySavedSort()
+                loadNickname()
+                loadCategoryColors()
+            }
+            FileAction.OnLocationShown -> showLocation()
+            FileAction.OnBack -> handleBack()
+            FileAction.OnPersonalScopeClick -> updateState {
+                copy(mode = FolderMode.None).moveTo(FileNavigationState.PersonalTop)
+            }
+            FileAction.OnSharedScopeClick -> updateState {
+                copy(mode = FolderMode.None).moveTo(FileNavigationState.SharedFolderGroups)
+            }
+            is FileAction.OnParentFolderClick -> {
+                loadSubFolders(action.folder.folderId)
+                updateState { moveTo(FileNavigationState.PersonalBottom(action.folder)) }
+            }
+            is FileAction.OnSubFolderClick -> updateState {
+                selectedParentFolder?.let { parentFolder ->
+                    moveTo(FileNavigationState.PersonalLinks(parentFolder, action.folder))
+                } ?: this
+            }
+            is FileAction.OnSharedGroupClick -> updateState {
+                moveTo(FileNavigationState.SharedFolderList(action.scope))
+            }
+            is FileAction.OnSharedFolderClick -> updateState {
+                (location as? FileNavigationState.SharedFolderList)?.let { list ->
+                    moveTo(FileNavigationState.SharedFolderDetail(list.scope, action.folder))
+                } ?: this
+            }
+            is FileAction.OnSharedLinkClick -> updateShared { copy(selectedLink = action.link) }
+            FileAction.OnSharedRetryClick -> loadLocation(state.value.location)
+            FileAction.OnSearchOpen -> updateState {
+                closeLeaveDialog().copy(
+                    mode = if (mode == FolderMode.Leave) FolderMode.None else mode,
+                )
             }
 
-            Timber.tag("FileViewModel").d("loadNickname end")
+            // 메뉴와 모드
+            is FileAction.OnTopMenuExpandedChange ->
+                updateOverlay { copy(topMenuExpanded = action.expanded) }
+            is FileAction.OnBottomMenuExpandedChange ->
+                updateOverlay { copy(bottomMenuExpanded = action.expanded) }
+            is FileAction.OnModeSelect ->
+                updateState { copy(mode = action.mode).endUnavailableMode() }
+
+            // 나의 폴더
+            is FileAction.OnParentFolderSortSelect -> updateParentFolderSort(action.sort)
+            is FileAction.OnBookmarkClick -> updateBookmark(action.folder)
+            is FileAction.OnCategoryEditClick -> updateOverlay {
+                copy(openSheet = FileSheet.CategoryEdit, folderToEdit = action.folder)
+            }
+            is FileAction.OnSubFolderEditClick -> updateOverlay {
+                copy(openSheet = FileSheet.FolderEdit, folderToEdit = action.folder)
+            }
+            FileAction.OnAddFolderClick -> updateOverlay { copy(openSheet = FileSheet.NewFolder) }
+            FileAction.OnLinkCategorizationClick ->
+                updateOverlay { copy(openSheet = FileSheet.LinkCategorization) }
+            FileAction.OnSheetDismiss -> updateOverlay { copy(openSheet = null) }
+            is FileAction.OnCategoryColorConfirm ->
+                updateCategoryColor(action.colorId, action.colorStyle)
+            is FileAction.OnNewFolderConfirm -> createSubFolder(action.name)
+            is FileAction.OnFolderNameConfirm -> updateSubFolderName(action.name)
+            is FileAction.OnLinksCategorizeConfirm -> categorizeLinks(action.links)
+            FileAction.OnSameNameNoticeDismiss ->
+                updateOverlay { copy(isSameNameNoticeVisible = false) }
+            is FileAction.OnFolderToPrivate -> changeFolderToPrivate(action.folder)
+            is FileAction.OnFolderDelete -> deleteSubFolder(action.folder.folderId)
+            is FileAction.OnLinkDelete -> deleteLink(action.userLinkuId)
+            is FileAction.OnNotCategorizationLinkDelete ->
+                deleteNotCategorizationLink(action.userLinkuId)
+            is FileAction.OnLinksLoaded ->
+                removeLoadedCategorizedLinks(action.folderId, action.loadedLinkIds)
+
+            // 공유
+            is FileAction.OnLeaveClick -> openLeaveDialog(action.folder)
+            FileAction.OnLeaveConfirm -> leaveSharedFolder()
+            FileAction.OnLeaveDismiss -> updateState { closeLeaveDialog() }
+            FileAction.OnShareClick -> openShareSheet()
+            FileAction.OnShareSheetDismiss -> closeShareSheet()
+
+            // 앱의 화면 이동
+            FileAction.OpenPersonalFolders -> returnToPersonalFolders()
+            FileAction.OpenSharedFolderGroups -> {
+                returnToPersonalFolders()
+                updateState { moveTo(FileNavigationState.SharedFolderGroups) }
+            }
+            is FileAction.OpenAcceptedSharedFolder -> openAcceptedSharedFolder(action.result)
+            FileAction.OnLogout -> clearUserData()
         }
-        Timber.tag("FileViewModel").d("loadNickname return")
+    }
+
+    // ===== 위치 =====
+
+    /** 화면에 나타난 위치에 맞게 모드를 정리하고 데이터를 불러옵니다. */
+    private fun showLocation() {
+        // 다른 화면에 다녀온 사이 남은 확인창과 모드 정리
+        updateState { closeLeaveDialog().endUnavailableMode() }
+
+        // 위치가 목록이 아니어도 표시를 지워, 나중에 연 다른 목록의 조회를 건너뛰지 않게 함
+        val skipSharedList = skipNextSharedListLoad
+        skipNextSharedListLoad = false
+
+        val location = state.value.location
+        if (skipSharedList && location is FileNavigationState.SharedFolderList) return
+        loadLocation(location)
     }
 
     /**
-     * 선택한 서버 정렬 쿼리로 상위 폴더를 조회해 화면 목록을 교체합니다.
+     * 위치에 필요한 데이터를 불러옵니다. 상위 폴더는 화면에 처음 들어올 때, 하위 폴더는 상위 폴더를 누를 때
+     * 불러오므로 여기서 다시 요청하지 않습니다.
      *
-     * @param sort 조회에 적용할 상위 폴더 정렬 기준입니다.
-     * @return 목록 교체에 성공했으면 `true`, 기존 목록을 유지했으면 `false`입니다.
-     * @throws CancellationException 더 최신 정렬 요청으로 현재 조회가 취소된 경우 발생합니다.
+     * @param location 데이터를 불러올 위치
      */
-    private suspend fun loadParentFolders(sort: ParentFolderSort): Boolean {
-        Timber.tag("FileViewModel").d("loadParentFolders sort: ${sort.query}")
+    private fun loadLocation(location: FileNavigationState) {
+        when (location) {
+            FileNavigationState.PersonalTop,
+            is FileNavigationState.PersonalBottom,
+            -> Unit
 
-        startLoading()
+            is FileNavigationState.PersonalLinks -> loadLinks(location.folder.folderId)
+            FileNavigationState.SharedFolderGroups -> loadSharedGroups()
+            is FileNavigationState.SharedFolderList -> loadSharedList(location.scope)
+            is FileNavigationState.SharedFolderDetail -> loadSharedDetail(location.folder)
+        }
+    }
 
-        try {
-            val folders = folderRepository.getParentFoldersBySort(sort)
-            currentCoroutineContext().ensureActive()
-            _parentFolders.value = folders
-            return true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.tag("FileViewModel").e(e, "loadParentFolders catch")
-            return false
-        } finally {
-            stopLoading()
+    /** 뒤로 가기를 한 단계 처리합니다. */
+    private fun handleBack() {
+        updateState { goBack() }
+
+        // 뒤로 가기로 공유 시트가 닫혔으면 시트의 요청도 취소
+        if (state.value.shareSheet == null) cancelShareSheetRequests()
+    }
+
+    /** 데이터는 그대로 두고 상위 폴더 목록으로 돌아갑니다. */
+    private fun returnToPersonalFolders() {
+        cancelShareSheetRequests()
+        updateState { returnToPersonalTop() }
+    }
+
+    /**
+     * 초대를 수락한 공유폴더의 링크 목록을 엽니다.
+     *
+     * @param result 초대 수락 결과. 공유받은 목록에 폴더가 아직 없으면 직접 찾을 수 있도록 그룹을 엶
+     */
+    private fun openAcceptedSharedFolder(result: AcceptSharedFolderInvitationResult.Accepted) {
+        returnToPersonalFolders()
+
+        val destination = result.toSharedFolderDetailDestination()
+            ?: FileNavigationState.SharedFolderGroups
+        updateState { moveTo(destination) }
+    }
+
+    /** 로그아웃한 사용자의 공유폴더와 링크 정보를 지웁니다. */
+    private fun clearUserData() {
+        returnToPersonalFolders()
+        sharedGroupsJob?.cancel()
+        sharedListJob?.cancel()
+        sharedDetailJob?.cancel()
+        sharedLeaveJob?.cancel()
+        skipNextSharedListLoad = false
+        subFoldersCursor = null
+
+        updateState {
+            copy(
+                mode = FolderMode.None,
+                personal = personal.copy(
+                    notCategorizationLinks = emptyList(),
+                    linksRequest = null,
+                    categorizedLinks = emptyMap(),
+                    deletedLinkIds = emptySet(),
+                ),
+                shared = SharedFolderState(),
+            )
+        }
+    }
+
+    // ===== 상위 폴더 =====
+
+    /** 닉네임을 불러옵니다. 실패하면 화면이 기본 문구를 대신 사용합니다. */
+    private fun loadNickname() {
+        launchRequest("loadNickname") {
+            val userId = authPreference.getUserId() ?: return@launchRequest
+            val nickname = userRepository.getUserInfo(userId).getOrThrow().nickname
+            updateState { copy(nickname = nickname) }
+        }
+    }
+
+    /** 상위 폴더의 색상을 불러옵니다. 실패하면 화면이 기본 색상을 대신 사용합니다. */
+    private fun loadCategoryColors() {
+        launchRequest("loadCategoryColors") {
+            val colors = categoryRepository.getCategoryColor().toCategoryColorStyleMap()
+            updatePersonal { copy(categoryColorMap = colors) }
         }
     }
 
     /**
-     * 파일 화면 진입 시 기기에 저장된 정렬 기준을 먼저 읽고 상위 폴더를 조회합니다.
+     * 기기에 저장된 정렬로 상위 폴더를 불러옵니다.
      *
-     * 저장값을 읽기 전에 기본 정렬로 요청하지 않으므로 화면 진입마다 API는 한 번만 호출됩니다.
+     * 저장된 정렬을 먼저 읽어, 화면에 들어올 때마다 기본 정렬로 한 번 더 요청하지 않게 합니다.
      */
-    fun loadParentFoldersBySavedSort() {
-        val pendingSaveJob = parentFolderSortSaveJob
-        parentFoldersLoadJob?.cancel()
-        parentFoldersLoadJob = viewModelScope.launch {
-            try {
-                pendingSaveJob?.join()
-                val savedSort = folderRepository.parentFolderSort.first()
-                persistedParentFolderSort = savedSort
-                requestedParentFolderSort = savedSort
-                if (loadParentFolders(savedSort)) {
-                    _parentFolderSort.value = savedSort
-                } else if (requestedParentFolderSort == savedSort) {
-                    requestedParentFolderSort = _parentFolderSort.value
-                }
+    private fun loadParentFoldersBySavedSort() {
+        parentFoldersJob?.cancel()
+        parentFoldersJob = viewModelScope.launch {
+            val savedSort = try {
+                parentFolderSortSaver.read()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.tag("FileViewModel").e(e, "loadParentFoldersBySavedSort catch")
+                Timber.tag(TAG).e(e, "정렬 읽기 실패")
+                return@launch
             }
+
+            requestedParentFolderSort = savedSort
+            loadParentFolders(savedSort)
         }
     }
 
     /**
-     * 화면에 적용된 정렬 기준을 이전 저장 작업 다음에 이어서 기기에 기록합니다.
+     * 고른 정렬로 상위 폴더를 다시 불러오고, 성공하면 정렬을 기기에 저장합니다.
      *
-     * 네트워크 요청과 저장 작업의 생명주기를 분리해 이후 요청이 실패하더라도 이미 적용된
-     * 정렬 기준의 저장이 취소되지 않도록 합니다.
+     * 실패하면 이전 정렬과 목록을 유지합니다. 연달아 고르면 이전 요청을 취소해 늦은 응답이 마지막 선택을
+     * 덮지 않게 합니다.
      *
-     * @param sort 화면 목록에 성공적으로 적용된 정렬 기준입니다.
+     * @param sort 고른 정렬 기준
      */
-    private fun persistParentFolderSort(sort: ParentFolderSort) {
-        val previousSaveJob = parentFolderSortSaveJob
-        parentFolderSortSaveJob = viewModelScope.launch {
-            previousSaveJob?.join()
-
-            try {
-                folderRepository.setParentFolderSort(sort)
-                persistedParentFolderSort = sort
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag("FileViewModel").e(e, "persistParentFolderSort catch")
-            }
-        }
-    }
-
-    /**
-     * 선택한 기준으로 상위 폴더를 조회하고, 성공한 기준을 기기에 저장합니다.
-     *
-     * API 요청이 실패하면 기존 목록과 적용 중인 정렬 표시는 유지합니다. 새 선택이 들어오면
-     * 진행 중인 이전 요청을 취소해 오래된 응답이 화면 상태를 덮어쓰지 않도록 합니다.
-     *
-     * @param sort 사용자가 선택한 상위 폴더 정렬 기준입니다.
-     */
-    fun updateParentFolderSort(sort: ParentFolderSort) {
-        if (sort == _parentFolderSort.value) {
+    private fun updateParentFolderSort(sort: ParentFolderSort) {
+        if (sort == state.value.personal.parentFolderSort) {
+            // 다른 정렬을 요청하는 중에 지금 적용된 정렬을 다시 고르면 그 요청만 취소
             if (sort != requestedParentFolderSort) {
                 requestedParentFolderSort = sort
-                parentFoldersLoadJob?.cancel()
+                parentFoldersJob?.cancel()
             }
-            if (
-                sort != persistedParentFolderSort &&
-                parentFolderSortSaveJob?.isActive != true
-            ) {
-                parentFoldersLoadJob?.cancel()
-                persistParentFolderSort(sort)
+
+            // 앞선 저장에 실패했으면 다시 저장. 옛 정렬을 읽어 조회하는 중이면 함께 취소
+            if (parentFolderSortSaver.needsSave(sort)) {
+                parentFoldersJob?.cancel()
+                parentFolderSortSaver.save(sort)
             }
             return
         }
 
+        // 이미 요청 중인 정렬을 다시 고른 경우
         if (sort == requestedParentFolderSort) return
 
         requestedParentFolderSort = sort
-        parentFoldersLoadJob?.cancel()
-
-        parentFoldersLoadJob = viewModelScope.launch {
-            if (loadParentFolders(sort)) {
-                _parentFolderSort.value = sort
-                persistParentFolderSort(sort)
-            } else if (requestedParentFolderSort == sort) {
-                requestedParentFolderSort = _parentFolderSort.value
-            }
+        parentFoldersJob?.cancel()
+        parentFoldersJob = viewModelScope.launch {
+            if (loadParentFolders(sort)) parentFolderSortSaver.save(sort)
         }
-    }
-
-    // 중분류 색상 리스트 불러오기
-    fun getCategoryColor(){
-        Timber.tag("FileViewModel").d("getCategoryColor")
-
-        viewModelScope.launch {
-            Timber.tag("FileViewModel").d("getCategoryColor launch")
-
-            startLoading()
-
-            try {
-                Timber.tag("FileViewModel").d("getCategoryColor try")
-
-                _categoryColorMap.value = categoryRepository.getCategoryColor().toCategoryColorStyleMap()
-
-                Timber.tag("FileViewModel").d("getCategoryColor try result: ${_categoryColorMap.value}")
-
-            }catch (e: Exception){
-                Timber.tag("FileViewModel").d(e, "getCategoryColor catch")
-
-            }finally {
-                Timber.tag("FileViewModel").d("getCategoryColor finally")
-
-                stopLoading()
-            }
-        }
-
-        Timber.tag("FileViewModel").d("getCategoryColor return")
     }
 
     /**
-     * 선택한 하위 폴더의 링크 Pager를 첫 커서부터 새로 시작합니다.
+     * 상위 폴더를 불러와 목록과 정렬을 함께 바꿉니다. 실패하면 둘 다 유지합니다.
      *
-     * 동일한 폴더에 다시 진입해도 [FolderLinksRequest.generation]을 증가시켜 서버의 최신 첫
-     * 페이지를 조회합니다. 실제 로딩·오류 상태는 Paging 스트림이 소유합니다.
+     * @param sort 조회에 적용할 정렬 기준
+     * @return 목록을 바꿨으면 `true`
      */
-    fun getLinks(folderId: Long) {
-        _folderLinksRequest.update { current ->
-            FolderLinksRequest(
-                folderId = folderId,
-                generation = (current?.generation ?: 0L) + 1L,
+    private suspend fun loadParentFolders(sort: ParentFolderSort): Boolean = try {
+        withLoading {
+            val folders = folderRepository.getParentFoldersBySort(sort)
+            updatePersonal { copy(serverParentFolders = folders, parentFolderSort = sort) }
+        }
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.tag(TAG).e(e, "loadParentFolders 실패")
+
+        // 같은 정렬을 다시 고르면 새로 요청할 수 있도록 되돌림
+        if (requestedParentFolderSort == sort) {
+            requestedParentFolderSort = state.value.personal.parentFolderSort
+        }
+        false
+    }
+
+    /**
+     * 상위 폴더의 즐겨찾기를 켜거나 끕니다. 요청이 성공한 뒤에 순서를 바꿉니다.
+     *
+     * @param folder 즐겨찾기 버튼을 누른 상위 폴더
+     */
+    private fun updateBookmark(folder: FolderSimpleInfo) {
+        val isBookmarked = !folder.isBookmarked
+
+        launchRequest("updateBookmark", showLoading = false) {
+            folderRepository.updateBookmark(folder.folderId, isBookmarked)
+            updatePersonal {
+                copy(
+                    serverParentFolders = serverParentFolders.map {
+                        if (it.folderId == folder.folderId) it.copy(isBookmarked = isBookmarked) else it
+                    },
+                )
+            }
+        }
+    }
+
+    /**
+     * 수정하려고 고른 상위 폴더의 색상을 바꿉니다. 결과와 관계없이 수정 모드를 끝냅니다.
+     *
+     * @param colorId 서버에 저장할 색상 ID
+     * @param colorStyle 화면에 바로 적용할 색상
+     */
+    private fun updateCategoryColor(colorId: Long, colorStyle: CategoryColorStyle) {
+        val categoryName = state.value.overlay.folderToEdit?.folderName ?: return
+
+        // 서버의 카테고리 ID는 1부터 색상 목록의 순서대로 매겨짐
+        val categoryId =
+            (state.value.personal.categoryColorMap.keys.indexOf(categoryName) + 1).toLong()
+
+        launchRequest("updateCategoryColor", endsEditing = true) {
+            categoryRepository.updateCategoryColor(categoryId, colorId)
+            updatePersonal {
+                copy(
+                    categoryColorMap = categoryColorMap.mapValues { (name, style) ->
+                        if (name == categoryName) colorStyle else style
+                    },
+                )
+            }
+        }
+    }
+
+    // ===== 하위 폴더 =====
+
+    /**
+     * 상위 폴더에 담긴 하위 폴더와 미분류 링크를 불러옵니다.
+     *
+     * @param parentFolderId 조회할 상위 폴더 ID
+     */
+    private fun loadSubFolders(parentFolderId: Long) {
+        launchRequest("loadSubFolders") {
+            subFoldersCursor = folderRepository.getLinksFolders(
+                folderId = parentFolderId,
+                limit = null,
+                cursor = subFoldersCursor,
+                onGetFolders = { folders -> updatePersonal { copy(subFolders = folders) } },
+                onGetLinks = { links -> updatePersonal { copy(notCategorizationLinks = links) } },
             )
         }
     }
 
     /**
-     * [folderId]가 현재 표시 중인 폴더일 때만 새 Pager를 생성합니다.
+     * 현재 상위 폴더에 하위 폴더를 추가합니다. 이미 있는 이름이면 중복 안내창을 엽니다.
      *
-     * 삭제나 분류 요청 도중 사용자가 다른 폴더로 이동했을 경우, 완료가 늦은 이전 작업이 현재
-     * 화면의 Pager를 불필요하게 교체하지 않도록 폴더 ID를 함께 검사합니다.
+     * @param name 입력한 폴더 이름. 앞뒤 공백은 뺌
      */
-    fun refreshLinks(folderId: Long) {
-        _folderLinksRequest.update { current ->
-            if (current?.folderId == folderId) {
-                current.copy(generation = current.generation + 1L)
-            } else {
-                current
+    private fun createSubFolder(name: String) {
+        val parentFolderId = state.value.selectedParentFolder?.folderId ?: return
+        val folderName = name.trim()
+        if (folderName.isEmpty()) return
+
+        // 목록에 있는 이름이면 요청하지 않고 바로 안내
+        val isDuplicated = state.value.personal.subFolders.any {
+            it.parentFolderId == parentFolderId && it.folderName.equals(folderName, ignoreCase = true)
+        }
+        if (isDuplicated) {
+            showSameNameNotice()
+            return
+        }
+
+        launchRequest("createSubFolder") {
+            val created = folderRepository.createSubfolder(parentFolderId, folderName)
+            val newFolder = FolderSimpleInfo(
+                folderId = created.folderId,
+                folderName = created.folderName,
+                parentFolderId = created.parentFolderId,
+                isBookmarked = false,
+            )
+            updatePersonal { copy(subFolders = subFolders + newFolder) }
+        }
+    }
+
+    /**
+     * 수정하려고 고른 하위 폴더의 이름을 바꿉니다. 결과와 관계없이 수정 모드를 끝내고, 이미 있는 이름이면
+     * 중복 안내창을 엽니다.
+     *
+     * @param name 입력한 폴더 이름. 앞뒤 공백은 뺌
+     */
+    private fun updateSubFolderName(name: String) {
+        val folderId = state.value.overlay.folderToEdit?.folderId ?: return
+        val folderName = name.trim()
+
+        // 목록에 있는 이름이면 요청하지 않고 바로 안내
+        val isDuplicated = state.value.personal.subFolders.any {
+            it.folderId != folderId && it.folderName.equals(folderName, ignoreCase = true)
+        }
+        if (folderName.isEmpty() || isDuplicated) {
+            if (isDuplicated) showSameNameNotice()
+            endFolderEditing()
+            return
+        }
+
+        launchRequest("updateSubFolderName", endsEditing = true) {
+            try {
+                folderRepository.updateSubfolder(folderId, folderName)
+            } catch (e: HttpException) {
+                if (e.code() == 409) showSameNameNotice()
+                return@launchRequest
+            }
+            updatePersonal {
+                copy(
+                    subFolders = subFolders.map {
+                        if (it.folderId == folderId) it.copy(folderName = folderName) else it
+                    },
+                )
             }
         }
     }
 
     /**
-     * 서버 페이지에 도착한 링크는 optimistic 분류 목록에서 제거합니다.
+     * 공유 중인 하위 폴더를 비공개로 바꿉니다. 결과와 관계없이 수정 모드를 끝냅니다.
      *
-     * 이후 렌더링은 서버 모델과 서버 정렬 순서를 사용합니다. 다른 폴더의 이전 snapshot을 현재
-     * 폴더 데이터로 오인하지 않도록 호출자는 snapshot 소속을 먼저 확인해야 합니다.
+     * @param folder 비공개로 바꿀 폴더. 공유 중이 아니면 요청하지 않음
      */
-    internal fun reconcileCategorizedFolderLinks(
-        folderId: Long,
-        loadedLinkIds: Set<Long>,
-    ) {
-        if (loadedLinkIds.isEmpty()) return
+    private fun changeFolderToPrivate(folder: FolderSimpleInfo) {
+        launchRequest("changeFolderToPrivate", endsEditing = true) {
+            if (folder.isSharing != "share") return@launchRequest
 
-        _categorizedFolderLinks.update { linksByFolder ->
-            val currentLinks = linksByFolder[folderId].orEmpty()
-            val remainingLinks = currentLinks.filterNot { link ->
-                link.userLinkuId in loadedLinkIds
-            }
-
-            when {
-                remainingLinks.size == currentLinks.size -> linksByFolder
-                remainingLinks.isEmpty() -> linksByFolder - folderId
-                else -> linksByFolder + (folderId to remainingLinks)
+            folderRepository.setFolderPrivatePermission(folder.folderId)
+            updatePersonal {
+                copy(
+                    subFolders = subFolders.map {
+                        if (it.folderId == folder.folderId) it.copy(isSharing = "private") else it
+                    },
+                )
             }
         }
     }
 
-    // 링크, 폴더 불러오기
-    fun getFoldersAndNotCategorizationLinks(folderId: Long) {
-        Timber.tag("FileViewModel").d("getNotCategorizationLinks")
+    /**
+     * 하위 폴더를 삭제합니다. 결과와 관계없이 삭제 모드를 끝냅니다.
+     *
+     * @param folderId 삭제할 하위 폴더 ID
+     */
+    private fun deleteSubFolder(folderId: Long) {
+        launchRequest("deleteSubFolder", endsEditing = true) {
+            folderRepository.deleteSubfolder(folderId)
+            updatePersonal {
+                copy(subFolders = subFolders.filterNot { it.folderId == folderId })
+            }
+        }
+    }
+
+    /** 이미 있는 폴더 이름이라는 안내창을 엽니다. */
+    private fun showSameNameNotice() {
+        updateOverlay { copy(isSameNameNoticeVisible = true) }
+    }
+
+    /** 수정이나 삭제 모드를 끝냅니다. 요청 중에 다른 위치에서 켠 나가기 모드는 유지합니다. */
+    private fun endFolderEditing() {
+        updateState {
+            if (mode == FolderMode.Edit || mode == FolderMode.Delete) {
+                copy(mode = FolderMode.None)
+            } else {
+                this
+            }
+        }
+    }
+
+    // ===== 링크 =====
+
+    /**
+     * 하위 폴더의 링크를 첫 페이지부터 새로 불러옵니다. 같은 폴더에 다시 들어와도 새로 조회합니다.
+     *
+     * @param folderId 링크를 조회할 하위 폴더 ID
+     */
+    private fun loadLinks(folderId: Long) {
+        updatePersonal {
+            copy(
+                linksRequest = FolderLinksRequest(
+                    folderId = folderId,
+                    generation = (linksRequest?.generation ?: 0L) + 1L,
+                ),
+            )
+        }
+    }
+
+    /**
+     * 링크 목록을 새로고침합니다. 요청하는 사이 다른 폴더로 옮겼으면 그 폴더의 목록은 건드리지 않습니다.
+     *
+     * @param folderId 새로고침할 하위 폴더 ID
+     */
+    private fun refreshLinks(folderId: Long) {
+        if (state.value.personal.linksRequest?.folderId == folderId) loadLinks(folderId)
+    }
+
+    /**
+     * 고른 미분류 링크를 현재 하위 폴더에 차례로 추가합니다. 화면을 떠나도 끝까지 처리합니다.
+     *
+     * @param links 추가할 링크 목록
+     */
+    private fun categorizeLinks(links: List<LinkItemInfo>) {
+        val folderId = state.value.selectedSubFolder?.folderId ?: return
 
         viewModelScope.launch {
-            Timber.tag("FileViewModel").d("getNotCategorizationLinks launch")
-
-            startLoading()
-
-            try {
-                Timber.tag("FileViewModel").d("getNotCategorizationLinks try")
-
-                subFoldersCursor = folderRepository.getLinksFolders(
-                    folderId = folderId,
-                    limit = null,
-                    cursor = subFoldersCursor,
-                    onGetFolders = { list -> _subFolders.value = list.map { it.copy() } },
-                    onGetLinks = { list -> _notCategorizationLinks.value = list.map { it.copy() } }
-                )
-
-                Timber.tag("FileViewModel").d("getNotCategorizationLinks try result: ${_subFolders.value}")
-
-                Timber.tag("FileViewModel").d("getNotCategorizationLinks try result: ${_notCategorizationLinks.value}")
-
-            } catch (e: Exception) {
-                Timber.tag("FileViewModel").d(e, "getNotCategorizationLinks catch")
-
-
-            } finally {
-                Timber.tag("FileViewModel").d("getNotCategorizationLinks finally")
-
-                stopLoading()
+            // 하나가 실패해도 나머지는 계속 분류
+            links.forEach { link ->
+                try {
+                    withLoading { categorizeLink(link, folderId) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.tag(TAG).d(e, "categorizeLink 실패")
+                }
             }
+
+            // 링크마다 새로고침하지 않고 모두 처리한 뒤 한 번만 요청
+            refreshLinks(folderId)
         }
-        Timber.tag("FileViewModel").d("getNotCategorizationLinks return")
     }
 
     /**
-     * 소유 공유폴더와 공유받은 사용자 그룹을 서로 다른 API에서 함께 조회합니다.
+     * 링크 하나를 하위 폴더로 옮기고, 서버 목록을 새로 받기 전에도 보이도록 따로 보관합니다.
      *
-     * 두 결과가 모두 비어도 `나의 폴더` 그룹 진입점은 항상 존재하므로 성공 상태는
-     * [SharedFolderLoadState.Content]로 유지합니다.
+     * @param link 옮길 미분류 링크
+     * @param folderId 링크를 넣을 하위 폴더 ID
      */
-    fun loadSharedFolderGroups() {
-        sharedFolderGroupsJob?.cancel()
-        sharedFolderGroupsJob = viewModelScope.launch {
-            _sharedFolderGroupsState.value = SharedFolderLoadState.Loading
-            try {
+    private suspend fun categorizeLink(link: LinkItemInfo, folderId: Long) {
+        folderRepository.updateLinkFolder(link, folderId)
+
+        updatePersonal {
+            val folderLinks = categorizedLinks[folderId].orEmpty()
+                .filterNot { it.userLinkuId == link.userLinkuId } +
+                link.copy(parentFolderId = folderId)
+            copy(
+                categorizedLinks = categorizedLinks + (folderId to folderLinks),
+                notCategorizationLinks = notCategorizationLinks
+                    .filterNot { it.userLinkuId == link.userLinkuId },
+            )
+        }
+    }
+
+    /**
+     * 서버 목록에 도착한 링크를 방금 분류한 링크에서 뺍니다. 이후에는 서버의 내용과 순서로 보입니다.
+     *
+     * @param folderId 링크가 담긴 하위 폴더 ID
+     * @param loadedLinkIds 서버에서 불러온 링크 ID
+     */
+    private fun removeLoadedCategorizedLinks(folderId: Long, loadedLinkIds: Set<Long>) {
+        updatePersonal {
+            val currentLinks = categorizedLinks[folderId].orEmpty()
+            val remainingLinks = currentLinks.filterNot { it.userLinkuId in loadedLinkIds }
+
+            when {
+                remainingLinks.size == currentLinks.size -> this
+                remainingLinks.isEmpty() -> copy(categorizedLinks = categorizedLinks - folderId)
+                else -> copy(categorizedLinks = categorizedLinks + (folderId to remainingLinks))
+            }
+        }
+    }
+
+    /**
+     * 하위 폴더에 담긴 링크를 삭제합니다.
+     *
+     * @param userLinkuId 삭제할 사용자 링크 ID
+     */
+    private fun deleteLink(userLinkuId: Long) {
+        val requestedFolderId = state.value.personal.linksRequest?.folderId
+
+        launchRequest("deleteLink") {
+            folderRepository.deleteLink(userLinkuId)
+            updatePersonal {
+                copy(
+                    deletedLinkIds = deletedLinkIds + userLinkuId,
+                    categorizedLinks = categorizedLinks
+                        .mapValues { (_, links) ->
+                            links.filterNot { it.userLinkuId == userLinkuId }
+                        }
+                        .filterValues { it.isNotEmpty() },
+                )
+            }
+            requestedFolderId?.let(::refreshLinks)
+        }
+    }
+
+    /**
+     * 미분류 링크를 삭제합니다.
+     *
+     * @param userLinkuId 삭제할 사용자 링크 ID
+     */
+    private fun deleteNotCategorizationLink(userLinkuId: Long) {
+        launchRequest("deleteNotCategorizationLink") {
+            folderRepository.deleteLink(userLinkuId)
+            updatePersonal {
+                copy(
+                    notCategorizationLinks = notCategorizationLinks
+                        .filterNot { it.userLinkuId == userLinkuId },
+                )
+            }
+        }
+    }
+
+    // ===== 공유폴더 =====
+
+    /** 내가 공유한 폴더와 공유받은 사용자별 그룹을 함께 불러옵니다. */
+    private fun loadSharedGroups() {
+        sharedGroupsJob?.cancel()
+        sharedGroupsJob = viewModelScope.launch {
+            updateShared { copy(groups = SharedFolderLoadState.Loading) }
+            val groups = try {
                 val content = coroutineScope {
                     val ownedFolders = async { folderRepository.getOwnedSharedFolders() }
                     val receivedGroups = async { folderRepository.getSharedFolders() }
@@ -522,128 +750,181 @@ class FileViewModel @Inject constructor(
                         receivedGroups = receivedGroups.await(),
                     )
                 }
-                _sharedFolderGroupsState.value = SharedFolderLoadState.Content(content)
+                // 둘 다 비어도 내가 공유한 폴더의 그룹은 항상 보이므로 빈 상태로 바꾸지 않음
+                SharedFolderLoadState.Content(content)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _sharedFolderGroupsState.value = SharedFolderLoadState.Error(e.message)
+                SharedFolderLoadState.Error(e.message)
             }
+            updateShared { copy(groups = groups) }
         }
     }
 
-    /** 선택한 소유 관계에 해당하는 공유폴더 목록을 서버에서 다시 조회합니다. */
-    fun loadSharedFolderList(scope: SharedFolderScope) {
-        sharedFolderListJob?.cancel()
-        sharedFolderListJob = viewModelScope.launch {
-            _sharedFolderListState.value = SharedFolderLoadState.Loading
-            try {
-                applySharedFolderList(fetchSharedFolderList(scope))
+    /**
+     * 한 그룹에 속한 공유폴더 목록을 불러옵니다.
+     *
+     * @param scope 조회할 폴더의 소유 관계
+     */
+    private fun loadSharedList(scope: SharedFolderScope) {
+        sharedListJob?.cancel()
+        sharedListJob = viewModelScope.launch {
+            updateShared { copy(list = SharedFolderLoadState.Loading) }
+            val list = try {
+                fetchSharedList(scope).toLoadState()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _sharedFolderListState.value = SharedFolderLoadState.Error(e.message)
+                SharedFolderLoadState.Error(e.message)
             }
+            updateShared { copy(list = list) }
         }
     }
 
-    /** 공유 상세의 링크를 개인 링크 목록과 분리된 상태로 조회합니다. */
-    fun loadSharedFolderDetail(target: SharedFolderTarget) {
-        sharedFolderDetailJob?.cancel()
-        sharedFolderDetailJob = viewModelScope.launch {
-            _sharedFolderDetailState.value = SharedFolderLoadState.Loading
-            try {
+    /**
+     * 공유폴더에 담긴 링크를 불러옵니다.
+     *
+     * @param folder 조회할 공유폴더
+     */
+    private fun loadSharedDetail(folder: SharedFolderTarget) {
+        sharedDetailJob?.cancel()
+        sharedDetailJob = viewModelScope.launch {
+            updateShared { copy(detail = SharedFolderLoadState.Loading) }
+            val detail = try {
                 var loadedLinks = emptyList<LinkItemInfo>()
                 folderRepository.getLinksFolders(
-                    folderId = target.folderId,
+                    folderId = folder.folderId,
                     limit = null,
                     cursor = null,
                     onGetFolders = {},
                     onGetLinks = { loadedLinks = it },
                 )
-                _sharedFolderDetailState.value = if (loadedLinks.isEmpty()) {
-                    SharedFolderLoadState.Empty
-                } else {
-                    SharedFolderLoadState.Content(loadedLinks)
-                }
+                loadedLinks.toLoadState()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _sharedFolderDetailState.value = SharedFolderLoadState.Error(e.message)
+                SharedFolderLoadState.Error(e.message)
             }
+            updateShared { copy(detail = detail) }
         }
     }
 
     /**
-     * 현재 범위에 맞는 API를 한 번만 호출하고, 성공하면 같은 범위 목록을 재조회합니다.
+     * 나가기 확인창을 엽니다.
      *
-     * API 성공 뒤 재조회만 실패한 경우에는 대상이 제거된 낙관적 목록을 보존하고 별도 결과로
-     * 전달합니다. [CancellationException]은 실패 상태로 변환하지 않습니다.
+     * @param folder 나가려는 공유폴더. 소유 관계는 현재 위치에서 가져옴
      */
-    fun leaveSharedFolder(
-        scope: SharedFolderScope,
-        target: SharedFolderTarget,
-    ) {
-        if (_sharedFolderLeaveState.value is SharedFolderLeaveState.InProgress) return
+    private fun openLeaveDialog(folder: SharedFolderTarget) {
+        val scope = when (val location = state.value.location) {
+            is FileNavigationState.SharedFolderList -> location.scope
+            is FileNavigationState.SharedFolderDetail -> location.scope
+            else -> return
+        }
+        updateShared { copy(leaveTarget = SharedFolderLeaveTarget(scope, folder)) }
+    }
 
-        _sharedFolderLeaveState.value = SharedFolderLeaveState.InProgress(scope, target)
-        sharedFolderLeaveJob = viewModelScope.launch {
+    /**
+     * 확인창에 띄운 공유폴더에서 나가고 폴더 목록을 갱신합니다.
+     *
+     * 요청이 실패하면 확인창과 폴더를 유지합니다. 나간 뒤 목록 갱신만 실패하면 나간 폴더를 뺀 이전 목록을
+     * 보여 줍니다.
+     */
+    private fun leaveSharedFolder() {
+        val target = state.value.shared.leaveTarget ?: return
+
+        // 확인 버튼을 연달아 눌러도 한 번만 요청
+        if (state.value.shared.isLeaving) return
+        updateShared { copy(isLeaving = true) }
+
+        sharedLeaveJob = viewModelScope.launch {
             try {
-                when (scope) {
+                when (target.scope) {
                     SharedFolderScope.SharedByMe ->
-                        folderRepository.leaveOwnedSharedFolder(target.folderId)
+                        folderRepository.leaveOwnedSharedFolder(target.folder.folderId)
                     is SharedFolderScope.SharedWithMeBy ->
-                        folderRepository.leaveReceivedSharedFolder(target.folderId)
-                }
-
-                removeSharedFolderOptimistically(target.folderId)
-
-                try {
-                    val refreshedFolders = fetchSharedFolderList(scope)
-                    check(refreshedFolders.none { it.folderId == target.folderId }) {
-                        "나가기 후 재조회 목록에 대상 폴더가 남아 있습니다: ${target.folderId}"
-                    }
-                    applySharedFolderList(refreshedFolders)
-                    _sharedFolderLeaveState.value = SharedFolderLeaveState.Succeeded(scope, target)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    _sharedFolderLeaveState.value =
-                        SharedFolderLeaveState.SucceededButRefreshFailed(
-                            scope = scope,
-                            target = target,
-                            message = e.message,
-                        )
+                        folderRepository.leaveReceivedSharedFolder(target.folder.folderId)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _sharedFolderLeaveState.value = SharedFolderLeaveState.Failed(
-                    scope = scope,
-                    target = target,
-                    message = e.message,
-                )
+                Timber.tag(TAG).d(e, "leaveSharedFolder 실패")
+                updateShared { copy(isLeaving = false) }
+                sendEvent(FileEvent.LeaveFailed)
+                return@launch
             }
+
+            val isRefreshed = refreshListAfterLeaving(target)
+            finishLeaving(target)
+            if (!isRefreshed) sendEvent(FileEvent.LeaveRefreshFailed)
         }
     }
 
-    fun consumeSharedFolderLeaveState() {
-        if (_sharedFolderLeaveState.value !is SharedFolderLeaveState.InProgress) {
-            _sharedFolderLeaveState.value = SharedFolderLeaveState.Idle
+    /**
+     * 나간 폴더를 목록에서 먼저 빼고 서버에서 목록을 다시 받습니다.
+     *
+     * @param target 방금 나간 공유폴더
+     * @return 서버 목록으로 갱신했으면 `true`. 요청이 실패하거나 나간 폴더가 아직 남아 있으면 `false`
+     */
+    private suspend fun refreshListAfterLeaving(target: SharedFolderLeaveTarget): Boolean {
+        updateShared {
+            val currentFolders = (list as? SharedFolderLoadState.Content)?.value
+                ?: return@updateShared this
+            copy(
+                list = currentFolders
+                    .filterNot { it.folderId == target.folder.folderId }
+                    .toLoadState(),
+            )
+        }
+
+        return try {
+            val folders = fetchSharedList(target.scope)
+            val isRemoved = folders.none { it.folderId == target.folder.folderId }
+            if (isRemoved) updateShared { copy(list = folders.toLoadState()) }
+            isRemoved
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).d(e, "refreshListAfterLeaving 실패")
+            false
         }
     }
 
-    private suspend fun fetchSharedFolderList(
-        scope: SharedFolderScope,
-    ): List<FolderSimpleInfo> = when (scope) {
-        SharedFolderScope.SharedByMe -> folderRepository.getOwnedSharedFolders().map {
-            it.toFolderSimpleInfo()
+    /**
+     * 확인창과 나가기 모드를 닫고, 나간 폴더의 상세를 보고 있었으면 폴더 목록으로 돌아갑니다.
+     *
+     * @param target 방금 나간 공유폴더
+     */
+    private fun finishLeaving(target: SharedFolderLeaveTarget) {
+        updateState {
+            copy(
+                mode = if (mode == FolderMode.Leave) FolderMode.None else mode,
+                shared = shared.copy(leaveTarget = null, isLeaving = false),
+            )
         }
-        is SharedFolderScope.SharedWithMeBy -> folderRepository.getSharedFolders()
-            .firstOrNull { it.userId == scope.ownerUserId }
-            ?.folders
-            .orEmpty()
+
+        val location = state.value.location
+        if (location is FileNavigationState.SharedFolderDetail && location.folder == target.folder) {
+            // 방금 갱신한 목록을 로딩 없이 바로 보여 주기 위해 다음 조회를 건너뜀.
+            // 초대로 상세에 바로 들어와 받아 둔 목록이 없으면 평소처럼 조회
+            val list = state.value.shared.list
+            skipNextSharedListLoad =
+                list is SharedFolderLoadState.Content || list == SharedFolderLoadState.Empty
+            updateState { moveTo(FileNavigationState.SharedFolderList(target.scope)) }
+        }
     }
 
+    /** 소유 관계에 맞는 API로 공유폴더 목록을 조회합니다. */
+    private suspend fun fetchSharedList(scope: SharedFolderScope): List<FolderSimpleInfo> =
+        when (scope) {
+            SharedFolderScope.SharedByMe -> folderRepository.getOwnedSharedFolders()
+                .map { it.toFolderSimpleInfo() }
+            is SharedFolderScope.SharedWithMeBy -> folderRepository.getSharedFolders()
+                .firstOrNull { it.userId == scope.ownerUserId }
+                ?.folders
+                .orEmpty()
+        }
+
+    /** 내가 공유한 폴더를 공유받은 폴더와 같은 목록에 표시할 수 있게 바꿉니다. */
     private fun OwnedSharedFolderInfo.toFolderSimpleInfo() = FolderSimpleInfo(
         folderId = folderId,
         folderName = folderName,
@@ -652,639 +933,150 @@ class FileViewModel @Inject constructor(
         isSharing = "SHARED",
     )
 
-    private fun applySharedFolderList(folders: List<FolderSimpleInfo>) {
-        _sharedFolderListState.value = if (folders.isEmpty()) {
-            SharedFolderLoadState.Empty
-        } else {
-            SharedFolderLoadState.Content(folders)
+    /** 조회에 성공한 목록을 빈 상태와 내용으로 구분합니다. */
+    private fun <T> List<T>.toLoadState(): SharedFolderLoadState<List<T>> =
+        if (isEmpty()) SharedFolderLoadState.Empty else SharedFolderLoadState.Content(this)
+
+    // ===== 공유 시트 =====
+
+    /** 모드와 메뉴를 닫고 공유 시트를 새로 엽니다. */
+    private fun openShareSheet() {
+        cancelShareSheetRequests()
+        shareSheetSessionId += 1L
+        updateState {
+            closeLeaveDialog().copy(
+                mode = FolderMode.None,
+                overlay = overlay.copy(topMenuExpanded = false, bottomMenuExpanded = false),
+                shareSheet = ShareSheetState(sessionId = shareSheetSessionId),
+            )
         }
     }
 
-    private fun removeSharedFolderOptimistically(folderId: Long) {
-        val current = _sharedFolderListState.value
-        if (current is SharedFolderLoadState.Content) {
-            applySharedFolderList(current.value.filterNot { it.folderId == folderId })
-        }
+    /** 공유 시트를 닫고 시트에서 시작한 요청을 취소합니다. */
+    private fun closeShareSheet() {
+        cancelShareSheetRequests()
+        updateState { copy(shareSheet = null) }
     }
 
-    fun resetSharedFolderState() {
-        cancelShareBottomSheetSession()
-        sharedFolderGroupsJob?.cancel()
-        sharedFolderGroupsJob = null
-        sharedFolderListJob?.cancel()
-        sharedFolderListJob = null
-        sharedFolderDetailJob?.cancel()
-        sharedFolderDetailJob = null
-        sharedFolderLeaveJob?.cancel()
-        sharedFolderLeaveJob = null
-        _sharedFolderGroupsState.value = SharedFolderLoadState.Initial
-        _sharedFolderListState.value = SharedFolderLoadState.Initial
-        _sharedFolderDetailState.value = SharedFolderLoadState.Initial
-        _sharedFolderLeaveState.value = SharedFolderLeaveState.Idle
-        _folderLinksRequest.value = null
-        _deletedFolderLinkIds.value = emptySet()
-        _categorizedFolderLinks.value = emptyMap()
-        _notCategorizationLinks.value = emptyList()
-        subFoldersCursor = null
+    /** 닫힌 시트의 결과가 다음에 연 시트에 나타나지 않도록 시트의 요청을 취소합니다. */
+    private fun cancelShareSheetRequests() {
+        folderTreeJob?.cancel()
+        invitationLinkJob?.cancel()
     }
 
     /**
-     * 공유 바텀시트에 표시할 내 폴더 트리를 갱신합니다.
+     * 공유할 폴더를 고를 폴더 트리를 불러옵니다. 진행과 실패는 공유 시트가 표시합니다.
      *
-     * 조회 진행·실패 상태는 이 요청을 시작한 바텀시트가 표시하므로 파일 화면 전체의 로딩·오류
-     * 상태는 변경하지 않습니다. 요청 생명주기만 [viewModelScope]이 소유합니다.
-     *
-     * @param onSuccess 폴더 트리 갱신이 완료되었을 때 결과와 함께 호출되는 콜백입니다.
-     * @param onFailure 폴더 트리 조회가 실패했을 때 원인과 함께 호출되는 콜백입니다.
+     * @param onSuccess 불러온 폴더 트리를 받는 콜백
+     * @param onFailure 실패 원인을 받는 콜백
      */
     fun getFolderTree(
         onSuccess: (List<FolderSimpleInfo>) -> Unit,
         onFailure: (Throwable) -> Unit,
     ) {
-        Timber.tag("FileViewModel").d("getFolderTree")
-
-        folderTreeLoadJob?.cancel()
-        val request = viewModelScope.launch {
-            Timber.tag("FileViewModel").d("getFolderTree launch")
-
+        folderTreeJob?.cancel()
+        folderTreeJob = viewModelScope.launch {
             try {
-                Timber.tag("FileViewModel").d("getFolderTree try")
-
-                val loadedFolderTree = folderRepository.getMyFolderTree()
-                _folderTree.value = loadedFolderTree
-                onSuccess(loadedFolderTree)
-
-                Timber.tag("FileViewModel").d("getFolderTree try result: ${folderTree.value}")
+                val folderTree = folderRepository.getMyFolderTree()
+                updatePersonal { copy(folderTree = folderTree) }
+                onSuccess(folderTree)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.tag("FileViewModel").d(e, "getFolderTree catch")
+                Timber.tag(TAG).d(e, "getFolderTree 실패")
                 onFailure(e)
             }
         }
-        folderTreeLoadJob = request
-        request.invokeOnCompletion {
-            if (folderTreeLoadJob === request) {
-                folderTreeLoadJob = null
-            }
-        }
-        Timber.tag("FileViewModel").d("getFolderTree return")
-    }
-    // ---------- get method ----------
-
-    // ---------- create method ----------
-    // 소분류 생성
-    fun createSubfolder(
-        parentFolderId: Long,
-        folderName: String
-    ) = viewModelScope.async {
-        Timber.tag("FileViewModel").d("createSubfolderAsync start")
-
-        startLoading()
-
-        try {
-            val normalized = folderName.trim()
-            require(normalized.isNotEmpty()) { "폴더 이름은 비어 있을 수 없습니다." }
-
-            // 1) 로컬 선제 중복 체크 (같은 부모 폴더 내에서만 비교)
-            val snapshot = _subFolders.value
-            if (snapshot.any {
-                    it.parentFolderId == parentFolderId &&
-                            it.folderName.equals(normalized, ignoreCase = true)
-                }) {
-                throw SameNameException()
-            }
-
-            // 2) 서버 생성 (여기서 409 가능)
-            val created = folderRepository.createSubfolder(parentFolderId, normalized)
-
-            // 3) 로컬 상태 반영 (원자적 업데이트)
-            val newFolder = FolderSimpleInfo(
-                folderId = created.folderId,
-                folderName = created.folderName,
-                parentFolderId = created.parentFolderId,
-                isBookmarked = false
-            )
-
-            _subFolders.update { list -> list + newFolder }
-
-            Timber.tag("FileViewModel").d("createSubfolderAsync success: $newFolder")
-
-            // Unit 반환 → await() 성공 시 아무 것도 안 던짐
-        } catch (e: SameNameException) {
-            Timber.tag("FileViewModel").d(e, "createSubfolderAsync SameName")
-            // ✅ 로컬 중복은 호출자가 처리하게 전파
-            throw e
-
-        } catch (e: HttpException) {
-            Timber.tag("FileViewModel").d(e, "createSubfolderAsync HttpException: code=${e.code()}")
-            if (e.code() == 409) {
-                // ✅ 409만 상위로 전파 → 호출자가 await()에서 잡음
-                throw e
-            } else {
-                // 그 외 HTTP 에러는 내부 처리
-            }
-
-        } catch (e: Exception) {
-            Timber.tag("FileViewModel").d(e, "createSubfolderAsync Exception")
-
-        } finally {
-            stopLoading()
-            Timber.tag("FileViewModel").d("createSubfolderAsync finally")
-        }
-    }
-    // ---------- create method ----------
-
-    // ---------- update method ----------
-    /**
-     * 중분류 폴더의 대표 색상을 수정합니다.
-     *
-     * @param onFinished 성공 또는 실패로 요청 처리가 끝난 뒤 호출되는 완료 콜백입니다.
-     */
-    fun updateCategoryColor(
-        categoryName: String,
-        colorId: Long,
-        colorStyle: CategoryColorStyle,
-        onFinished: () -> Unit = {},
-    ){
-        Timber.tag("FileViewModel").d("updateCategoryColor")
-
-        val categoryId = (categoryColorMap.value.keys.indexOf(categoryName)+1).toLong()
-
-        viewModelScope.launch {
-            Timber.tag("FileViewModel").d("updateCategoryColor launch")
-
-            startLoading()
-
-            try {
-                Timber.tag("FileViewModel").d("updateCategoryColor try")
-
-                categoryRepository.updateCategoryColor(categoryId, colorId)
-
-                _categoryColorMap.update { map ->
-                    map.mapValues { (key, value) ->
-                        if (key == categoryName) {
-                            colorStyle
-                        } else {
-                            value
-                        }
-                    }
-                }
-
-                Timber.tag("FileViewModel").d("updateCategoryColor try result")
-
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception){
-                Timber.tag("FileViewModel").d(e, "updateCategoryColor catch")
-
-            }finally {
-                Timber.tag("FileViewModel").d("updateCategoryColor finally")
-
-                stopLoading()
-                onFinished()
-            }
-        }
-        Timber.tag("FileViewModel").d("updateCategoryColor return")
-    }
-
-    // 북마크 등록/해제
-    fun updateBookmark(
-        folderId: Long,
-        updateBookmarked: Boolean
-    ): Boolean {
-        Timber.tag("FileViewModel").d("updateBookmark")
-
-        var result = updateBookmarked
-
-        viewModelScope.launch {
-            Timber.tag("FileViewModel").d("updateBookmark launch")
-
-
-            try {
-                Timber.tag("FileViewModel").d("updateBookmark try")
-
-                result = folderRepository.updateBookmark(folderId, updateBookmarked)
-
-                Timber.tag("FileViewModel").d("updateBookmark try result: $result")
-
-                _parentFolders.update { list ->
-                    list.map { folder ->
-                        if (folder.folderId == folderId) {
-                            folder.copy(isBookmarked = updateBookmarked)
-                        } else {
-                            folder
-                        }
-                    }
-                }
-
-                Timber.tag("FileViewModel").d("updateBookmark update well _parentFolders")
-
-            } catch (e: Exception) {
-                Timber.tag("FileViewModel").d(e, "updateBookmark catch")
-
-
-                result = updateBookmarked
-            }
-
-            Timber.tag("FileViewModel").d("updateBookmark end")
-        }
-        Timber.tag("FileViewModel").d("updateBookmark return")
-
-        return result
     }
 
     /**
-     * 소분류 폴더 이름을 수정하고 호출자가 결과를 기다릴 수 있는 작업을 반환합니다.
+     * 폴더의 공유 링크를 만듭니다. 진행과 실패는 공유 시트가 표시합니다.
      *
-     * [onFinished]는 요청을 소유한 [viewModelScope]에서 작업이 종료될 때 호출되므로,
-     * 화면의 대기 코루틴이 먼저 취소되더라도 실제 요청 종료 시점과 어긋나지 않습니다.
-     *
-     * @param onFinished 요청 작업이 종료될 때 호출되는 완료 콜백입니다.
-     */
-    fun updateSubfolder(
-        folderId: Long,
-        folderName: String,
-        onFinished: () -> Unit = {},
-    ) = viewModelScope.async {
-        Timber.tag("FileViewModel").d("updateSubfolderAsync start")
-        startLoading()
-
-        try {
-            val normalized = folderName.trim()
-            require(normalized.isNotEmpty()) { "폴더 이름은 비어 있을 수 없습니다." }
-
-            // 1) 로컬 선제 체크 (UX 개선용)
-            val snapshot = _subFolders.value
-            if (snapshot.any { it.folderId != folderId && it.folderName.equals(normalized, ignoreCase = true) }) {
-                throw SameNameException()
-            }
-
-            // 2) 서버 변경 (여기서 409 가능)
-            folderRepository.updateSubfolder(folderId, normalized)
-
-            // 3) 로컬 상태 반영 + 마지막 방어선
-            _subFolders.update { list ->
-                if (list.any { it.folderId != folderId && it.folderName.equals(normalized, ignoreCase = true) }) {
-                    throw SameNameException()
-                }
-                list.map { f -> if (f.folderId == folderId) f.copy(folderName = normalized) else f }
-            }
-
-            Timber.tag("FileViewModel").d("updateSubfolderAsync success")
-            // 반환값이 없다면 Unit로 끝 (await() 성공)
-        } catch (e: SameNameException) {
-            Timber.tag("FileViewModel").d(e, "updateSubfolderAsync SameNameException")
-            // ✅ 비즈니스 예외는 상위에서 처리하도록 그대로 전파
-            throw e
-        } catch (e: retrofit2.HttpException) {
-            Timber.tag("FileViewModel").d(e, "updateSubfolderAsync HttpException: code=${e.code()}")
-            if (e.code() == 409) {
-                // ✅ 409만 상위로 전파 (호출자가 await()에서 catch)
-                throw SameNameException()
-            } else {
-                // 그 외 HTTP 에러는 내부에서 메시지 처리 (전파하지 않음)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.tag("FileViewModel").d(e, "updateSubfolderAsync Exception")
-            // 필요하면 전파하지 않고 내부 처리로 끝냄
-        } finally {
-            stopLoading()
-            onFinished()
-            Timber.tag("FileViewModel").d("updateSubfolderAsync finally")
-        }
-    }
-
-    /**
-     * 고른 미분류 링크를 순서대로 폴더에 분류합니다. 화면을 떠나도 끝까지 처리합니다.
-     *
-     * @param links 분류할 링크 목록
-     * @param folderId 링크를 넣을 하위 폴더 ID
-     */
-    fun categorizeLinks(links: List<LinkItemInfo>, folderId: Long) {
-        viewModelScope.launch {
-            links.forEach { link -> updateLinkFolder(link, folderId) }
-
-            // 여러 링크를 순차 분류한 뒤 한 번만 새 Pager를 만들어 중복 네트워크 요청을 피함
-            refreshLinks(folderId)
-        }
-    }
-
-    // 링크 소분류
-    private suspend fun updateLinkFolder(link: LinkItemInfo, folderId: Long){
-        Timber.tag("FileViewModel").d("updateLinkFolder")
-
-        Timber.tag("FileViewModel").d("updateLinkFolder launch")
-
-        startLoading()
-
-        try {
-            Timber.tag("FileViewModel").d("updateLinkFolder try")
-
-            folderRepository.updateLinkFolder(link, folderId)
-
-            _categorizedFolderLinks.update { linksByFolder ->
-                val categorizedLink = link.copy(parentFolderId = folderId)
-                val updatedFolderLinks = linksByFolder[folderId]
-                    .orEmpty()
-                    .filterNot { existing ->
-                        existing.userLinkuId == categorizedLink.userLinkuId
-                    } + categorizedLink
-                linksByFolder + (folderId to updatedFolderLinks)
-            }
-
-            _notCategorizationLinks.value = _notCategorizationLinks.value.filter {
-                it.userLinkuId != link.userLinkuId
-            }
-
-            Timber.tag("FileViewModel").d("updateLinkFolder try result")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.tag("FileViewModel").d(e, "updateLinkFolder catch")
-
-        } finally {
-            Timber.tag("FileViewModel").d("updateLinkFolder finally")
-
-            stopLoading()
-        }
-
-        Timber.tag("FileViewModel").d("updateLinkFolder return")
-    }
-    // ---------- update method ----------
-
-    // ---------- delete method ----------
-    /**
-     * 소분류 폴더를 삭제합니다.
-     *
-     * @param onFinished 성공 또는 실패로 요청 처리가 끝난 뒤 호출되는 완료 콜백입니다.
-     */
-    fun deleteSubfolder(
-        folderId: Long,
-        onFinished: () -> Unit = {},
-    ) {
-        Timber.tag("FileViewModel").d("deleteSubfolder")
-
-        viewModelScope.launch {
-            Timber.tag("FileViewModel").d("deleteSubfolder launch")
-
-            startLoading()
-
-            try {
-                Timber.tag("FileViewModel").d("deleteSubfolder try")
-
-                folderRepository.deleteSubfolder(folderId)
-                _subFolders.value = _subFolders.value.filterIndexed { i, folder -> folder.folderId != folderId }
-
-                Timber.tag("FileViewModel").d("deleteSubfolder try result")
-
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag("FileViewModel").d(e, "deleteSubfolder catch")
-
-
-            } finally {
-                Timber.tag("FileViewModel").d("deleteSubfolder finally")
-
-                stopLoading()
-                onFinished()
-            }
-
-            Timber.tag("FileViewModel").d("deleteSubfolder end")
-            }
-        Timber.tag("FileViewModel").d("deleteSubfolder return")
-    }
-
-    fun deleteLink(userLinkuId: Long) {
-        Timber.tag("FileViewModel").d("deleteLink")
-
-        val requestedFolderId = _folderLinksRequest.value?.folderId
-
-        startLoading()
-
-        viewModelScope.launch {
-            Timber.tag("FileViewModel").d("deleteLink launch")
-
-            try {
-                Timber.tag("FileViewModel").d("deleteLink try")
-
-                folderRepository.deleteLink(userLinkuId)
-
-                _deletedFolderLinkIds.update { deletedIds -> deletedIds + userLinkuId }
-                _categorizedFolderLinks.update { linksByFolder ->
-                    linksByFolder
-                        .mapValues { (_, links) ->
-                            links.filterNot { link -> link.userLinkuId == userLinkuId }
-                        }
-                        .filterValues { links -> links.isNotEmpty() }
-                }
-                requestedFolderId?.let(::refreshLinks)
-
-                Timber.tag("FileViewModel").d("deleteLink try result")
-
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag("FileViewModel").d(e, "deleteLink catch")
-
-
-            } finally {
-                Timber.tag("FileViewModel").d("deleteLink finally")
-
-                stopLoading()
-            }
-        }
-
-        Timber.tag("FileViewModel").d("deleteLink return")
-    }
-
-
-    fun deleteNotCategorizationLink(userLinkuId: Long) {
-        Timber.tag("FileViewModel").d("deleteLink")
-
-        startLoading()
-
-        viewModelScope.launch {
-            Timber.tag("FileViewModel").d("deleteLink launch")
-
-            try {
-                Timber.tag("FileViewModel").d("deleteLink try")
-
-                folderRepository.deleteLink(userLinkuId)
-
-                _notCategorizationLinks.update {
-                    it.filter { it.userLinkuId != userLinkuId }
-                }
-
-                Timber.tag("FileViewModel").d("deleteLink try result")
-
-            } catch (e: Exception) {
-                Timber.tag("FileViewModel").d(e, "deleteLink catch")
-
-
-            } finally {
-                Timber.tag("FileViewModel").d("deleteLink finally")
-
-                stopLoading()
-            }
-        }
-    }
-    // ---------- delete method ----------
-
-    // ---------- share method ----------
-    // 폴더 공유하기
-    /**
-     * 서버가 반환한 초대 토큰 또는 소문자 `http://`·`https://` 접두사의 초대 링크를
-     * 앱에서 공유할 HTTPS 링크로 정규화합니다.
-     *
-     * 최종 링크는 [BuildConfig.SERVER_HOST]의 `/open` 경로에 URL 인코딩된 `token`
-     * 쿼리 파라미터를 포함합니다.
-     *
-     * @param tokenOrLink 원시 초대 토큰 또는 소문자 `http://`·`https://` 접두사로 시작하고
-     * `token` 쿼리 파라미터가 포함된 링크입니다.
-     * @return 앱에서 공유할 수 있는 완전한 HTTPS 초대 링크입니다.
-     * @throws IllegalArgumentException 입력에서 추출한 초대 토큰이 빈 문자열인 경우 발생합니다.
-     */
-    private fun buildInvitationLink(tokenOrLink: String): String {
-        val invitationToken = extractInvitationToken(tokenOrLink)
-        require(invitationToken.isNotBlank()) {
-            "Invitation token must not be blank."
-        }
-
-        return Uri.Builder()
-            .scheme("https")
-            .authority(BuildConfig.SERVER_HOST)
-            .path("open")
-            .appendQueryParameter("token", invitationToken)
-            .build()
-            .toString()
-    }
-
-    /**
-     * 원시 초대 토큰과 소문자 `http://`·`https://` 접두사의 기존 초대 링크를 구분해
-     * 초대 토큰만 추출합니다.
-     *
-     * @param tokenOrLink 원시 초대 토큰 또는 소문자 `http://`·`https://` 접두사로 시작하고
-     * `token` 쿼리 파라미터가 포함된 링크입니다.
-     * @return 링크 입력이면 `token` 쿼리 값, 그 외에는 앞뒤 공백을 제거한 입력값입니다.
-     * 링크에 `token` 쿼리 파라미터가 없으면 빈 문자열을 반환합니다.
-     */
-    private fun extractInvitationToken(tokenOrLink: String): String {
-        val trimmed = tokenOrLink.trim()
-
-        return if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-            Uri.parse(trimmed).getQueryParameter("token").orEmpty()
-        } else {
-            trimmed
-        }
-    }
-
-    /**
-     * 지정한 폴더의 초대 토큰을 발급받아 공유 가능한 HTTPS 초대 링크를 비동기로 생성합니다.
-     *
-     * 링크 생성 진행·실패 상태는 이 요청을 시작한 공유 바텀시트가 표시하므로 파일 화면 전체의
-     * 로딩·오류 상태는 변경하지 않습니다. 요청 생명주기만 [viewModelScope]이 소유합니다.
-     *
-     * @param folderId 초대 링크를 생성할 폴더 ID입니다.
-     * @param onSuccess 완성된 HTTPS 초대 링크와 함께 호출되는 콜백입니다.
-     * @param onFailure 토큰 발급 또는 링크 정규화에 실패했을 때 원인과 함께 호출되는 콜백입니다.
+     * @param folderId 공유할 하위 폴더 ID
+     * @param onSuccess 만든 링크를 받는 콜백
+     * @param onFailure 실패 원인을 받는 콜백
      */
     fun createInvitationLink(
         folderId: Long,
         onSuccess: (String) -> Unit,
-        onFailure: (Throwable) -> Unit = {}
+        onFailure: (Throwable) -> Unit,
     ) {
-        Timber.tag("FileViewModel").d("createInvitationLink")
-
-        invitationLinkCreateJob?.cancel()
-        val request = viewModelScope.launch {
-            Timber.tag("FileViewModel").d("createInvitationLink launch")
-
+        invitationLinkJob?.cancel()
+        invitationLinkJob = viewModelScope.launch {
             try {
                 val link = buildInvitationLink(folderRepository.makeInvitationLink(folderId))
                 analyticsLogger.log(AnalyticsEvent.FolderShared(ShareMethod.DEEPLINK))
                 onSuccess(link)
-
-                Timber.tag("FileViewModel").d("createInvitationLink result: true")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.tag("FileViewModel").e(e, "createInvitationLink catch")
+                Timber.tag(TAG).e(e, "createInvitationLink 실패")
                 onFailure(e)
             }
         }
-        invitationLinkCreateJob = request
-        request.invokeOnCompletion {
-            if (invitationLinkCreateJob === request) {
-                invitationLinkCreateJob = null
-            }
-        }
     }
 
-    /** 닫힌 공유 바텀시트 세션으로 폴더 트리나 초대 링크 결과가 전달되지 않게 합니다. */
-    fun cancelShareBottomSheetSession() {
-        folderTreeLoadJob?.cancel()
-        folderTreeLoadJob = null
-        invitationLinkCreateJob?.cancel()
-        invitationLinkCreateJob = null
+    // ===== 공통 =====
+
+    /**
+     * 나의 폴더 요청을 실행합니다. 실패하면 화면의 데이터를 그대로 둡니다.
+     *
+     * @param name 실패 로그에 남길 요청 이름
+     * @param showLoading 요청하는 동안 로딩 자리표시자를 보여 줄지 여부
+     * @param endsEditing 결과와 관계없이 수정이나 삭제 모드를 끝낼지 여부
+     * @param block 요청과 결과 반영
+     */
+    private fun launchRequest(
+        name: String,
+        showLoading: Boolean = true,
+        endsEditing: Boolean = false,
+        block: suspend () -> Unit,
+    ): Job = viewModelScope.launch {
+        try {
+            if (showLoading) withLoading(block) else block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).d(e, "%s 실패", name)
+        }
+
+        if (endsEditing) endFolderEditing()
     }
 
     /**
-     * 공유 중인 소분류 폴더를 비공개 상태로 전환합니다.
+     * 요청하는 동안 로딩을 표시합니다. 여러 요청이 겹치면 모두 끝난 뒤 로딩을 끕니다.
      *
-     * @param onFinished 성공 또는 실패로 요청 처리가 끝난 뒤 호출되는 완료 콜백입니다.
+     * @param block 로딩을 표시할 요청
      */
-    fun folderToPrivate(
-        folder: FolderSimpleInfo,
-        onFinished: () -> Unit = {},
-    ){
-        Timber.tag("FileViewModel").d("folderToPrivate")
+    private suspend fun withLoading(block: suspend () -> Unit) {
+        val request = Any()
+        loadingRequests += request
+        updatePersonal { copy(isLoading = true) }
 
-        viewModelScope.launch {
-            Timber.tag("FileViewModel").d("folderToPrivate launch")
-
-            startLoading()
-
-            try{
-                Timber.tag("FileViewModel").d("folderToPrivate try")
-
-                val isSharing = folder.isSharing == "share"
-
-                if(isSharing){
-                    Timber.tag("FileViewModel").d("folderToPrivate isSharing true")
-
-                    folderRepository.setFolderPrivatePermission(folder.folderId)
-
-                    _subFolders.update { list ->
-                        list.map {
-                            if (it.folderId == folder.folderId) {
-                                it.copy(isSharing = "private")
-                            } else {
-                                it
-                            }
-                        }
-                    }
-                }
-
-                Timber.tag("FileViewModel").d("folderToPrivate try result")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception){
-                Timber.tag("FileViewModel").d(e, "folderToPrivate catch")
-
-            }finally {
-                Timber.tag("FileViewModel").d("folderToPrivate finally")
-
-                stopLoading()
-                onFinished()
-            }
+        try {
+            block()
+        } finally {
+            loadingRequests -= request
+            updatePersonal { copy(isLoading = loadingRequests.isNotEmpty()) }
         }
-        Timber.tag("FileViewModel").d("folderToPrivate return")
     }
 
-    // ---------- share method ----------
+    /** 나의 폴더 영역의 상태만 바꿉니다. */
+    private fun updatePersonal(reducer: PersonalFolderState.() -> PersonalFolderState) {
+        updateState { copy(personal = personal.reducer()) }
+    }
 
+    /** 공유폴더 영역의 상태만 바꿉니다. */
+    private fun updateShared(reducer: SharedFolderState.() -> SharedFolderState) {
+        updateState { copy(shared = shared.reducer()) }
+    }
+
+    /** 메뉴와 시트의 열림 상태만 바꿉니다. */
+    private fun updateOverlay(reducer: FileOverlayState.() -> FileOverlayState) {
+        updateState { copy(overlay = overlay.reducer()) }
+    }
+
+    private companion object {
+        const val TAG = "FileViewModel"
+    }
 }

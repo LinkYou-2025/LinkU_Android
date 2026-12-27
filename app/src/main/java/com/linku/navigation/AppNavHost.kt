@@ -43,7 +43,6 @@ internal fun AppNavHost(
     val homeViewModel = viewModels.home
     val linkViewModel = viewModels.link
     val fileViewModel = viewModels.file
-    val folderStateViewModel = viewModels.folderState
     val searchViewModel = viewModels.search
     val deepLinkViewModel = viewModels.deepLink
 
@@ -90,7 +89,7 @@ internal fun AppNavHost(
                     context = context,
                     navigator = navigator,
                     viewModel = viewModel,
-                    folderStateViewModel = folderStateViewModel,
+                    fileViewModel = fileViewModel,
                     deepLinkViewModel = deepLinkViewModel,
                     setShowNavBar = { appState.showNavBar = it },
                     onEdgeToEdgeChange = appState::updateSystemBars,
@@ -120,7 +119,6 @@ internal fun AppNavHost(
         fileGraph(
             appNavigator = appNavigator,
             fileViewModel = fileViewModel,
-            folderStateViewModel = folderStateViewModel,
             onSearchOpen = searchViewModel::openSearch,
         )
 
@@ -148,7 +146,6 @@ internal fun AppNavHost(
                     homeViewModel = homeViewModel,
                     searchViewModel = searchViewModel,
                     deepLinkViewModel = deepLinkViewModel,
-                    folderStateViewModel = folderStateViewModel,
                     fileViewModel = fileViewModel,
                     setShowNavBar = { appState.showNavBar = it },
                     onEdgeToEdgeChange = appState::updateSystemBars,
@@ -172,7 +169,8 @@ internal fun AppNavHost(
         linkGraph(
             navigator = navigator,
             linkViewModel = linkViewModel,
-            selectedSharedLink = { folderStateViewModel.selectedSharedLink },
+            // 수집한 값은 한 프레임 늦을 수 있어 현재 상태를 바로 읽음
+            selectedSharedLink = { fileViewModel.state.value.shared.selectedLink },
             onLinkUpdated = homeViewModel::loadRecentLinks,
             onLinkDeleted = homeViewModel::refreshHomeData,
         )
@@ -181,7 +179,7 @@ internal fun AppNavHost(
             deepLinkHost = deepLinkHost,
             navigator = navigator,
             hasValidSession = viewModel::hasValidRefreshToken,
-            folderStateViewModel = folderStateViewModel,
+            fileViewModel = fileViewModel,
             deepLinkViewModel = deepLinkViewModel,
         )
     }

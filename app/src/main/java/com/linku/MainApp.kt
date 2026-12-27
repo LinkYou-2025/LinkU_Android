@@ -86,7 +86,7 @@ fun MainApp(
 
     AppShell(
         appState = appState,
-        folderStateViewModel = viewModels.folderState,
+        fileViewModel = viewModels.file,
         searchViewModel = viewModels.search,
     ) {
         AppNavHost(
