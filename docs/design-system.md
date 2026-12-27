@@ -36,9 +36,17 @@ Text(
 
 ### 창과 상태 바
 
-[LinkuPreview](../core/design-system/src/main/java/com/linku/core/designsystem/theme/LinkuPreview.kt)는 기본 테마를 공급한다. [MainScreen](../app/src/main/java/com/linku/MainScreen.kt)과 [AuthActivity](../feature/login/presentation/src/main/java/com/linku/login/presentation/AuthActivity.kt)가 각각 공급하는 [LocalStatusBarDarkIcons](../core/design-system/src/main/java/com/linku/core/designsystem/util/StatusBarIconStyle.kt)는 기본값이 없어 읽기 전에 반드시 제공해야 한다. [검색 시트](../feature/search/presentation/src/main/java/com/linku/search/presentation/SearchBarTopSheet.kt)의 Preview도 이 상태를 별도로 공급한다.
+두 Activity는 `enableEdgeToEdge`로 상태 바와 시스템 내비게이션 바를 투명하게 두고 숨기지 않는다. 바와 키보드의 인셋은 앱의 틀이 아니라 화면이 직접 적용한다. [AppScaffold](../app/src/main/java/com/linku/AppScaffold.kt)는 하단 바의 높이만 본문에 주고 소비된 인셋으로 알리므로, 하단 바가 있는 화면에서는 하단 인셋이 0이 된다.
 
-탭·경로의 기본 아이콘 밝기는 호스트가 정한다. 검색 시트는 열린 동안만 덮어쓰고 `DisposableEffect(visible)`이 해제될 때 직전 값을 복원한다. [EdgeToEdgeSystemBars](../core/design-system/src/main/java/com/linku/core/designsystem/util/SystemBarPresets.kt)는 창 포커스를 되찾을 때 정책을 다시 적용하고 해제 시 리스너를 제거한다. [ReportScaffoldBackground](../core/design-system/src/main/java/com/linku/core/designsystem/util/ScaffoldBackground.kt)는 색상이 바뀌거나 화면을 떠날 때 기존 효과가 흰색을 보고한다. 아이콘과 배경의 복원 방식이 다르다.
+- **배경** — 화면의 가장 바깥에 칠해 두 바의 뒤까지 잇는다. 인셋은 배경보다 안쪽에 적용한다.
+- **상단** — 상단 바나 첫 내용에 `statusBarsPadding()`과 디자인 간격을 적용한다. 간격은 시안의 위치에서 시안의 상태 바 높이 38을 뺀 값이다.
+- **하단 고정 요소** — 배경 안쪽에서 `safeDrawing`의 하단 인셋을 한 번 적용한다. 키보드와 시스템 내비게이션 바 가운데 큰 값만 들어간다.
+- **스크롤 목록** — `contentPadding`이나 스크롤 내용의 끝에 하단 인셋을 더해, 내용이 바 뒤로 지나가고 끝까지 스크롤하면 가려지지 않게 한다.
+- **공통 컴포넌트** — 인셋을 적용하지 않는다. 버튼이나 토스트를 배치하는 화면이 적용한다.
+
+Preview에는 시스템 바 인셋이 없으므로 시안과 비교할 때 상태 바 38dp와 시스템 내비게이션 바 60dp를 뺀 위치를 기준으로 한다.
+
+아이콘의 밝기는 현재 경로로 정한다. 메인 화면은 [RouteUiPolicy](../app/src/main/java/com/linku/navigation/RouteUiPolicy.kt), 로그인은 [LoginApp](../feature/login/presentation/src/main/java/com/linku/login/presentation/navigation/LoginApp.kt)에서 계산하고, 창마다 한 곳에서만 [SystemBarIcons](../core/design-system/src/main/java/com/linku/core/designsystem/util/SystemBarIcons.kt)를 호출해 반영한다. 검색 시트와 비밀번호 재설정의 딤처럼 화면 안에서 잠깐 달라지는 경우에만 [LocalStatusBarDarkIcons](../core/design-system/src/main/java/com/linku/core/designsystem/util/StatusBarIconStyle.kt)를 바꾸고, 끝나면 되돌린다. 이 값은 기본값이 없어 읽기 전에 반드시 제공해야 한다. [LinkuPreview](../core/design-system/src/main/java/com/linku/core/designsystem/theme/LinkuPreview.kt)는 테마만 공급하므로 [검색 시트](../feature/search/presentation/src/main/java/com/linku/search/presentation/SearchBarTopSheet.kt)의 Preview는 이 상태를 별도로 공급한다.
 
 ## 규격으로 묶을 값과 계산 시점
 
