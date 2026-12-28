@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_edit_discard_title">수정한 내용이 저장되지 않았어요</string>
+    <string name="link_edit_discard_body">지금 나가면 변경사항이\n저장되지 않고 사라져요.</string>
+    <string name="link_edit_discard_exit">나가기</string>
+    <string name="link_edit_discard_continue">계속 수정하기</string>
+    <string name="link_detail_back">뒤로가기</string>
+    <string name="link_detail_screen_title">저장된 링크</string>
+    <string name="link_detail_load_error_title">링크를 불러오지 못했어요.</string>
+    <string name="link_detail_load_error_body">잠시 후 다시 시도해 주세요.</string>
+    <string name="link_detail_load_retry">다시 시도</string>
+    <string name="link_save_in_progress">링크를 저장하고 있어요.</string>
+    <string name="link_save_success">링크가 저장되었어요.</string>
+    <string name="link_save_failed">링크 저장에 실패했어요. 다시 시도해 주세요.</string>
+    <string name="link_save_multiple_links">링크는 1개만 등록할 수 있어요.</string>
+    <string name="link_save_invalid_url">유효하지 않은 링크입니다!</string>
+    <string name="link_save_video_not_allowed">영상 링크는 저장할 수 없어요.</string>
+    <string name="link_ai_article_empty">AI 요약 결과가 비어 있어요. 다시 시도해 주세요.</string>
+    <string name="link_ai_article_crawling_prohibited">해당 사이트는 크롤링이 금지되어 AI 요약을 만들 수 없어요.</string>
+    <string name="link_ai_article_extraction_failed">웹페이지 내용을 불러오지 못해 AI 요약을 만들 수 없어요.</string>
+    <string name="link_ai_article_timed_out">AI 요약 요청 시간이 초과되었어요. 다시 시도해 주세요.</string>
+    <string name="link_ai_article_generation_failed">AI 요약에 실패했어요. 잠시 후 다시 시도해 주세요.</string>
+    <string name="link_ai_article_load_failed">AI 요약을 불러오지 못했어요. 다시 시도해 주세요.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 큐레이션 조회 실패 -->
+    <string name="curation_main_load_failed">큐레이션을 불러오지 못했어요</string>
+    <string name="curation_detail_load_failed">월간 큐레이션을 불러오지 못했어요</string>
+    <string name="curation_history_load_failed">월간 큐레이션을 불러오지 못했어요.</string>
+    <string name="curation_keyword_load_failed">큐레이션 키워드를 불러오지 못했어요.</string>
+    <string name="curation_keyword_links_load_failed">관련 링크를 불러오지 못했어요</string>
+    <string name="curation_unread_links_load_failed">미열람 링크를 불러오지 못했어요.</string>
+</resources>

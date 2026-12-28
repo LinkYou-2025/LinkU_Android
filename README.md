@@ -38,78 +38,42 @@
 
 다음은 프로젝트의 구현을 위해 사용하는 기술 스택을 정리한 표입니다.
 
-<div align=center>
-    <table>
-        <thead>
-            <tr>
-                <th>이름</th>
-                <th>설명</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>Kotlin</td>
-                <td>프로그래밍 언어</td>
-            </tr>
-            <tr>
-                <td>Jetpack Compose</td>
-                <td>인-코드 선언형 앱 설계</td>
-            </tr>
-            <tr>
-                <td>Git</td>
-                <td>체계적인 코드 관리 및 협업</td>
-            </tr>
-        </tbody>
-    </table>
-</div>
+| 이름 | 설명 |
+| --- | --- |
+| Kotlin | 프로그래밍 언어 |
+| Jetpack Compose | 인-코드 선언형 앱 설계 |
+| Git | 체계적인 코드 관리 및 협업 |
 
 다음과 같은 라이브러리 의존성을 가지고 있습니다.
 
-<div align=center>
-    <table>
-        <thead>
-            <tr>
-                <th>이름</th>
-                <th>버전</th>
-                <th>설명</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>Jetpack Navigation</td>
-                <td>2.10.0</td>
-                <td>화면 전환 관리를 위한 라이브러리</td>
-            </tr>
-            <tr>
-                <td>Hilt</td>
-                <td>2.60.1</td>
-                <td>의존성 주입을 위한 라이브러리</td>
-            </tr>
-            <tr>
-                <td>Retrofit2</td>
-                <td>3.0.0</td>
-                <td>HTTP 통신을 위한 라이브러리</td>
-            </tr>
-            <tr>
-                <td>DataStore</td>
-                <td>1.2.1</td>
-                <td>로컬 데이터 저장 라이브러리</td>
-            </tr>
-            <tr>
-                <td>Room</td>
-                <td>2.8.5</td>
-                <td>로컬 데이터베이스 라이브러리</td>
-            </tr>
-            <tr>
-                <td>Android JUnit</td>
-                <td>1.3.0</td>
-                <td>단위 테스트를 위한 라이브러리</td>
-            </tr>
-        </tbody>
-    </table>
-</div>
+| 이름 | 버전 | 설명 |
+| --- | --- | --- |
+| Jetpack Navigation 3 | 1.2.2 | 화면 전환 관리를 위한 라이브러리 |
+| Hilt | 2.60.1 | 의존성 주입을 위한 라이브러리 |
+| Retrofit2 | 3.0.0 | HTTP 통신을 위한 라이브러리 |
+| DataStore | 1.2.1 | 로컬 데이터 저장 라이브러리 |
+| Room | 2.8.5 | 로컬 데이터베이스 라이브러리 |
+| Timber | 5.0.1 | 디버그 빌드 전용 로그 라이브러리 |
+| JUnit | 4.13.2 | 단위 테스트를 위한 라이브러리 |
+| AndroidX Test JUnit | 1.3.0 | 계측 테스트를 위한 라이브러리 |
 
-본 프로젝트는 멀티 모듈 아키텍쳐를 기반으로, 뷰모델을 사용한 MVVM 디자인 패턴으로 구성합니다.
+본 프로젝트는 멀티 모듈 아키텍처를 기반으로, 뷰모델을 사용한 MVVM 패턴에 MVI의 단방향 데이터 흐름을 적용해 구성합니다. 화면은 사용자 입력을 액션으로 전달하고, 뷰모델은 화면 상태와 일회성 이벤트로 결과를 알립니다. 자세한 규칙은 [화면 상태와 이벤트](docs/architecture.md#화면-상태와-이벤트)를 참고합니다.
+
+# Modules
+
+기능별로 나눈 뒤 각 기능을 레이어별 모듈로 나눕니다. 의존 규칙과 코드를 둘 위치는 [모듈과 화면 조립](docs/architecture.md)을, UI 규격은 [디자인 시스템](docs/design-system.md)을 참고합니다.
+
+| 모듈 | 역할 |
+| --- | --- |
+| `:app` | 앱 진입점, 화면 이동 연결, Hilt 조립 |
+| `:core:domain` | 여러 기능이 쓰는 모델, 저장소 인터페이스, UseCase (순수 Kotlin) |
+| `:core:data`, `:core:database` | 네트워크 구성, 공유 저장소 구현, Room DB |
+| `:core:design-system` | 테마, 자산, 공통 UI 컴포넌트 |
+| `:core:presentation`, `:core:navigation` | 화면 공통 도구, 화면 키와 이동 규칙 |
+| `:feature:<기능>:presentation` | 화면, ViewModel, 화면 상태 |
+| `:feature:<기능>:domain` | 한 기능의 모델, 저장소 인터페이스, UseCase (순수 Kotlin) |
+| `:feature:<기능>:data` | 한 기능의 API, DTO, 저장소 구현 |
+| `build-logic` | 모듈 공통 Gradle 설정을 담은 컨벤션 플러그인 |
 
 # Conventions
 
@@ -137,27 +101,46 @@
 
 ## Commit
 
-커밋은 [Gitmoji](https://gitmoji.dev/)를 사용해 시각적으로 작성합니다. 다음은 본 프로젝트의 커밋 형식입니다. 각 줄 사이에는 빈 줄이 추가로 있음에 주의해주세요.
+커밋 메시지는 [Gitmoji](https://gitmoji.dev/)와 타입을 함께 사용하여 다음 형식으로 작성합니다. 제목과 본문 사이에는 빈 줄을 추가합니다.
 
 ```text
-[깃모지] [제목]
+[깃모지] [타입]([범위]): [제목] (#[이슈 번호])
 
-[본문]
-
-[이슈 번호 참조(선택)]
+[본문(선택)]
 ```
+
+- `범위`: 변경한 모듈이나 기능의 이름입니다. ex) `design`, `curation`. 특정하기 어려우면 괄호까지 생략합니다.
+- `이슈 번호`: 관련 이슈가 있을 때 작성합니다.
+- `본문`: 제목만으로 설명이 부족할 때 변경 내용과 이유를 목록으로 작성합니다.
+
+타입과 깃모지는 다음 표에 맞춰 사용합니다.
+
+| 깃모지 | 타입 | 사용하는 경우 |
+| :---: | --- | --- |
+| ✨ | `feat` | 새로운 기능 추가 |
+| 🐛 | `fix` | 버그 수정 |
+| 🚑️ | `hotfix` | 배포된 버전의 긴급 버그 수정 |
+| ♻️ | `refactor` | 동작 변경 없는 코드 구조 개선, 파일 및 패키지 이동 |
+| 💄 | `design` | UI 및 화면 스타일 변경 |
+| 🎨 | `style` | 코드 포맷팅 및 정리 |
+| ⚡️ | `perf` | 성능 개선 |
+| ✅ | `test` | 테스트 추가 및 수정 |
+| 📝 | `docs` | 문서, 주석 및 KDoc 추가, 수정 |
+| ⬆️ | `build` | 의존성 버전 상향 |
+| 👷 | `ci` | CI 워크플로 추가 및 수정 |
+| 🔧 | `chore` | 설정 변경, 미사용 코드 삭제, 릴리즈 버전 변경 등 기타 작업 |
+| ⏪️ | `revert` | 이전 커밋 되돌리기 |
 
 예시)
 
 ```text
-:bug: 버튼 버그 수정
+🐛 fix(login): 키보드 콜백이 호출되지 않는 버그 수정 (#123)
 
-키보드 콜백이 불러지지 않는 버그를 수정
-
-관련 이슈 번호: #123, #234
+- 입력란의 포커스가 해제될 때 콜백이 누락되던 문제 수정
+- 키보드 완료 버튼 동작을 확인하는 테스트 추가
 ```
 
-각 깃모지의 의미는 [이 블로그](https://treasurebear.tistory.com/70)를 참고합니다. [Android Studio 제공 플러그인](https://plugins.jetbrains.com/plugin/12383-gitmoji-plus-commit-button)을 사용하여 깃모지를 편리하게 이용할 수 있습니다.
+표에 없는 깃모지의 의미는 [Gitmoji 공식 사이트](https://gitmoji.dev/)를 참고합니다. [Android Studio 제공 플러그인](https://plugins.jetbrains.com/plugin/12383-gitmoji-plus-commit-button)을 사용하여 깃모지를 편리하게 이용할 수 있습니다.
 
 ## Issue
 

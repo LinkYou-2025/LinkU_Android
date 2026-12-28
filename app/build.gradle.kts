@@ -1,18 +1,14 @@
 import com.android.build.api.variant.BuildConfigField
 import org.gradle.api.provider.Provider
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
-    alias(libs.plugins.android.application)
-    //alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.linku.android.application)
+    alias(libs.plugins.linku.android.compose)
+    alias(libs.plugins.linku.android.hilt)
 
     // Add the Google services Gradle plugin
     id("com.google.gms.google-services")
-
-    // Hilt
-    alias(libs.plugins.hilt.android)
-    alias(libs.plugins.ksp)
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -43,17 +39,11 @@ val keystoreProperties = Properties().apply {
 android {
     namespace = "com.linku"
 
-    compileSdk = libs.versions.compileSdk.get().toInt()
-
-
     defaultConfig {
         applicationId = "com.linku"
-        minSdk = libs.versions.minSdk.get().toInt()
-        targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = libs.versions.appVersionCode.get().toInt()
         versionName = libs.versions.appVersionName.get()
         vectorDrawables.useSupportLibrary = true
-        testInstrumentationRunner = libs.versions.testInstrumentationRunner.get()
     }
 
     signingConfigs {
@@ -84,13 +74,6 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-/*    kotlinOptions {
-        jvmTarget = "11"
-    }*/
     buildFeatures {
         buildConfig = true
     }
@@ -136,31 +119,52 @@ androidComponents {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_11)
-    }
-}
-
 dependencies {
+    // 앱 조립: 화면을 연결하고 Hilt 그래프를 만들기 위해 모든 모듈을 직접 의존합니다.
+    implementation(project(":core:data"))
+    implementation(project(":core:database"))
+    implementation(project(":core:design-system"))
+    implementation(project(":core:domain"))
+    implementation(project(":core:navigation"))
+    implementation(project(":core:presentation"))
+    implementation(project(":feature:curation:data"))
+    implementation(project(":feature:curation:domain"))
+    implementation(project(":feature:curation:presentation"))
+    implementation(project(":feature:file:data"))
+    implementation(project(":feature:file:domain"))
+    implementation(project(":feature:file:presentation"))
+    implementation(project(":feature:home:presentation"))
+    implementation(project(":feature:link:domain"))
+    implementation(project(":feature:link:presentation"))
+    implementation(project(":feature:login:domain"))
+    implementation(project(":feature:login:presentation"))
+    implementation(project(":feature:mypage:domain"))
+    implementation(project(":feature:mypage:presentation"))
+    implementation(project(":feature:search:data"))
+    implementation(project(":feature:search:domain"))
+    implementation(project(":feature:search:presentation"))
+    implementation(project(":feature:splash:domain"))
+    implementation(project(":feature:splash:presentation"))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.coroutines.android)
+    // 앱 테마가 Theme.Material3.Light.NoActionBar를 상속합니다.
+    implementation(libs.material)
 
+    // 파일·큐레이션 이미지 요청이 다른 기능의 Coil 3 로더에 의존하지 않도록 합니다.
+    runtimeOnly(libs.coil.network.okhttp)
+
+    testImplementation(testFixtures(project(":core:domain")))
     testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-
-    // 앱 조립: 화면과 내비게이션은 shell이, 공통 계약은 core가 가집니다.
-    // 기능 모듈과 data, design은 shell을 통해 전이 의존으로 포함되며 Hilt가 그래프를 조립합니다.
-    implementation(project(":shell"))
-    implementation(project(":core"))
-    implementation(project(":data"))
-
-    // Hilt
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
-    ksp(libs.androidx.hilt.compiler)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.kotlinx.serialization.json)
+    androidTestImplementation(testFixtures(project(":core:domain")))
 
     // FCM
     // Import the Firebase BoM
@@ -172,7 +176,7 @@ dependencies {
 
     // 카카오 로그인
     // 매니페스트가 com.kakao.sdk.auth.AuthCodeHandlerActivity를 직접 선언하므로 :app 컴파일 클래스패스에 v2-auth가
-    // 있어야 한다. feature:login의 implementation 의존은 :app에 전이되지 않아 release lintVital이
+    // 있어야 한다. login 기능의 implementation 의존은 :app에 전이되지 않아 release lintVital이
     // "AuthCodeHandlerActivity must extend android.app.Activity"로 실패했다.
     // AuthCodeHandlerActivity는 CustomTabLauncherActivity → AppCompatActivity를 상속한다. 상속 사슬을 lint가
     // 끝까지 따라가려면 :app 컴파일 클래스패스에 appcompat도 필요하다(모듈 분리 전에는 compose 의존으로 들어와 있었다).

@@ -28,3 +28,6 @@
 -dontwarn org.bouncycastle.jsse.**
 -dontwarn org.conscrypt.*
 -dontwarn org.openjsse.**
+
+# 저장된 화면 기록은 키의 클래스 이름으로 복원된다. 이름이 바뀌면 업데이트한 뒤 기록을 복원하지 못한다.
+-keepnames class * implements androidx.navigation3.runtime.NavKey

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_social_login_failed">간편 로그인 실패. 다시 시도해주세요!</string>
+
+    <!-- 이메일 로그인과 계정 복구 -->
+    <string name="login_invalid_credentials">이메일 주소 또는 비밀번호를 다시 확인하세요.</string>
+    <string name="login_inactive_account">계정이 비활성화되었습니다. 고객센터에 문의해주세요.</string>
+    <string name="login_social_recover_failed">계정 복구에 실패했습니다. 다시 시도해주세요.</string>
+
+    <!-- 비밀번호 재설정 -->
+    <string name="login_reset_mail_send_failed">전송에 실패했어요. 이메일을 확인하고 다시 시도해 주세요.</string>
+
+    <!-- 이메일 인증 -->
+    <string name="login_email_required">이메일을 입력해주세요.</string>
+    <string name="login_email_invalid_format">이메일 양식이 올바르지 않습니다!</string>
+    <string name="login_email_already_registered">이미 가입된 이메일입니다.</string>
+    <string name="login_email_code_send_failed">인증 코드 발송에 실패했습니다. 다시 시도해주세요.</string>
+    <string name="login_email_code_required">코드를 입력해주세요.</string>
+    <string name="login_email_code_expired">인증 시간이 만료되었어요. 인증번호를 다시 요청해주세요.</string>
+    <string name="login_email_code_mismatch">인증번호가 올바르지 않습니다! 다시 시도해주세요.</string>
+    <string name="login_email_code_mismatch_count">인증번호가 올바르지 않습니다. (인증 실패 횟수: 총 %1$d/5번)</string>
+    <string name="login_email_code_verify_failed">오류가 발생했습니다. 다시 시도해주세요.</string>
+
+    <!-- 회원가입 입력 확인 -->
+    <string name="login_sign_up_password_required">비밀번호를 입력해주세요.</string>
+    <string name="login_sign_up_nickname_required">닉네임을 입력해주세요.</string>
+    <string name="login_sign_up_nickname_check_required">닉네임 중복 확인이 필요합니다.</string>
+    <string name="login_sign_up_gender_required">성별을 선택해주세요.</string>
+    <string name="login_sign_up_job_required">직업을 선택해주세요.</string>
+    <string name="login_sign_up_purpose_required">목적을 선택해주세요.</string>
+    <string name="login_sign_up_interest_required">관심사를 선택해주세요.</string>
+    <string name="login_sign_up_terms_required">필수 약관에 동의해주세요.</string>
+</resources>
