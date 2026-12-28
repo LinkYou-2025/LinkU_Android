@@ -20,6 +20,11 @@ val debugGoogleWebClientIdProvider = linkuConfigProviders.getValue("DEV_GOOGLE_W
 android {
     namespace = "com.linku.login.presentation"
 
+    defaultConfig {
+        // 로그인 흐름 테스트가 실제 ViewModel을 Hilt로 얻으므로 테스트용 Application으로 실행합니다.
+        testInstrumentationRunner = "com.linku.login.presentation.HiltTestRunner"
+    }
+
     buildFeatures {
         buildConfig = true
     }
@@ -50,6 +55,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     androidTestImplementation(libs.androidx.ui.test.android)
     androidTestImplementation(libs.androidx.compose.testing)
+    androidTestImplementation(libs.androidx.navigation3.ui)
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.compiler)
 
     implementation(libs.androidx.browser)
 
