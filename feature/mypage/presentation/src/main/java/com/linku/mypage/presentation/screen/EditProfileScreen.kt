@@ -58,7 +58,7 @@ import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.theme.linkuColors
 
 @Composable
-fun EditProfileScreen(
+internal fun EditProfileScreen(
     onBackClick: () -> Unit,
 //    onPickProfileImage: () -> Unit, // 나중에 api 나오면 업데이트 진행함.
 //    onChangeProfileImage: () -> Unit, // 나중에 api 나오면 업데이트 진행함.

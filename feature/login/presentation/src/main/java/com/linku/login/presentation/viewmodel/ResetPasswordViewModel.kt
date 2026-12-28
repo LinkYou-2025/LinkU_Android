@@ -22,7 +22,7 @@ import javax.inject.Inject
  * @param sendPasswordResetEmailUseCase 비밀번호 재설정 메일 발송을 요청
  */
 @HiltViewModel
-class ResetPasswordViewModel @Inject constructor(
+internal class ResetPasswordViewModel @Inject constructor(
     private val sendPasswordResetEmailUseCase: SendPasswordResetEmailUseCase
 ) : BaseViewModel<ResetPasswordState, ResetPasswordAction, ResetPasswordEvent>(ResetPasswordState()) {
 

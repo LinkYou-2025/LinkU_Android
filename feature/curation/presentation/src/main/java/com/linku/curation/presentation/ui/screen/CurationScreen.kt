@@ -51,7 +51,7 @@ private val DEFAULT_CARD_DESCRIPTIONS = listOf(
 )
 
 @Composable
-fun CurationScreen(
+internal fun CurationScreen(
     nickname: String,
     viewModel: CurationViewModel,
     onMonthlyDetailClick: (month: String, curationId: Long) -> Unit = { _, _ -> },

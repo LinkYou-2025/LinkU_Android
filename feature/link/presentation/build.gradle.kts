@@ -16,8 +16,6 @@ dependencies {
 
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
-    implementation(libs.androidx.navigation.runtime.ktx)
-    implementation(libs.androidx.navigation.compose)
 
     // Coil
     implementation(libs.coil3.coil.compose)

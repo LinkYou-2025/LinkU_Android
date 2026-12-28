@@ -17,14 +17,14 @@ import com.linku.core.designsystem.util.scaler
 import com.linku.login.presentation.ui.item.OptionButton
 import com.linku.login.presentation.ui.layout.SignUpStepLayout
 import com.linku.login.presentation.ui.layout.SignUpStepLayoutPreview
-import com.linku.login.presentation.viewmodel.SignUpViewModel
+import com.linku.login.presentation.viewmodel.SharedSignUpViewModel
 import com.linku.login.presentation.viewmodel.state.SignUpAction
 
 @Composable
 internal fun SignUpJobScreen(
     onBackClick: () -> Unit,
     onNavigateToPurpose: () -> Unit,
-    signUpViewModel: SignUpViewModel
+    signUpViewModel: SharedSignUpViewModel
 ) {
     BackHandler { onBackClick() }
 

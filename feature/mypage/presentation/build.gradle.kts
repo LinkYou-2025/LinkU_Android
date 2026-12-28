@@ -15,12 +15,11 @@ dependencies {
     implementation(project(":feature:mypage:domain"))
     testImplementation(testFixtures(project(":core:domain")))
     androidTestImplementation(testFixtures(project(":core:domain")))
-    androidTestImplementation(libs.androidx.navigation.testing)
+    androidTestImplementation(libs.androidx.navigation3.ui)
 
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.navigation.compose)
 
     // AI 요약 링크 목록의 커서 페이징 및 Compose 연동
     implementation(libs.paging.runtime)

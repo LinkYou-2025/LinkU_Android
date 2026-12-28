@@ -1,6 +1,5 @@
 package com.linku.file.presentation.deeplink
 
-import androidx.lifecycle.SavedStateHandle
 import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.error.NetworkError
 import com.linku.core.domain.preference.AuthPreference
@@ -108,7 +107,7 @@ class InvitationViewModelTest {
         )
         assertEquals(
             InvitationEvent.Failed(InvitationFailureReason.INVALID, isLoggedIn = false),
-            handleInvitation(token = null, refreshToken = null),
+            handleInvitation(token = "", refreshToken = null),
         )
         assertTrue(invitationRepository.acceptedTokens.isEmpty())
     }
@@ -138,19 +137,17 @@ class InvitationViewModelTest {
     /**
      * 초대 화면을 열어 처리한 결과로 받은 이벤트를 반환합니다.
      *
-     * @param token 화면이 받은 초대 토큰. `null`이면 인자가 없는 상태
+     * @param token 화면이 받은 초대 토큰. 링크에 토큰이 없으면 빈 문자열
      * @param refreshToken 기기에 저장된 refresh 토큰
      * @param onGetUserId 로그인한 사용자의 ID를 돌려주는 동작
      */
     private suspend fun handleInvitation(
-        token: String? = "token",
+        token: String = "token",
         refreshToken: String? = "refresh",
         onGetUserId: suspend () -> Long? = { 1L },
     ): InvitationEvent {
         val viewModel = InvitationViewModel(
-            savedStateHandle = SavedStateHandle(
-                token?.let { mapOf(InvitationRoute.ARG_TOKEN to it) }.orEmpty(),
-            ),
+            token = token,
             acceptSharedFolderInvitationUseCase = AcceptSharedFolderInvitationUseCase(
                 invitationRepository = invitationRepository,
                 folderRepository = folderRepository,

@@ -40,7 +40,7 @@ import com.linku.mypage.presentation.component.LogoutModal
 import com.linku.mypage.presentation.ui.top.bar.MypageTopBar
 
 @Composable
-fun MyPageScreen(
+internal fun MyPageScreen(
     nickname: String,
     email: String,
     isUnreadAlarmExists: Boolean,

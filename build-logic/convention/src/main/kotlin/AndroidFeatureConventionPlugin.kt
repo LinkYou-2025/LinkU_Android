@@ -26,8 +26,8 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
             "implementation"(libs.library("androidx-activity-compose"))
             "implementation"(libs.library("androidx-lifecycle-runtime-ktx"))
             "implementation"(libs.library("androidx-lifecycle-viewmodel-ktx"))
-            "implementation"(libs.library("androidx-hilt-navigation"))
-            "implementation"(libs.library("androidx-hilt-navigation-compose"))
+            "implementation"(libs.library("androidx-navigation3-runtime"))
+            "implementation"(libs.library("androidx-hilt-lifecycle-viewmodel-compose"))
 
             "testImplementation"(libs.library("junit"))
             "testImplementation"(libs.library("kotlinx-coroutines-test"))

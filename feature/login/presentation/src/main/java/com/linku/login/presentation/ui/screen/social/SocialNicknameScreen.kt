@@ -26,7 +26,7 @@ import com.linku.login.presentation.viewmodel.SocialAuthViewModel
 import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 
 @Composable
-fun SocialNicknameScreen(
+internal fun SocialNicknameScreen(
     onBackClick: () -> Unit,
     onNavigateToGender: () -> Unit,
     viewModel: SocialAuthViewModel

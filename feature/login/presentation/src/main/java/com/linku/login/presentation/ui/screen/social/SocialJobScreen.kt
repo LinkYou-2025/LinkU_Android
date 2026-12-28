@@ -22,7 +22,7 @@ import com.linku.login.presentation.viewmodel.SocialAuthViewModel
 import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 
 @Composable
-fun SocialJobScreen(
+internal fun SocialJobScreen(
     onBackClick: () -> Unit,
     onNavigateToPurpose: () -> Unit,
     viewModel: SocialAuthViewModel

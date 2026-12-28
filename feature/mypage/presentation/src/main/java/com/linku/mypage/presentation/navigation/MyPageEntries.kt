@@ -1,22 +1,36 @@
 package com.linku.mypage.presentation.navigation
 
 import android.widget.Toast
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.navigation.AppNavigator
-import com.linku.core.navigation.LinkuRoute
+import com.linku.core.navigation.LocalSharedViewModelStoreOwner
+import com.linku.core.navigation.key.AccountSettingKey
+import com.linku.core.navigation.key.AiSummaryKey
+import com.linku.core.navigation.key.AlarmListKey
+import com.linku.core.navigation.key.AlarmSettingKey
+import com.linku.core.navigation.key.ChangePasswordKey
+import com.linku.core.navigation.key.EditProfileKey
+import com.linku.core.navigation.key.FaqKey
+import com.linku.core.navigation.key.InterestSelectionKey
+import com.linku.core.navigation.key.LinkDetailKey
+import com.linku.core.navigation.key.MarketingAgreeKey
+import com.linku.core.navigation.key.MyPageAlarmSettingKey
+import com.linku.core.navigation.key.MyPageKey
+import com.linku.core.navigation.key.MyPageNoticeKey
+import com.linku.core.navigation.key.PurposeSelectionKey
+import com.linku.core.navigation.key.ServiceQuitKey
+import com.linku.core.navigation.key.TermsListKey
+import com.linku.core.navigation.sharedContentKey
+import com.linku.core.navigation.sharedViewModelParent
 import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.mypage.presentation.CustomInfoEvent
 import com.linku.mypage.presentation.EditProfileEvent
@@ -46,19 +60,17 @@ import com.linku.mypage.presentation.screen.ServiceAgreeScreen
 import com.linku.mypage.presentation.screen.ServiceQuitScreen
 
 /**
- * 마이페이지 탭과 하위 화면, 알림 설정 화면을 내비게이션 그래프에 등록합니다.
+ * 마이페이지 탭과 하위 화면, 알림 목록에서 여는 알림 설정 화면을 등록합니다.
  *
- * 다른 모듈의 화면으로는 [appNavigator]로 이동하고, 로그아웃과 탈퇴 뒤의 이동은 앱이 세션 종료를 보고 처리합니다.
- * 하위 화면은 항상 첫 화면 위에 쌓이므로, 함께 쓰는 ViewModel은 첫 화면의 백스택 항목에서 얻습니다.
+ * 로그아웃과 탈퇴 뒤의 이동은 앱이 세션 종료를 보고 처리합니다. 하위 화면은 항상 첫 화면 위에 쌓이므로, 함께
+ * 쓰는 ViewModel은 부모로 지정한 첫 화면에서 얻습니다.
  *
- * @param navigator 마이페이지 모듈 안의 화면 전환에 사용할 내비게이션 컨트롤러
- * @param appNavigator 다른 모듈의 화면으로 이동할 때 사용하는 [AppNavigator]
+ * @param navigator 화면을 열고 닫을 때 사용하는 [AppNavigator]
  */
-fun NavGraphBuilder.myPageGraph(
-    navigator: NavHostController,
-    appNavigator: AppNavigator,
-) {
-    composable(LinkuRoute.MY_PAGE) {
+fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
+    val myPageParent = sharedViewModelParent(sharedContentKey<MyPageKey>())
+
+    entry<MyPageKey>(clazzContentKey = { sharedContentKey<MyPageKey>() }) {
         val context = LocalContext.current
         val myPageViewModel: SharedMyPageViewModel = hiltViewModel()
         val state by myPageViewModel.state.collectAsStateWithLifecycle()
@@ -101,21 +113,21 @@ fun NavGraphBuilder.myPageGraph(
             myAiLinku = user?.myAiLinku ?: 0L,
             loginType = state.session.loginType,
             isHeaderLoading = user == null,
-            onNavigateAccount = { navigator.navigate(MyPageRoute.ACCOUNT) },
-            onNavigateAlarm = appNavigator::navigateToAlarm,
-            onNavigateAlarmSetting = { navigator.navigate(MyPageRoute.ALARM_SETTING) },
-            onNavigateQuit = { navigator.navigate(MyPageRoute.QUIT) },
-            onNavigateFAQ = { navigator.navigate(MyPageRoute.FAQ) },
-            onNavigateNotice = { navigator.navigate(MyPageRoute.NOTICE) },
-            onNavigateTerms = { navigator.navigate(MyPageRoute.TERMS) },
-            onNavigateAISummary = { navigator.navigate(MyPageRoute.AI_SUMMARY) },
+            onNavigateAccount = { navigator.navigate(AccountSettingKey) },
+            onNavigateAlarm = { navigator.navigate(AlarmListKey) },
+            onNavigateAlarmSetting = { navigator.navigate(MyPageAlarmSettingKey) },
+            onNavigateQuit = { navigator.navigate(ServiceQuitKey) },
+            onNavigateFAQ = { navigator.navigate(FaqKey) },
+            onNavigateNotice = { navigator.navigate(MyPageNoticeKey) },
+            onNavigateTerms = { navigator.navigate(TermsListKey) },
+            onNavigateAISummary = { navigator.navigate(AiSummaryKey) },
             onRequestLogout = { myPageViewModel.onAction(MyPageAction.OnLogoutConfirm) }
         )
     }
 
-    composable(MyPageRoute.ACCOUNT) { entry ->
+    entry<AccountSettingKey>(metadata = myPageParent) {
         val myPageViewModel: SharedMyPageViewModel =
-            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
+            hiltViewModel(LocalSharedViewModelStoreOwner.current)
         val state by myPageViewModel.state.collectAsStateWithLifecycle()
 
         LaunchedEffect(Unit) { myPageViewModel.onAction(MyPageAction.OnSubScreenEnter) }
@@ -125,17 +137,17 @@ fun NavGraphBuilder.myPageGraph(
         if (state.userInfo != null) {
             AccountSettingScreen(
                 isSocialLogin = loginType == LoginType.KAKAO || loginType == LoginType.GOOGLE,
-                onBackClick = { navigator.popBackStack() },
-                onEditProfileClick = { navigator.navigate(MyPageRoute.EDIT_PROFILE) },
-                onChangePasswordClick = { navigator.navigate(MyPageRoute.CHANGE_PASSWORD) },
-                onCustomInfoSettingClick = { navigator.navigate(MyPageRoute.PURPOSE_SELECTION) }
+                onBackClick = { navigator.goBack() },
+                onEditProfileClick = { navigator.navigate(EditProfileKey) },
+                onChangePasswordClick = { navigator.navigate(ChangePasswordKey) },
+                onCustomInfoSettingClick = { navigator.navigate(PurposeSelectionKey) }
             )
         }
     }
 
-    composable(MyPageRoute.EDIT_PROFILE) { entry ->
+    entry<EditProfileKey>(metadata = myPageParent) {
         val myPageViewModel: SharedMyPageViewModel =
-            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
+            hiltViewModel(LocalSharedViewModelStoreOwner.current)
         val context = LocalContext.current
         val myPageState by myPageViewModel.state.collectAsStateWithLifecycle()
         val editViewModel: EditProfileViewModel = hiltViewModel()
@@ -145,7 +157,7 @@ fun NavGraphBuilder.myPageGraph(
             when (event) {
                 EditProfileEvent.Saved -> {
                     Toast.makeText(context, "사용자 정보가 변경되었습니다.", Toast.LENGTH_SHORT).show()
-                    navigator.popBackStack()
+                    navigator.goBack()
                 }
 
                 is EditProfileEvent.SaveFailed ->
@@ -162,7 +174,7 @@ fun NavGraphBuilder.myPageGraph(
         val user = editState.userInfo
         if (user != null) {
             EditProfileScreen(
-                onBackClick = { navigator.popBackStack() },
+                onBackClick = { navigator.goBack() },
 //                onPickProfileImage = {
 //                    // TODO: 이미지 picker 연결
 //                },
@@ -182,9 +194,9 @@ fun NavGraphBuilder.myPageGraph(
         }
     }
 
-    composable(MyPageRoute.CHANGE_PASSWORD) { entry ->
+    entry<ChangePasswordKey>(metadata = myPageParent) {
         val myPageViewModel: SharedMyPageViewModel =
-            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
+            hiltViewModel(LocalSharedViewModelStoreOwner.current)
         val context = LocalContext.current
         val state by myPageViewModel.state.collectAsStateWithLifecycle()
 
@@ -193,27 +205,25 @@ fun NavGraphBuilder.myPageGraph(
         val user = state.userInfo
         if (user != null) {
             ChangePasswordScreen(
-                onBackClick = { navigator.popBackStack() },
+                onBackClick = { navigator.goBack() },
                 userEmail = user.email,
                 onClickFinish = { newPassword ->
                     // TODO: 새로운 비밀번호 변경 API 연결
                     Toast.makeText(context, "비밀번호가 변경되었습니다.", Toast.LENGTH_SHORT).show()
-                    navigator.popBackStack()
+                    navigator.goBack()
                 }
             )
         }
     }
 
-    composable(MyPageRoute.PURPOSE_SELECTION) {
+    entry<PurposeSelectionKey>(clazzContentKey = { sharedContentKey<PurposeSelectionKey>() }) {
         val context = LocalContext.current
         val customInfoViewModel: SharedCustomInfoViewModel = hiltViewModel()
         val state by customInfoViewModel.state.collectAsStateWithLifecycle()
 
         ObserveAsEvents(customInfoViewModel.events) { event ->
             when (event) {
-                // 빠르게 두 번 눌러도 관심사 화면이 겹쳐 쌓이지 않게 함
-                CustomInfoEvent.PurposesSaved ->
-                    navigator.navigate(MyPageRoute.INTEREST_SELECTION) { launchSingleTop = true }
+                CustomInfoEvent.PurposesSaved -> navigator.navigate(InterestSelectionKey)
 
                 is CustomInfoEvent.SaveFailed ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
@@ -232,7 +242,7 @@ fun NavGraphBuilder.myPageGraph(
         val user = state.userInfo
         if (user != null) {
             PurposeSelectionScreen(
-                onBackClick = { navigator.popBackStack() },
+                onBackClick = { navigator.goBack() },
                 initialSelected = user.purposes.mapNotNull { Purpose.fromDisplayName(it) }
                     .toSet(),
                 onNextClick = { selected ->
@@ -242,10 +252,12 @@ fun NavGraphBuilder.myPageGraph(
         }
     }
 
-    composable(MyPageRoute.INTEREST_SELECTION) { entry ->
+    entry<InterestSelectionKey>(
+        metadata = sharedViewModelParent(sharedContentKey<PurposeSelectionKey>()),
+    ) {
         val context = LocalContext.current
         val customInfoViewModel: SharedCustomInfoViewModel =
-            hiltViewModel(navigator.rememberEntry(MyPageRoute.PURPOSE_SELECTION, entry))
+            hiltViewModel(LocalSharedViewModelStoreOwner.current)
         val state by customInfoViewModel.state.collectAsStateWithLifecycle()
 
         ObserveAsEvents(customInfoViewModel.events) { event ->
@@ -254,7 +266,7 @@ fun NavGraphBuilder.myPageGraph(
                     Toast.makeText(context, "맞춤정보가 저장되었습니다.", Toast.LENGTH_SHORT).show()
                     // 맞춤정보 설정(목적) -> 맞춤정보 설정(관심사)으로 이어지는 별도 흐름이므로,
                     // 시작 지점(account)까지 모두 정리하고 계정 설정 화면으로 복귀.
-                    navigator.popBackStack(MyPageRoute.ACCOUNT, inclusive = false)
+                    navigator.goBackTo(AccountSettingKey)
                 }
 
                 is CustomInfoEvent.SaveFailed ->
@@ -274,7 +286,7 @@ fun NavGraphBuilder.myPageGraph(
         val user = state.userInfo
         if (user != null) {
             InterestSelectionScreen(
-                onBackClick = { navigator.popBackStack() },
+                onBackClick = { navigator.goBack() },
                 initialSelected = user.interests.mapNotNull { Interest.fromDisplayName(it) }
                     .toSet(),
                 onFinishClick = { selected ->
@@ -284,19 +296,19 @@ fun NavGraphBuilder.myPageGraph(
         }
     }
 
-    composable(MyPageRoute.ALARM_SETTING) { entry ->
+    entry<MyPageAlarmSettingKey>(metadata = myPageParent) {
         val notificationViewModel: SharedNotificationViewModel =
-            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
+            hiltViewModel(LocalSharedViewModelStoreOwner.current)
 
         AlarmSettingScreen(
-            onBackClick = { navigator.popBackStack() },
+            onBackClick = { navigator.goBack() },
             viewModel = notificationViewModel
         )
     }
 
-    composable(MyPageRoute.QUIT) { entry ->
+    entry<ServiceQuitKey>(metadata = myPageParent) {
         val myPageViewModel: SharedMyPageViewModel =
-            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
+            hiltViewModel(LocalSharedViewModelStoreOwner.current)
         val context = LocalContext.current
 
         ObserveAsEvents(myPageViewModel.events) { event ->
@@ -304,7 +316,7 @@ fun NavGraphBuilder.myPageGraph(
         }
 
         ServiceQuitScreen(
-            onBackClick = { navigator.popBackStack() },
+            onBackClick = { navigator.goBack() },
             onRequestQuit = { reason ->
                 if (reason.isBlank()) {
                     Toast.makeText(context, "탈퇴 사유를 입력해주세요.", Toast.LENGTH_SHORT).show()
@@ -315,27 +327,27 @@ fun NavGraphBuilder.myPageGraph(
         )
     }
 
-    composable(MyPageRoute.FAQ) {
-        FaqScreen(onBackClick = { navigator.popBackStack() })
+    entry<FaqKey> {
+        FaqScreen(onBackClick = { navigator.goBack() })
     }
 
-    composable(MyPageRoute.NOTICE) {
-        NoticeScreen(onBackClick = { navigator.popBackStack() })
+    entry<MyPageNoticeKey> {
+        NoticeScreen(onBackClick = { navigator.goBack() })
     }
 
-    composable(MyPageRoute.TERMS) {
+    entry<TermsListKey> {
         ServiceAgreeScreen(
-            onBackClick = { navigator.popBackStack() },
+            onBackClick = { navigator.goBack() },
             onMarketingAgreeClick = {
-                navigator.navigate(MyPageRoute.MARKETING_AGREE)
+                navigator.navigate(MarketingAgreeKey)
             }
         )
     }
 
-    composable(MyPageRoute.MARKETING_AGREE) { entry ->
+    entry<MarketingAgreeKey>(metadata = myPageParent) {
         val context = LocalContext.current
         val marketingViewModel: SharedMarketingAgreeViewModel =
-            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
+            hiltViewModel(LocalSharedViewModelStoreOwner.current)
         val marketingState by marketingViewModel.state.collectAsStateWithLifecycle()
 
         // 보통은 첫 화면이 이미 불러와 무시되고, 이 화면부터 복원되면 여기서 조회함
@@ -354,7 +366,7 @@ fun NavGraphBuilder.myPageGraph(
         }
 
         MarketingAgreeScreen(
-            onBackClick = { navigator.popBackStack() },
+            onBackClick = { navigator.goBack() },
             isChecked = marketingState.isAgreed,
             onToggleClick = {
                 marketingViewModel.onAction(MarketingAgreeAction.ToggleMarketingAgree)
@@ -363,30 +375,20 @@ fun NavGraphBuilder.myPageGraph(
     }
 
     // AI 요약 링크 목록은 전용 ViewModel이 전체/카테고리별 Paging 요청을 관리합니다.
-    composable(MyPageRoute.AI_SUMMARY) {
+    entry<AiSummaryKey> {
         AILinkuListRoute(
-            onBack = { navigator.popBackStack() },
-            onNavigateToLinkDetail = appNavigator::navigateToLinkDetail,
+            onBack = { navigator.goBack() },
+            onNavigateToLinkDetail = { userLinkuId -> navigator.navigate(LinkDetailKey(userLinkuId)) },
         )
     }
 
-    composable(LinkuRoute.ALARM_SETTING) {
+    // 알림 목록은 마이페이지 밖에서도 열리므로 부모 없이 자기 ViewModel을 사용
+    entry<AlarmSettingKey> {
         val notificationViewModel: SharedNotificationViewModel = hiltViewModel()
 
         AlarmSettingScreen(
-            onBackClick = { navigator.popBackStack() },
+            onBackClick = { navigator.goBack() },
             viewModel = notificationViewModel
         )
     }
 }
-
-/**
- * 함께 쓰는 ViewModel을 얻을 기준 화면의 백스택 항목을 기억합니다.
- *
- * @param route 기준 화면의 경로. 현재 화면보다 아래에 쌓여 있어야 함
- * @param entry 현재 화면의 백스택 항목. 화면이 닫히는 동안 다시 찾지 않도록 기억의 기준으로 사용
- * @return 기준 화면의 백스택 항목
- */
-@Composable
-private fun NavHostController.rememberEntry(route: String, entry: NavBackStackEntry): NavBackStackEntry =
-    remember(entry) { getBackStackEntry(route) }

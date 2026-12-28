@@ -1,6 +1,5 @@
 package com.linku.curation.presentation.viewModel
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.linku.curation.domain.model.LinkType
 import com.linku.curation.domain.model.RecommendLink
@@ -10,28 +9,30 @@ import com.linku.curation.domain.usecase.MonthlyCurationDetailedUseCase
 import com.linku.curation.presentation.viewModel.action.CurationDetailAction
 import com.linku.curation.presentation.viewModel.event.CurationDetailEvent
 import com.linku.curation.presentation.viewModel.state.CurationDetailState
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * 월간 큐레이션 상세를 조회하고 추천 링크를 여는 방법을 정하는 ViewModel입니다.
  *
  * @param monthlyCurationDetailedUseCase 월간 큐레이션 상세를 조회
  * @param userRepository 상세를 조회하지 않을 때 표시할 닉네임을 조회
- * @param savedStateHandle 이동 경로로 전달받은 `month`와 `curationId`
+ * @param month 조회할 월 (`yyyy-MM` 형식)
+ * @param curationId 조회할 큐레이션 ID. `0L`이면 상세를 조회하지 않음
  */
-@HiltViewModel
-class CurationDetailViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = CurationDetailViewModel.Factory::class)
+internal class CurationDetailViewModel @AssistedInject constructor(
     private val monthlyCurationDetailedUseCase: MonthlyCurationDetailedUseCase,
     private val userRepository: UserRepository,
-    savedStateHandle: SavedStateHandle
+    @Assisted month: String,
+    @Assisted private val curationId: Long,
 ) : BaseViewModel<CurationDetailState, CurationDetailAction, CurationDetailEvent>(
     // 로딩 중에도 제목을 그릴 수 있도록 월을 초기 상태에 넣음
-    CurationDetailState(month = savedStateHandle.get<String>("month").orEmpty())
+    CurationDetailState(month = month)
 ) {
-
-    private val curationId = savedStateHandle.get<Long>("curationId") ?: 0L
 
     init {
         loadCurationDetail(curationId, state.value.month)
@@ -107,4 +108,9 @@ class CurationDetailViewModel @Inject constructor(
         }
     }
 
+    /** 이동 인자를 받아 ViewModel을 만드는 팩토리입니다. */
+    @AssistedFactory
+    interface Factory {
+        fun create(month: String, curationId: Long): CurationDetailViewModel
+    }
 }

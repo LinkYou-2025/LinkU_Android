@@ -1,6 +1,5 @@
 package com.linku.link.presentation.viewmodel
 
-import androidx.lifecycle.SavedStateHandle
 import com.linku.core.domain.model.CategoryColorList
 import com.linku.core.domain.model.TempImageFile
 import com.linku.core.domain.model.UserInfo
@@ -12,7 +11,6 @@ import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.collectValues
 import com.linku.core.domain.testing.unsupported
 import com.linku.core.domain.usecase.FakeUserRepository
-import com.linku.link.presentation.navigation.LinkRoute
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -40,7 +38,7 @@ class LinkDetailViewModelTest {
     private var userInfoResult: Result<UserInfo> = Result.success(userInfo(jobId = 2L))
 
     private fun TestScope.createViewModel() = LinkDetailViewModel(
-        savedStateHandle = SavedStateHandle(mapOf(LinkRoute.ARG_USER_LINKU_ID to LINK_ID)),
+        userLinkuId = LINK_ID,
         linkuRepository = linkuRepository,
         userRepository = FakeUserRepository(onGetUserInfo = { userInfoResult }),
         authPreference = object : AuthPreference by unsupported() {

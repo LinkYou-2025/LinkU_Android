@@ -51,8 +51,6 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.android)
     androidTestImplementation(libs.androidx.compose.testing)
 
-    implementation(libs.androidx.navigation.compose)
-
     implementation(libs.androidx.browser)
 
     // SharedPreference

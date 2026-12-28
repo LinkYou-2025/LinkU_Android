@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,7 +60,7 @@ import com.linku.login.presentation.viewmodel.state.LoginAction
 import com.linku.login.presentation.viewmodel.state.LoginState
 
 @Composable
-fun EmailLoginScreen(
+internal fun EmailLoginScreen(
     loginViewModel: LoginViewModel? = null,
     showRecoverModal: Boolean = false,
     onDismissRecoverModal: () -> Unit = {},
@@ -82,15 +81,6 @@ fun EmailLoginScreen(
     val containerSize = windowInfo.containerSize
     val containerWidthDp = with(density) { containerSize.width.toDp() }
     val containerHeightDp = with(density) { containerSize.height.toDp() }
-
-    // loginViewModel은 auth_graph 전체에 스코프돼 있어 이 화면을 벗어나도(뒤로가기, 회원가입/
-    // 비밀번호 재설정 이동 등) 입력값이 그대로 남아있음. 이 화면이 컴포지션에서 사라질 때
-    // 이메일/비밀번호를 초기화해서, 다시 들어왔을 때 이전 입력값이 보이지 않게 한다.
-    DisposableEffect(Unit) {
-        onDispose {
-            loginViewModel?.onAction(LoginAction.ClearInput)
-        }
-    }
 
     val isEmailValid = Patterns.EMAIL_ADDRESS.matcher(uiState.email).matches()
     val isFormValid = uiState.email.isNotBlank() && uiState.password.isNotBlank() && isEmailValid

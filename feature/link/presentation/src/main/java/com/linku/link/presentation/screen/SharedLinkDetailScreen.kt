@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SharedLinkDetailScreen(
+internal fun SharedLinkDetailScreen(
     linkTitle: String,
     linkUrl: String,
     imageUrl: String?,

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,27 +26,20 @@ import com.linku.login.presentation.ui.item.PasswordRuleItem
 import com.linku.login.presentation.ui.item.WrongRuleItem
 import com.linku.login.presentation.ui.layout.SignUpStepLayout
 import com.linku.login.presentation.ui.layout.SignUpStepLayoutPreview
-import com.linku.login.presentation.viewmodel.SignUpViewModel
+import com.linku.login.presentation.viewmodel.SharedSignUpViewModel
 import com.linku.login.presentation.viewmodel.state.SignUpAction
 
 @Composable
 internal fun SignUpPasswordScreen(
     onBackClick: () -> Unit,
     onNavigateToNickname: () -> Unit,
-    signUpViewModel: SignUpViewModel
+    signUpViewModel: SharedSignUpViewModel
 ) {
     BackHandler { onBackClick() }
 
     val colorTheme = MaterialTheme.linkuColors
     val passwordUiState by signUpViewModel.state.collectAsStateWithLifecycle()
     val passwordState = passwordUiState.passwordStep
-
-
-    // 화면 재진입시 리셋.
-    LaunchedEffect(Unit) {
-        signUpViewModel.onAction(SignUpAction.PasswordChanged(""))
-        signUpViewModel.onAction(SignUpAction.ConfirmPasswordChanged(""))
-    }
 
     var isPasswordFocused by remember { mutableStateOf(false) }
     var isConfirmFocused by remember { mutableStateOf(false) }

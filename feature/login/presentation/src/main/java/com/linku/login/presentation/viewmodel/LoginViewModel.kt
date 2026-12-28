@@ -28,7 +28,7 @@ import timber.log.Timber
  * @param clearAuthSessionUseCase 임시로 저장한 인증 정보를 정리
  */
 @HiltViewModel
-open class LoginViewModel @Inject constructor(
+internal open class LoginViewModel @Inject constructor(
     private val loginWithEmailUseCase: LoginWithEmailUseCase,
     private val recoverAccountUseCase: RecoverAccountUseCase,
     private val clearAuthSessionUseCase: ClearAuthSessionUseCase,
@@ -42,7 +42,6 @@ open class LoginViewModel @Inject constructor(
         when (action) {
             is LoginAction.EmailChanged -> onEmailChanged(action.email)
             is LoginAction.PasswordChanged -> onPasswordChanged(action.password)
-            LoginAction.ClearInput -> clearInput()
             LoginAction.LoginClicked -> login()
             LoginAction.RecoverAccountClicked -> recoverAccount()
             LoginAction.KeepWithdrawnClicked -> keepWithdrawn()
@@ -64,15 +63,6 @@ open class LoginViewModel @Inject constructor(
         if (state.value.loginStatus is LoginStatus.Error) {
             updateState { copy(loginStatus = LoginStatus.Idle) }
         }
-    }
-
-    /**
-     * EmailLoginScreen을 벗어날 때(뒤로가기, 회원가입/비밀번호 재설정 이동 등) 호출됨.
-     * loginViewModel은 auth_graph 전체에 스코프돼 있어 화면을 나가도 값이 그대로 남아있으므로,
-     * 다시 이메일 로그인 화면에 들어왔을 때 이전에 입력했던 이메일/비밀번호가 보이지 않도록 초기화한다.
-     */
-    private fun clearInput() {
-        updateState { copy(email = "", password = "", loginStatus = LoginStatus.Idle) }
     }
 
     /** 입력된 이메일과 비밀번호로 로그인을 요청합니다. 비어 있으면 요청하지 않고 오류를 표시합니다. */

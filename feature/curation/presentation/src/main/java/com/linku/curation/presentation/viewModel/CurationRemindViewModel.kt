@@ -15,7 +15,7 @@ import javax.inject.Inject
  * @param curationRepository 미열람 링크를 조회
  */
 @HiltViewModel
-class CurationRemindViewModel @Inject constructor(
+internal class CurationRemindViewModel @Inject constructor(
     private val curationRepository: CurationRepository,
 ) : BaseViewModel<CurationRemindState, Nothing, CurationRemindEvent>(CurationRemindState()) {
 

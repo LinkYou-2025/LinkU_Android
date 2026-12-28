@@ -65,7 +65,7 @@ private val quitReasons = listOf(
 )
 
 @Composable
-fun ServiceQuitScreen(
+internal fun ServiceQuitScreen(
     onBackClick: () -> Unit,
     onRequestQuit: (reason: String) -> Unit
 ) {

@@ -51,7 +51,7 @@ import timber.log.Timber
  * @property getRecentLoginTypeUseCase 마지막으로 로그인했던 수단을 조회합니다.
  */
 @HiltViewModel
-class SocialAuthViewModel @Inject constructor(
+internal class SocialAuthViewModel @Inject constructor(
     private val loginWithKakaoUseCase: LoginWithKakaoUseCase,
     private val loginWithGoogleUseCase: LoginWithGoogleUseCase,
     private val completeSocialProfileUseCase: CompleteSocialProfileUseCase,
@@ -75,6 +75,9 @@ class SocialAuthViewModel @Inject constructor(
     /** 가입 최종 트랜잭션 확정 시 어떤 채널로 연동했는지 동기화하기 위한 소셜 공급자 유형 플래그입니다. */
     private var currentSocialProvider: LoginType = LoginType.NONE
 
+    /** 가입을 마칠 때 보낼 소셜 토큰. 상태에 두면 로그에 남을 수 있어 따로 보관함 */
+    private var socialToken: String = ""
+
     init {
         observeNicknameQuery()
         loadRecentLoginType()
@@ -96,8 +99,8 @@ class SocialAuthViewModel @Inject constructor(
             is SocialAuthAction.JobChanged -> updateForm { it.copy(job = action.job) }
             is SocialAuthAction.PurposeToggled -> togglePurpose(action.purpose)
             is SocialAuthAction.InterestToggled -> toggleInterest(action.interest)
-            is SocialAuthAction.CompleteProfileClicked ->
-                completeSocialProfile(action.socialToken, action.loginType)
+            is SocialAuthAction.SignUpStarted -> startSignUp(action.socialToken, action.loginType)
+            SocialAuthAction.CompleteProfileClicked -> completeSocialProfile()
         }
     }
 
@@ -109,6 +112,12 @@ class SocialAuthViewModel @Inject constructor(
             val recentLoginType = getRecentLoginTypeUseCase()
             updateState { copy(recentLoginType = recentLoginType) }
         }
+    }
+
+    /** 약관 동의를 마친 소셜 가입의 토큰과 로그인 수단을 보관합니다. */
+    private fun startSignUp(socialToken: String, loginType: LoginType) {
+        this.socialToken = socialToken
+        currentSocialProvider = loginType
     }
 
     private fun updateForm(update: (SocialLoginForm) -> SocialLoginForm) {
@@ -342,12 +351,10 @@ class SocialAuthViewModel @Inject constructor(
     /**
      * 입력 수집된 온보딩 성향 프로필 폼 패키지를 취합하여 서버에 소셜 프로필 설정 완성 처리를 최종 확정 요청합니다.
      *
-     * @param loginType 로그인 화면에서 인증에 사용한 소셜 공급자(카카오/구글). 이 화면은 로그인 화면과
-     * 다른 nav graph(`social_auth_graph`)에 속해 별도의 [SocialAuthViewModel] 인스턴스를 쓰기 때문에,
-     * 로그인 시점에 세팅된 `currentSocialProvider`를 그대로 참조할 수 없음(항상 초기값 [LoginType.NONE]).
-     * 그래서 로그인 단계에서 `SavedStateHandle`로 넘겨받은 값을 파라미터로 명시적으로 전달받음.
+     * 토큰과 로그인 수단은 약관 동의를 마칠 때 [startSignUp]으로 받은 값을 사용합니다.
      */
-    private fun completeSocialProfile(socialToken: String, loginType: LoginType) {
+    private fun completeSocialProfile() {
+        val loginType = currentSocialProvider
         val form = state.value.socialLoginForm
         if (form.nickname.isBlank() || state.value.nicknameCheckState != NicknameCheckState.Available) {
             Timber.tag(TAG).w("필수 가입 온보딩 명세 누락 우회 차단 예외 발생")

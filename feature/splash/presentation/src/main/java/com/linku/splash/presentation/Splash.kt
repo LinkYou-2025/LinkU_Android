@@ -45,7 +45,7 @@ import timber.log.Timber
  * @param onNavigateToLogin 자동 로그인할 수 없을 때의 콜백
  */
 @Composable
-fun Splash(
+internal fun Splash(
     onNavigateToHome: () -> Unit,
     onNavigateToLogin: () -> Unit,
 ) {

@@ -50,7 +50,7 @@ private val EXTRA_GAP = 20.dp
 // 서비스 이용 약관
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ServiceTermsScreen(
+internal fun ServiceTermsScreen(
     alreadyAgreed: Boolean = false,
     onAgreeClicked: () -> Unit,
     onBackClicked: () -> Unit

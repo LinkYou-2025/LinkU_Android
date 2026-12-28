@@ -10,32 +10,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
+import com.linku.core.navigation.key.TabKey
 import com.linku.findActivity
-import com.linku.core.navigation.LinkuRoute
 
+/**
+ * 탭의 첫 화면에서 더 돌아갈 곳이 없으면 뒤로 가기를 두 번 눌러야 앱을 나가게 합니다.
+ *
+ * `NavDisplay`보다 먼저 호출해야 화면이 처리하지 않은 뒤로 가기만 받습니다.
+ *
+ * @param appState 현재 화면을 제공하고 뒤로 이동할 [AppState]
+ */
 @Composable
-fun DoubleBackToExitIfTop(
-    navigator: NavHostController,
-    topLevelRoutes: Set<String> = setOf(
-        LinkuRoute.HOME,
-        LinkuRoute.FILE,
-        LinkuRoute.CURATION,
-        LinkuRoute.MY_PAGE, // 최상위 탭만 넣으세요
-    )
-) {
+internal fun DoubleBackToExitIfTop(appState: AppState) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     var lastBackPressed by rememberSaveable { mutableLongStateOf(0L) }
 
-    val currentBackStackEntry by navigator.currentBackStackEntryAsState()
-    val currentRoute = currentBackStackEntry?.destination?.route
+    BackHandler(enabled = appState.navigation.currentKey is TabKey) {
+        // 돌아갈 화면이 남아 있으면 앱을 나가지 않음
+        if (appState.navigator.goBack()) return@BackHandler
 
-    val enabled = currentRoute in topLevelRoutes &&
-            navigator.previousBackStackEntry?.destination?.route !in topLevelRoutes
-
-    BackHandler(enabled = enabled) {
         val now = System.currentTimeMillis()
         if (now - lastBackPressed < 2000L) {
             activity?.finish()

@@ -1,42 +1,40 @@
 package com.linku.link.presentation.viewmodel
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.CategoryRepository
 import com.linku.core.domain.repository.LinkuRepository
 import com.linku.core.domain.repository.UserRepository
 import com.linku.core.presentation.mvi.BaseViewModel
-import com.linku.link.presentation.navigation.LinkRoute
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
 
 /**
  * 링크 하나의 상세를 조회하고 수정하거나 삭제하는 ViewModel입니다.
  *
- * 상세 화면의 백스택 항목마다 하나씩 만들어지며, 이동 인자로 받은 링크만 다룹니다.
+ * 상세 화면이 스택에 쌓일 때마다 하나씩 만들어지며, 이동 인자로 받은 링크만 다룹니다.
  *
- * @param savedStateHandle 이동 인자인 사용자 링크 ID를 제공
+ * @param userLinkuId 다룰 사용자 링크 ID
  * @param linkuRepository 링크를 조회, 수정, 삭제
  * @param userRepository 상황 후보를 정할 사용자의 직업을 조회
  * @param authPreference 직업을 조회할 사용자 ID를 제공
  * @param categoryRepository 수정할 때 고를 카테고리를 조회
  */
-@HiltViewModel
-internal class LinkDetailViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+@HiltViewModel(assistedFactory = LinkDetailViewModel.Factory::class)
+internal class LinkDetailViewModel @AssistedInject constructor(
+    @Assisted private val userLinkuId: Long,
     private val linkuRepository: LinkuRepository,
     private val userRepository: UserRepository,
     private val authPreference: AuthPreference,
     private val categoryRepository: CategoryRepository,
 ) : BaseViewModel<LinkDetailState, LinkDetailAction, LinkDetailEvent>(LinkDetailState()) {
-
-    private val userLinkuId: Long = checkNotNull(savedStateHandle[LinkRoute.ARG_USER_LINKU_ID])
 
     private var detailJob: Job? = null
 
@@ -194,5 +192,11 @@ internal class LinkDetailViewModel @Inject constructor(
                 updateState { copy(isDeleting = false) }
             }
         }
+    }
+
+    /** 이동 인자를 받아 ViewModel을 만드는 팩토리입니다. */
+    @AssistedFactory
+    interface Factory {
+        fun create(userLinkuId: Long): LinkDetailViewModel
     }
 }

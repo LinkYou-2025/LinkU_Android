@@ -12,14 +12,14 @@ import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.designsystem.icon.iconPainter
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.login.presentation.ui.layout.SignUpSelectionLayout
-import com.linku.login.presentation.viewmodel.SignUpViewModel
+import com.linku.login.presentation.viewmodel.SharedSignUpViewModel
 import com.linku.login.presentation.viewmodel.state.SignUpAction
 
 @Composable
 internal fun InterestPurposeScreen(
     onBackClick: () -> Unit,
     onNavigateToInterest: () -> Unit,
-    signUpViewModel: SignUpViewModel
+    signUpViewModel: SharedSignUpViewModel
 ) {
     BackHandler { onBackClick() }
 

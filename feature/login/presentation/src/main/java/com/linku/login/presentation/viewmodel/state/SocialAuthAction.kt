@@ -51,13 +51,16 @@ sealed interface SocialAuthAction {
     data class InterestToggled(val interest: Interest) : SocialAuthAction
 
     /**
-     * 관심사 단계의 "완료" 클릭. 소셜 가입 완료를 요청
+     * 필수 약관에 동의하고 소셜 가입을 시작
      *
      * @property socialToken 로그인 단계에서 받은 임시 토큰
      * @property loginType 인증에 사용한 소셜 공급자
      */
-    data class CompleteProfileClicked(
+    data class SignUpStarted(
         val socialToken: String,
         val loginType: LoginType,
     ) : SocialAuthAction
+
+    /** 관심사 단계의 "완료" 클릭. 소셜 가입 완료를 요청 */
+    data object CompleteProfileClicked : SocialAuthAction
 }

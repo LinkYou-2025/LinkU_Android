@@ -1,29 +1,29 @@
 package com.linku.curation.presentation.viewModel
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.curation.domain.usecase.CurationKeywordUseCase
 import com.linku.curation.presentation.viewModel.event.CurationKeywordEvent
 import com.linku.curation.presentation.viewModel.state.CurationKeywordState
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * 이번 달 관심 키워드를 조회하는 ViewModel입니다.
  *
  * @param curationKeywordUseCase 월별 관심 키워드를 조회
- * @param savedStateHandle 이동 경로로 전달받은 `month`
+ * @param month 키워드를 조회할 월 (`yyyy-MM` 형식)
  */
-@HiltViewModel
-class CurationKeywordViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = CurationKeywordViewModel.Factory::class)
+internal class CurationKeywordViewModel @AssistedInject constructor(
     private val curationKeywordUseCase: CurationKeywordUseCase,
-    private val savedStateHandle: SavedStateHandle
+    @Assisted month: String,
 ) : BaseViewModel<CurationKeywordState, Nothing, CurationKeywordEvent>(CurationKeywordState()) {
 
     init {
-        val month = savedStateHandle.get<String>("month").orEmpty()
         loadKeyWords(month)
     }
 
@@ -55,4 +55,9 @@ class CurationKeywordViewModel @Inject constructor(
         }
     }
 
+    /** 이동 인자를 받아 ViewModel을 만드는 팩토리입니다. */
+    @AssistedFactory
+    interface Factory {
+        fun create(month: String): CurationKeywordViewModel
+    }
 }

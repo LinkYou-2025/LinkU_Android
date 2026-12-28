@@ -20,11 +20,13 @@ import timber.log.Timber
 /**
  * 회원가입에 쓸 이메일의 인증 코드를 보내고 확인하는 ViewModel입니다.
  *
+ * 이메일 로그인 화면이 가지며, 인증 단계를 벗어났다가 돌아와도 입력이 유지됩니다.
+ *
  * @param sendEmailCodeUseCase 인증 코드 발송을 요청
  * @param verifyEmailCodeUseCase 입력한 인증 코드의 확인을 요청
  */
 @HiltViewModel
-internal class EmailAuthViewModel @Inject constructor(
+internal class SharedEmailAuthViewModel @Inject constructor(
     private val sendEmailCodeUseCase: SendEmailCodeUseCase,
     private val verifyEmailCodeUseCase: VerifyEmailCodeUseCase,
 ) : BaseViewModel<EmailAuthState, EmailAuthAction, EmailAuthEvent>(EmailAuthState()) {
@@ -72,7 +74,8 @@ internal class EmailAuthViewModel @Inject constructor(
                     isCodeSent = true,
                     verificationFailCount = 0,
                     codeError = null,
-                    isCodeExpired = false
+                    isCodeExpired = false,
+                    isVerifySuccess = false
                 )
             }
 
@@ -162,6 +165,12 @@ internal class EmailAuthViewModel @Inject constructor(
     private fun verifyEmailCode() {
         val email = state.value.email.trim()
         val code = state.value.code.trim()
+
+        // 인증을 마친 뒤 뒤로 돌아온 경우. 쓴 코드로는 다시 인증할 수 없으므로 바로 다음 단계로 이동
+        if (state.value.isVerifySuccess) {
+            sendEvent(EmailAuthEvent.NavigateToPassword(email))
+            return
+        }
 
         // 인증 코드 누락 방어
         if (code.isBlank()) {

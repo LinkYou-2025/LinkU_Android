@@ -31,14 +31,14 @@ import timber.log.Timber
 /**
  * 이메일 회원가입의 여러 단계에서 입력을 모으고 가입을 요청하는 ViewModel입니다.
  *
- * 로그인 그래프 전체에서 한 인스턴스를 공유하므로 단계를 오가도 입력값이 유지됩니다.
+ * 이메일 로그인 화면이 가지며 모든 가입 단계가 함께 쓰므로 단계를 오가도 입력값이 유지됩니다.
  *
  * @param checkNicknameUseCase 닉네임 중복 여부를 확인
  * @param signUpWithEmailUseCase 회원가입을 요청하고 로그인 세션을 저장
  * @param analyticsLogger 회원가입 완료 이벤트를 기록
  */
 @HiltViewModel
-internal class SignUpViewModel @Inject constructor(
+internal class SharedSignUpViewModel @Inject constructor(
     private val checkNicknameUseCase: CheckNicknameUseCase,
     private val signUpWithEmailUseCase: SignUpWithEmailUseCase,
     private val analyticsLogger: AnalyticsLogger,
@@ -182,7 +182,7 @@ internal class SignUpViewModel @Inject constructor(
                     updateState {
                         copy(nicknameStep = nicknameStep.copy(nicknameCheckState = nextCheckState))
                     }
-                    Timber.tag("SignUpViewModel").e(error, "닉네임 중복 체크 실패")
+                    Timber.tag("SharedSignUpViewModel").e(error, "닉네임 중복 체크 실패")
                 }
             )
         }
@@ -266,7 +266,7 @@ internal class SignUpViewModel @Inject constructor(
                     termsMap = termsMap
                 ).foldApp(
                     onSuccess = { result ->
-                        Timber.tag("SignUpViewModel").d("[회원가입 성공] userId=${result.userId}")
+                        Timber.tag("SharedSignUpViewModel").d("[회원가입 성공] userId=${result.userId}")
                         // 회원가입 응답 토큰으로 자동 로그인 세션 저장까지 리포지토리에서 이미 끝난 상태.
                         analyticsLogger.log(AnalyticsEvent.SignUp(SignUpMethod.EMAIL))
                         updateState { copy(signUpStatus = SignUpStatus.Success) }
@@ -275,7 +275,7 @@ internal class SignUpViewModel @Inject constructor(
                     onFailure = { error ->
                         updateState { copy(signUpStatus = SignUpStatus.Error(error.displayMessage)) }
                         sendEvent(SignUpEvent.ShowToast(error.displayMessage))
-                        Timber.tag("SignUpViewModel").e("회원가입 실패: ${error.displayMessage}")
+                        Timber.tag("SharedSignUpViewModel").e("회원가입 실패: ${error.displayMessage}")
                     }
                 )
             } finally {

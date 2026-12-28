@@ -3,14 +3,19 @@ package com.linku.mypage.presentation.navigation
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.navigation.compose.ComposeNavigator
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.testing.TestNavHostController
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.Interest
@@ -20,7 +25,14 @@ import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.FakeAlarmRepository
 import com.linku.core.domain.testing.unsupported
 import com.linku.core.domain.usecase.FakeUserRepository
-import com.linku.core.navigation.LinkuRoute
+import com.linku.core.navigation.AppNavigator
+import com.linku.core.navigation.LocalSharedViewModelStoreOwner
+import com.linku.core.navigation.key.InterestSelectionKey
+import com.linku.core.navigation.key.MyPageKey
+import com.linku.core.navigation.key.PurposeSelectionKey
+import com.linku.core.navigation.key.ServiceQuitKey
+import com.linku.core.navigation.rememberNavigationEntries
+import com.linku.core.navigation.rememberNavigationState
 import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.mypage.domain.usecase.LogoutUseCase
 import com.linku.mypage.presentation.CustomInfoEvent
@@ -47,15 +59,15 @@ import org.junit.runner.RunWith
 /**
  * 겹쳐 쌓인 두 화면이 ViewModel을 함께 쓸 때, 보이는 화면만 이벤트를 한 번 처리하는지 검증합니다.
  *
- * 화면은 비워 두고 ViewModel과 이벤트 수집, 백스택은 실제 구현을 씁니다.
+ * 화면은 비워 두고 ViewModel과 이벤트 수집, 화면의 부모와 백스택은 실제 구현을 씁니다.
  */
 @RunWith(AndroidJUnit4::class)
 class SharedViewModelEventsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /** 이벤트를 받은 화면의 경로와 받은 이벤트를 순서대로 기록한 목록 */
-    private val received = mutableListOf<Pair<String, Any>>()
+    /** 이벤트를 받은 화면의 키와 받은 이벤트를 순서대로 기록한 목록 */
+    private val received = mutableListOf<Pair<NavKey, Any>>()
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val userRepository = FakeUserRepository(onGetUserInfo = { Result.success(savedInfo) })
@@ -72,35 +84,30 @@ class SharedViewModelEventsTest {
         }
     }
 
-    private lateinit var navigator: TestNavHostController
+    private lateinit var navigator: AppNavigator
+    private lateinit var myPageViewModel: SharedMyPageViewModel
+    private lateinit var customInfoViewModel: SharedCustomInfoViewModel
 
     @Before
-    fun setUp() {
-        compose.runOnUiThread {
-            navigator = TestNavHostController(compose.activity).apply {
-                navigatorProvider.addNavigator(ComposeNavigator())
-            }
+    fun setUp() = compose.setContent {
+        val navigation = rememberNavigationState(MyPageKey)
+        navigator = remember(navigation) { AppNavigator(navigation) }
+        val registered = remember(navigator) {
+            entryProvider<NavKey> { myPageEntries(navigator) }
         }
-        compose.setContent {
-            NavHost(
-                navController = navigator,
-                startDestination = LinkuRoute.MY_PAGE,
-                enterTransition = { EnterTransition.None },
-                exitTransition = { ExitTransition.None },
-            ) {
-                // 두 화면 모두 아래쪽 화면의 백스택 항목에서 ViewModel을 얻음
-                listOf(LinkuRoute.MY_PAGE, MyPageRoute.QUIT).forEach { route ->
-                    composable(route) {
-                        ObserveAsEvents(myPageViewModel().events) { received += route to it }
-                    }
+
+        NavDisplay(
+            // 화면의 구분자와 부모는 등록된 값을 그대로 쓰고 내용만 이벤트 수집으로 바꿈
+            entries = rememberNavigationEntries(navigation) { key ->
+                val entry = registered(key)
+                NavEntry(key, contentKey = entry.contentKey, metadata = entry.metadata) {
+                    EventCollector(key)
                 }
-                listOf(MyPageRoute.PURPOSE_SELECTION, MyPageRoute.INTEREST_SELECTION).forEach { route ->
-                    composable(route) {
-                        ObserveAsEvents(customInfoViewModel().events) { received += route to it }
-                    }
-                }
-            }
-        }
+            },
+            transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+            popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+            onBack = { navigator.goBack() },
+        )
     }
 
     @After
@@ -109,18 +116,18 @@ class SharedViewModelEventsTest {
     @Test
     fun 단계별_저장_결과는_저장을_요청한_화면만_한_번_받는다() {
         userRepository.onUpdateUserInfo = { Result.success(Unit) }
-        open(MyPageRoute.PURPOSE_SELECTION)
+        open(PurposeSelectionKey)
 
         send(CustomInfoAction.OnPurposesSubmit(setOf(Purpose.WORK)))
-        val purposesSaved = MyPageRoute.PURPOSE_SELECTION to CustomInfoEvent.PurposesSaved
+        val purposesSaved = PurposeSelectionKey to CustomInfoEvent.PurposesSaved
         assertReceived(purposesSaved)
 
         // 새로 열린 화면이 앞 단계의 결과를 다시 받지 않아야 함
-        open(MyPageRoute.INTEREST_SELECTION)
+        open(InterestSelectionKey)
         assertReceived(purposesSaved)
 
         send(CustomInfoAction.OnInterestsSubmit(setOf(Interest.DESIGN)))
-        val interestsSaved = MyPageRoute.INTEREST_SELECTION to CustomInfoEvent.InterestsSaved
+        val interestsSaved = InterestSelectionKey to CustomInfoEvent.InterestsSaved
         assertReceived(purposesSaved, interestsSaved)
 
         // 아래에 가려졌던 화면도 돌아온 뒤 뒤늦게 받지 않아야 함
@@ -132,15 +139,15 @@ class SharedViewModelEventsTest {
     fun 저장이_끝나기_전에_이전_화면으로_돌아가면_이전_화면이_실패를_한_번_알린다() {
         val response = CompletableDeferred<Result<Unit>>()
         userRepository.onUpdateUserInfo = { response.await() }
-        open(MyPageRoute.PURPOSE_SELECTION)
-        open(MyPageRoute.INTEREST_SELECTION)
+        open(PurposeSelectionKey)
+        open(InterestSelectionKey)
 
         send(CustomInfoAction.OnInterestsSubmit(setOf(Interest.DESIGN)))
         goBack()
         assertTrue(received.isEmpty())
 
         compose.runOnIdle { response.complete(Result.failure(IllegalStateException("저장 실패"))) }
-        assertReceived(MyPageRoute.PURPOSE_SELECTION to CustomInfoEvent.SaveFailed("저장 실패"))
+        assertReceived(PurposeSelectionKey to CustomInfoEvent.SaveFailed("저장 실패"))
     }
 
     @Test
@@ -148,15 +155,15 @@ class SharedViewModelEventsTest {
         userRepository.onLogout = { Result.failure(IllegalStateException("로그아웃 실패")) }
         userRepository.onDeleteUser = { Result.failure(IllegalStateException("탈퇴 실패")) }
 
-        compose.runOnIdle { myPageViewModel().onAction(MyPageAction.OnLogoutConfirm) }
+        compose.runOnIdle { myPageViewModel.onAction(MyPageAction.OnLogoutConfirm) }
         compose.waitForIdle()
-        assertEquals(listOf(LinkuRoute.MY_PAGE), received.map { it.first })
+        assertEquals(listOf<NavKey>(MyPageKey), received.map { it.first })
         assertTrue(received.last().second is MyPageEvent.LogoutFailed)
 
-        open(MyPageRoute.QUIT)
-        compose.runOnIdle { myPageViewModel().onAction(MyPageAction.OnWithdrawalConfirm("사유")) }
+        open(ServiceQuitKey)
+        compose.runOnIdle { myPageViewModel.onAction(MyPageAction.OnWithdrawalConfirm("사유")) }
         compose.waitForIdle()
-        assertEquals(listOf(LinkuRoute.MY_PAGE, MyPageRoute.QUIT), received.map { it.first })
+        assertEquals(listOf(MyPageKey, ServiceQuitKey), received.map { it.first })
         assertTrue(received.last().second is MyPageEvent.WithdrawalFailed)
 
         goBack()
@@ -165,31 +172,54 @@ class SharedViewModelEventsTest {
 
     // ===== 이동과 확인 =====
 
-    private fun customInfoViewModel(): SharedCustomInfoViewModel =
-        sharedProvider(MyPageRoute.PURPOSE_SELECTION)[SharedCustomInfoViewModel::class.java]
+    /**
+     * 화면마다 앱과 같은 ViewModel을 얻어, 받은 이벤트만 기록하는 빈 화면입니다.
+     *
+     * @param key 그릴 화면의 키
+     */
+    @Composable
+    private fun EventCollector(key: NavKey) {
+        when (key) {
+            // 첫 화면은 자기 ViewModel을, 위에 쌓인 화면은 부모의 ViewModel을 씀
+            MyPageKey, ServiceQuitKey -> {
+                myPageViewModel = sharedProvider(ownsViewModel = key == MyPageKey)[SharedMyPageViewModel::class.java]
+                ObserveAsEvents(myPageViewModel.events) { received += key to it }
+            }
 
-    private fun myPageViewModel(): SharedMyPageViewModel =
-        sharedProvider(LinkuRoute.MY_PAGE)[SharedMyPageViewModel::class.java]
+            else -> {
+                customInfoViewModel =
+                    sharedProvider(ownsViewModel = key == PurposeSelectionKey)[SharedCustomInfoViewModel::class.java]
+                ObserveAsEvents(customInfoViewModel.events) { received += key to it }
+            }
+        }
+    }
 
-    private fun sharedProvider(route: String) =
-        ViewModelProvider(navigator.getBackStackEntry(route), viewModelFactory)
+    @Composable
+    private fun sharedProvider(ownsViewModel: Boolean): ViewModelProvider {
+        val owner: ViewModelStoreOwner = if (ownsViewModel) {
+            checkNotNull(LocalViewModelStoreOwner.current)
+        } else {
+            LocalSharedViewModelStoreOwner.current
+        }
+        return remember(owner) { ViewModelProvider(owner, viewModelFactory) }
+    }
 
-    private fun open(route: String) {
-        compose.runOnIdle { navigator.navigate(route) }
+    private fun open(key: NavKey) {
+        compose.runOnIdle { navigator.navigate(key) }
         compose.waitForIdle()
     }
 
     private fun goBack() {
-        compose.runOnIdle { navigator.popBackStack() }
+        compose.runOnIdle { navigator.goBack() }
         compose.waitForIdle()
     }
 
     private fun send(action: CustomInfoAction) {
-        compose.runOnIdle { customInfoViewModel().onAction(action) }
+        compose.runOnIdle { customInfoViewModel.onAction(action) }
         compose.waitForIdle()
     }
 
-    private fun assertReceived(vararg expected: Pair<String, Any>) =
+    private fun assertReceived(vararg expected: Pair<NavKey, Any>) =
         compose.runOnIdle { assertEquals(expected.toList(), received) }
 
     /** 로그인한 사용자의 정보만 돌려주는 [AuthPreference]입니다. */

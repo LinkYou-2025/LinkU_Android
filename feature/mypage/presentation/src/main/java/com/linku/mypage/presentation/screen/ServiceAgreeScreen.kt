@@ -40,7 +40,7 @@ import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.R as Res
 
 @Composable
-fun ServiceAgreeScreen(
+internal fun ServiceAgreeScreen(
     onBackClick: () -> Unit,
     onMarketingAgreeClick: () -> Unit
 ) {

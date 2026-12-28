@@ -16,7 +16,7 @@ import com.linku.login.presentation.viewmodel.SocialAuthViewModel
 import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 
 @Composable
-fun SocialPurposeScreen(
+internal fun SocialPurposeScreen(
     onBackClick: () -> Unit,
     onNavigateToInterest: () -> Unit,
     viewModel: SocialAuthViewModel

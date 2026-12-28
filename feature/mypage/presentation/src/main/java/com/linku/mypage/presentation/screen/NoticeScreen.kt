@@ -43,7 +43,7 @@ import com.linku.mypage.presentation.model.noticeList
 
 /** 마이페이지의 정적 공지 목록과 펼침 상태를 표시합니다. */
 @Composable
-fun NoticeScreen(
+internal fun NoticeScreen(
     onBackClick: () -> Unit
 ) {
     val colors = MaterialTheme.linkuColors

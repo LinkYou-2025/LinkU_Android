@@ -50,7 +50,7 @@ import com.linku.core.designsystem.component.BottomGradientButton
 import com.linku.core.presentation.mvi.ObserveAsEvents
 
 @Composable
-fun CurationMonthlyDetailScreen(
+internal fun CurationMonthlyDetailScreen(
     onBack: () -> Unit,
     onGoHome: () -> Unit = {},
     onNavigateToLinkDetail: (userLinkuId: Long) -> Unit = {},

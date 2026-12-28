@@ -33,11 +33,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun AnimatedLoginScreen(
+internal fun AnimatedLoginScreen(
     onNavigateToEmailLogin: () -> Unit,
     onNavigateToSocialOnboarding: (accessToken: String, loginType: LoginType) -> Unit,
-    onAnimationSkipHandled: () -> Unit,
-    skipAnimation: Boolean = false,
     viewModel: SocialAuthViewModel,
     onLoginSuccess: () -> Unit = {}
 ) {
@@ -60,17 +58,7 @@ fun AnimatedLoginScreen(
     val loginLogoY = screenHeightPx * (228f / 917f)
     val startOffsetY = splashCenterY - loginLogoY
 
-    LaunchedEffect(skipAnimation) {
-        // 이메일 인증에서 돌아온 경우 → 애니메이션 완전 스킵
-        if (skipAnimation) {
-            logoOffsetY.snapTo(0f)
-            logoAlpha.snapTo(1f)
-            contentAlpha.snapTo(1f)
-
-            onAnimationSkipHandled()
-            return@LaunchedEffect
-        }
-
+    LaunchedEffect(Unit) {
         // 이미 한 번 애니메이션 했던 경우
         if (hasAnimated) {
             logoOffsetY.snapTo(0f)

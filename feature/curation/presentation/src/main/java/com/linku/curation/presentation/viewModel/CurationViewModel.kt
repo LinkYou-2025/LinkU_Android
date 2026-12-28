@@ -17,7 +17,7 @@ import javax.inject.Inject
  * @param curationMainUseCase 최신 큐레이션과 카드 문구를 조회
  */
 @HiltViewModel
-class CurationViewModel @Inject constructor(
+internal class CurationViewModel @Inject constructor(
     private val curationMainUseCase: CurationMainUseCase
 ) : BaseViewModel<CurationState, CurationAction, Nothing>(CurationState()) {
 

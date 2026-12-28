@@ -14,14 +14,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavHostController
-import androidx.navigation.NavType
-import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
 import com.linku.core.domain.model.CategoryType
 import com.linku.core.domain.model.EmotionType
-import com.linku.core.navigation.LinkuRoute
+import com.linku.core.navigation.AppNavigator
+import com.linku.core.navigation.key.LinkDetailKey
+import com.linku.core.navigation.key.SaveLinkKey
+import com.linku.core.navigation.key.SharedLinkDetailKey
 import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.core.presentation.util.toImageUrl
 import com.linku.core.designsystem.category.fixedColorStyle
@@ -46,38 +46,33 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+/** 링크 저장 화면의 구분자 */
+private const val SAVE_LINK_CONTENT_KEY = "SaveLink"
+
 /**
- * 링크 저장, 링크 상세, 공유폴더 링크 상세 화면을 내비게이션 그래프에 등록합니다.
+ * 링크 저장, 링크 상세, 공유폴더 링크 상세 화면을 등록합니다.
  *
- * 화면은 각자의 백스택 항목에서 ViewModel을 얻습니다. 링크를 수정하거나 삭제한 결과는 저장소가 다른 화면에
+ * 화면마다 자기 ViewModel을 얻습니다. 링크를 수정하거나 삭제한 결과는 저장소가 다른 화면에
  * 알리므로 콜백으로 넘기지 않습니다.
  *
- * @param navigator 화면 전환에 사용할 내비게이션 컨트롤러
+ * @param navigator 화면을 열고 닫을 때 사용하는 [AppNavigator]
  */
-fun NavGraphBuilder.linkGraph(navigator: NavHostController) {
-    composable(
-        route = LinkRoute.SAVE_LINK_PATTERN,
-        arguments = saveLinkArguments(),
-    ) { backStackEntry ->
+fun EntryProviderScope<NavKey>.linkEntries(navigator: AppNavigator) {
+    // 새 URL을 받아도 작성하던 화면과 ViewModel이 남도록 URL과 무관한 구분자를 사용
+    entry<SaveLinkKey>(clazzContentKey = { SAVE_LINK_CONTENT_KEY }) { key ->
         val context = LocalContext.current
-        val viewModel: SaveLinkViewModel = hiltViewModel(backStackEntry)
+        val viewModel: SaveLinkViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
 
-        // 화면이 열린 채 새 URL을 받으면 같은 항목의 인자만 바뀌므로 ViewModel에 다시 전달
-        val receivedUrl = backStackEntry.saveLinkUrl
-        LaunchedEffect(receivedUrl) {
-            viewModel.onAction(SaveLinkAction.OnUrlReceive(receivedUrl))
+        // 화면이 열린 채 새 URL을 받으면 키의 URL만 바뀌므로 ViewModel에 다시 전달
+        LaunchedEffect(key.url) {
+            viewModel.onAction(SaveLinkAction.OnUrlReceive(key.url))
         }
 
         var toastMessage by remember { mutableStateOf<String?>(null) }
         ObserveAsEvents(viewModel.events) { event ->
             when (event) {
-                is SaveLinkEvent.NavigateToLinkDetail -> {
-                    navigator.navigate(LinkRoute.linkDetail(event.userLinkuId)) {
-                        popUpTo(LinkuRoute.HOME)
-                        launchSingleTop = true
-                    }
-                }
+                is SaveLinkEvent.NavigateToLinkDetail -> navigator.finishSaveLink(event.userLinkuId)
 
                 is SaveLinkEvent.ShowToast -> toastMessage = event.message
             }
@@ -95,30 +90,20 @@ fun NavGraphBuilder.linkGraph(navigator: NavHostController) {
                     Toast.LENGTH_SHORT,
                 ).show()
             },
-            onBack = { navigator.popBackStack() },
+            onBack = { navigator.goBack() },
         )
     }
 
-    composable(
-        route = LinkRoute.LINK_DETAIL_PATTERN,
-        arguments = listOf(
-            navArgument(LinkRoute.ARG_USER_LINKU_ID) {
-                type = NavType.LongType
-            }
-        )
-    ) { backStackEntry ->
+    entry<LinkDetailKey> { key ->
         val context = LocalContext.current
         val detailCoroutineScope = rememberCoroutineScope()
 
-        val userLinkuId = backStackEntry.arguments
-            ?.takeIf { it.containsKey(LinkRoute.ARG_USER_LINKU_ID) }
-            ?.getLong(LinkRoute.ARG_USER_LINKU_ID)
-            ?.takeIf { it > 0L }
-            ?: return@composable
-
-        val viewModel: LinkDetailViewModel = hiltViewModel(backStackEntry)
+        val userLinkuId = key.userLinkuId
+        val viewModel = hiltViewModel<LinkDetailViewModel, LinkDetailViewModel.Factory> { factory ->
+            factory.create(userLinkuId)
+        }
         val state by viewModel.state.collectAsStateWithLifecycle()
-        val aiArticleViewModel: AIArticleViewModel = hiltViewModel(backStackEntry)
+        val aiArticleViewModel: AIArticleViewModel = hiltViewModel()
         val aiArticleState by aiArticleViewModel.state.collectAsStateWithLifecycle()
 
         var selectedDetailImageUri by rememberSaveable(userLinkuId) {
@@ -197,7 +182,7 @@ fun NavGraphBuilder.linkGraph(navigator: NavHostController) {
                     },
                     categoryOptions = categoryOptions,
                     onBack = {
-                        navigator.popBackStack()
+                        navigator.goBack()
                     },
                     onPickImage = {
                         detailImagePicker.launch("image/*")
@@ -237,7 +222,7 @@ fun NavGraphBuilder.linkGraph(navigator: NavHostController) {
             state.isLoadFailed -> {
                 LinkDetailLoadErrorScreen(
                     onBack = {
-                        navigator.popBackStack()
+                        navigator.goBack()
                     },
                     onRetry = { viewModel.onAction(LinkDetailAction.OnRetryClick) },
                 )
@@ -246,31 +231,26 @@ fun NavGraphBuilder.linkGraph(navigator: NavHostController) {
             else -> {
                 LinkDetailLoadingScreen(
                     onBack = {
-                        navigator.popBackStack()
+                        navigator.goBack()
                     },
                 )
             }
         }
     }
 
-    composable(
-        route = LinkRoute.SHARED_LINK_DETAIL_PATTERN,
-        arguments = sharedLinkDetailArguments(),
-    ) { backStackEntry ->
-        val sharedLink = remember(backStackEntry) { backStackEntry.sharedLinkDetailArgs() }
-
+    entry<SharedLinkDetailKey> { key ->
         // 서버 카테고리 목록은 소유자별로 다를 수 있어, 고정된 16종 카테고리
         // 마스터(CategoryType)로 categoryId를 이름·색상에 매핑합니다.
-        val categoryType = sharedLink.categoryId?.let(CategoryType::fromId)
+        val categoryType = key.categoryId?.let(CategoryType::fromId)
 
         SharedLinkDetailScreen(
-            linkTitle = sharedLink.title,
-            linkUrl = sharedLink.url,
-            imageUrl = sharedLink.imageUrl,
-            tags = sharedLink.tags,
+            linkTitle = key.title,
+            linkUrl = key.url,
+            imageUrl = key.imageUrl,
+            tags = key.tags,
             categoryName = categoryType?.tagName ?: "카테고리",
             categoryColorStyle = categoryType?.fixedColorStyle ?: CategoryColorStyle.DEFAULT,
-            onBack = { navigator.popBackStack() },
+            onBack = { navigator.goBack() },
         )
     }
 }

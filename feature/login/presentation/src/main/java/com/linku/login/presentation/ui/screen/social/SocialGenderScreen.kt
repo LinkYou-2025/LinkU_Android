@@ -21,7 +21,7 @@ import com.linku.login.presentation.viewmodel.SocialAuthViewModel
 import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 
 @Composable
-fun SocialGenderScreen(
+internal fun SocialGenderScreen(
     onBackClick: () -> Unit,
     onNavigateToJob: () -> Unit,
     viewModel: SocialAuthViewModel

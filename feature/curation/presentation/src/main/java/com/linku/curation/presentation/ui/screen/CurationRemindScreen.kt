@@ -43,7 +43,7 @@ import com.linku.core.designsystem.component.TimedCustomToastMessage
 import com.linku.core.presentation.mvi.ObserveAsEvents
 
 @Composable
-fun CurationRemindScreen(
+internal fun CurationRemindScreen(
     onBack: () -> Unit,
     onNavigateToLinkDetail: (userLinkuId: Long) -> Unit = {},
     viewModel: CurationRemindViewModel,

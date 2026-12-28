@@ -27,7 +27,7 @@ import com.linku.mypage.presentation.component.CustomInfoSelectionContent
 import com.linku.mypage.presentation.component.CustomInfoSelectionItem
 
 @Composable
-fun InterestSelectionScreen(
+internal fun InterestSelectionScreen(
     onBackClick: () -> Unit,
     initialSelected: Set<Interest>,
     onFinishClick: (Set<Interest>) -> Unit

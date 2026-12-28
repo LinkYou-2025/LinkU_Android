@@ -16,7 +16,7 @@ import com.linku.core.designsystem.icon.iconPainter
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.login.presentation.ui.layout.SignUpSelectionLayout
-import com.linku.login.presentation.viewmodel.SignUpViewModel
+import com.linku.login.presentation.viewmodel.SharedSignUpViewModel
 import com.linku.login.presentation.viewmodel.state.SignUpAction
 import com.linku.login.presentation.viewmodel.state.SignUpEvent
 
@@ -24,7 +24,7 @@ import com.linku.login.presentation.viewmodel.state.SignUpEvent
 internal fun InterestContentScreen(
     onBackClick: () -> Unit,
     onSignUpSuccess: () -> Unit,
-    signUpViewModel: SignUpViewModel
+    signUpViewModel: SharedSignUpViewModel
 ) {
     BackHandler { onBackClick() }
 

@@ -16,6 +16,13 @@ sealed interface MainAction {
      */
     data object OnAuthenticated : MainAction
 
+    /**
+     * 로그인한 화면이 저장된 기록에서 복원되었을 때 보냅니다.
+     *
+     * 종료된 동안 세션이 끝났을 수 있어 [OnAuthenticated]와 달리 저장된 로그인 상태를 먼저 확인합니다.
+     */
+    data object OnSessionRestore : MainAction
+
     /** 닉네임을 보여 주는 화면에 들어왔을 때 보냅니다. */
     data object OnNicknameScreenEnter : MainAction
 

@@ -43,7 +43,7 @@ private val sampleKeywords = listOf(
  * 큐레이션 2번 카드 상세(#43-1) 화면. "이번 달 관심 키워드" 워드클라우드를 보여준다.
  *
  * @param nickname 상단 문구에 쓰일 사용자 닉네임
- * @param month 키워드 조회에 사용할 월 (`yyyy-MM` 형식). ViewModel이 SavedStateHandle로 수신
+ * @param month 키워드 조회에 사용할 월 (`yyyy-MM` 형식). ViewModel도 같은 값을 받음
  * @param onBack 백버튼 클릭 콜백
  * @param onNavigateToSaveLink "링크 저장하러 가기" 버튼 클릭 시 호출. SaveLinkScreen으로 이동
  * @param onKeywordClick 키워드 칩 클릭 시 호출. 클릭된 키워드("#" 없이) 전달

@@ -18,12 +18,13 @@ import com.linku.MainViewModel
 import com.linku.R
 import com.linku.SharedUrlError
 import com.linku.core.domain.session.SessionEndReason
-import com.linku.core.navigation.LinkuRoute
+import com.linku.core.navigation.key.CurationKey
+import com.linku.core.navigation.key.FileKey
+import com.linku.core.navigation.key.HomeKey
+import com.linku.core.navigation.key.InvitationKey
 import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.home.presentation.component.ObserveClipboardLinkOnAppEntry
 import com.linku.home.presentation.model.ClipboardLinkCandidate
-import com.linku.file.presentation.deeplink.InvitationRoute
-import com.linku.login.presentation.navigation.LoginRoute
 
 /** 네트워크 연결이 끊기면 안내 토스트를 표시합니다. */
 @Composable
@@ -71,58 +72,59 @@ internal fun rememberClipboardCandidate(viewModel: MainViewModel): State<Clipboa
 }
 
 /**
+ * 로그인한 화면이 복원된 채 시작했음을 알립니다.
+ *
+ * 화면 기록은 프로세스가 종료되어도 남지만 인증 여부는 저장하지 않습니다. 복원되면 스플래시를 거치지 않으므로
+ * 여기서 로그인을 다시 확인하게 합니다.
+ *
+ * @param appState 복원된 화면 기록을 제공하는 [AppState]
+ * @param viewModel 로그인을 확인하는 [MainViewModel]
+ */
+@Composable
+internal fun RestoredSessionEffect(appState: AppState, viewModel: MainViewModel) {
+    LaunchedEffect(Unit) {
+        if (appState.navigation.hasTabs) viewModel.onAction(MainAction.OnSessionRestore)
+    }
+}
+
+/**
  * 닉네임을 보여 주는 홈, 파일, 큐레이션에 진입할 때마다 닉네임을 다시 조회합니다.
  *
  * 기기 3대까지 지원하므로 다른 기기에서 닉네임을 바꾸면 즉시 반영되도록 진입마다 재호출합니다.
  * 로그인 시점 선호출([MainAction.OnAuthenticated])과는 별개로 유지합니다.
  *
- * @param appState 현재 라우트를 제공하는 [AppState]
+ * @param appState 현재 화면을 제공하는 [AppState]
  * @param viewModel 닉네임을 조회하는 [MainViewModel]
  */
 @Composable
 internal fun NicknameRefreshEffect(appState: AppState, viewModel: MainViewModel) {
-    val currentRoute = appState.currentRoute
+    val currentKey = appState.navigation.currentKey
 
-    LaunchedEffect(currentRoute) {
-        if (currentRoute == LinkuRoute.HOME ||
-            currentRoute == LinkuRoute.FILE ||
-            currentRoute == LinkuRoute.CURATION
-        ) {
+    LaunchedEffect(currentKey) {
+        if (currentKey == HomeKey || currentKey == FileKey || currentKey == CurationKey) {
             viewModel.onAction(MainAction.OnNicknameScreenEnter)
         }
     }
 }
 
 /**
- * 외부 앱에서 공유받은 URL을 인증과 내비게이션이 준비되면 링크 저장 화면으로 전달합니다.
+ * 외부 앱에서 공유받은 URL을 로그인한 뒤 링크 저장 화면으로 전달합니다.
  *
- * @param appState 현재 라우트를 제공하는 [AppState]
+ * @param appState 현재 화면을 제공하고 저장 화면을 열 [AppState]
  * @param viewModel 보류된 공유 URL과 인증 상태를 제공하는 [MainViewModel]
- * @param onNavigateToSaveLink 링크 저장 화면으로 이동하는 함수. 채울 URL을 전달합니다.
  */
 @Composable
-internal fun SharedUrlEffect(
-    appState: AppState,
-    viewModel: MainViewModel,
-    onNavigateToSaveLink: (url: String) -> Unit,
-) {
-    val currentRoute = appState.currentRoute
+internal fun SharedUrlEffect(appState: AppState, viewModel: MainViewModel) {
+    val isEntryVisible = appState.navigation.isEntryVisible
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(state.pendingSharedUrl, state.isAuthenticated, currentRoute) {
+    LaunchedEffect(state.pendingSharedUrl, state.isAuthenticated, isEntryVisible) {
         val sharedUrl = state.pendingSharedUrl ?: return@LaunchedEffect
         // 초대를 처리하는 동안 저장 화면이 위에 쌓이면 초대의 결과가 반영되지 않으므로 끝나기를 기다림
-        val isNavigationReady = currentRoute != null &&
-            currentRoute != AppRoute.SPLASH &&
-            currentRoute != LoginRoute.ROOT &&
-            currentRoute != InvitationRoute.PATTERN
-
-        if (!state.isAuthenticated || !isNavigationReady) {
-            return@LaunchedEffect
-        }
+        if (!state.isAuthenticated || isEntryVisible) return@LaunchedEffect
 
         viewModel.onAction(MainAction.OnSharedUrlOpen)
-        onNavigateToSaveLink(sharedUrl)
+        appState.navigator.openSaveLink(sharedUrl)
     }
 }
 
@@ -141,19 +143,16 @@ internal fun MainEventEffect(
 ) {
     val context = LocalContext.current
 
-    // 그래프가 준비되기 전에는 이동할 수 없으므로 첫 라우트가 정해질 때까지 이벤트를 받지 않음
-    if (appState.currentRoute == null) return
-
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is MainEvent.SessionEnded -> {
                 // 만료된 세션으로 연 초대는 결과를 받기 전에 화면이 사라질 수 있어 토큰을 먼저 보관
                 if (event.reason == SessionEndReason.EXPIRED) {
-                    appState.navigator.currentBackStackEntry
-                        ?.let(InvitationRoute::tokenOf)
+                    (appState.navigation.currentKey as? InvitationKey)?.token
+                        ?.takeIf { token -> token.isNotBlank() }
                         ?.let { token -> viewModel.onAction(MainAction.OnInvitationPostpone(token)) }
                 }
-                openLoginAfterSessionEnd(appState.navigator)
+                appState.navigator.endSession()
 
                 event.reason.completionMessageRes?.let { messageRes ->
                     Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show()
@@ -174,7 +173,7 @@ internal fun MainEventEffect(
             }
 
             is MainEvent.NavigateByNotification ->
-                appState.navigateToNotificationTarget(event.type, event.targetId)
+                appState.navigator.openNotificationTarget(event.type, event.targetId)
         }
     }
 }

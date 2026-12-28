@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,10 +29,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linku.core.designsystem.preset.OverlayScrim
 import com.linku.core.designsystem.theme.ThemeProvider
@@ -93,18 +92,18 @@ class AppScaffoldTest {
     @Test
     fun 본문에서_나중에_등록한_뒤로_가기가_화면_이동보다_먼저_처리된다() {
         var menuOpen by mutableStateOf(true)
-        lateinit var navController: NavHostController
+        val backStack = mutableStateListOf(FIRST)
         compose.setContent {
             Shell(showNavigationBar = false) {
-                navController = rememberNavController()
-                NavHost(navController, startDestination = FIRST) {
-                    composable(FIRST) { Text(FIRST) }
-                    composable(SECOND) { Text(SECOND) }
-                }
+                NavDisplay(
+                    backStack = backStack,
+                    onBack = { backStack.removeAt(backStack.lastIndex) },
+                    entryProvider = { key -> NavEntry(key) { Text(key) } },
+                )
                 BackHandler(enabled = menuOpen) { menuOpen = false }
             }
         }
-        compose.runOnIdle { navController.navigate(SECOND) }
+        compose.runOnIdle { backStack.add(SECOND) }
         compose.onNodeWithText(SECOND).assertIsDisplayed()
 
         pressBack()

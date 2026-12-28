@@ -1,41 +1,40 @@
 package com.linku.file.presentation.deeplink
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
 import com.linku.file.domain.usecase.AcceptSharedFolderInvitationUseCase
 import com.linku.file.presentation.navigation.FileInitialLocation
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
 
 /**
- * 초대 링크 하나를 처리하는 ViewModel입니다. [InvitationScreen]을 띄우는 백스택 항목마다 만들어집니다.
+ * 초대 링크 하나를 처리하는 ViewModel입니다. 초대를 열 때마다 새로 만들어집니다.
  *
  * 만들어질 때 초대를 한 번 처리하므로 화면이 회전해도 다시 요청하지 않습니다. 처리하는 동안 화면은 항상
  * 진행 표시만 보여 주므로 상태와 액션이 없습니다.
  *
- * @param savedStateHandle 화면이 받은 초대 토큰을 제공
+ * @param token 화면이 받은 초대 토큰. 링크에 토큰이 없으면 빈 문자열
  * @param acceptSharedFolderInvitationUseCase 초대를 수락하고 공유폴더 목록을 갱신
  * @param authPreference 로그인한 사용자가 있는지 확인
  */
-@HiltViewModel
-internal class InvitationViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+@HiltViewModel(assistedFactory = InvitationViewModel.Factory::class)
+internal class InvitationViewModel @AssistedInject constructor(
+    @Assisted token: String,
     private val acceptSharedFolderInvitationUseCase: AcceptSharedFolderInvitationUseCase,
     private val authPreference: AuthPreference,
 ) : BaseViewModel<Unit, Nothing, InvitationEvent>(Unit) {
 
     init {
-        val token = savedStateHandle.get<String>(InvitationRoute.ARG_TOKEN).orEmpty().trim()
-
         viewModelScope.launch {
             val event = try {
-                handleInvitation(token)
+                handleInvitation(token.trim())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -89,5 +88,11 @@ internal class InvitationViewModel @Inject constructor(
             is AcceptSharedFolderInvitationResult.Failure ->
                 InvitationEvent.Failed(InvitationFailureReason.UNKNOWN, isLoggedIn = true)
         }
+    }
+
+    /** 이동 인자를 받아 ViewModel을 만드는 팩토리입니다. */
+    @AssistedFactory
+    interface Factory {
+        fun create(token: String): InvitationViewModel
     }
 }

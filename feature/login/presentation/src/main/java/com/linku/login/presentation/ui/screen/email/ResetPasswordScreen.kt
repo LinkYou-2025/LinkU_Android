@@ -59,7 +59,7 @@ import com.linku.login.presentation.viewmodel.state.ResetPasswordAction
 import com.linku.login.presentation.viewmodel.state.ResetPasswordEvent
 
 @Composable
-fun ResetPasswordScreen(
+internal fun ResetPasswordScreen(
     onNavigateToEmailLogin: () -> Unit,
     onNavigateToLogin: () -> Unit,
     viewModel: ResetPasswordViewModel = hiltViewModel()

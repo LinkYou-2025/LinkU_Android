@@ -18,7 +18,7 @@ import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.domain.usecase.FakeAuthRepository
 import com.linku.login.domain.usecase.CheckNicknameUseCase
 import com.linku.login.domain.usecase.SignUpWithEmailUseCase
-import com.linku.login.presentation.viewmodel.SignUpViewModel
+import com.linku.login.presentation.viewmodel.SharedSignUpViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -104,9 +104,9 @@ class SignUpStepNavigationTest {
      *
      * @param screen 확인할 화면. ViewModel과 다음 단계 이동 콜백을 전달받음
      */
-    private fun setContent(screen: @Composable (SignUpViewModel, () -> Unit) -> Unit) {
+    private fun setContent(screen: @Composable (SharedSignUpViewModel, () -> Unit) -> Unit) {
         val repository = FakeAuthRepository()
-        val viewModel = SignUpViewModel(
+        val viewModel = SharedSignUpViewModel(
             checkNicknameUseCase = CheckNicknameUseCase(repository),
             signUpWithEmailUseCase = SignUpWithEmailUseCase(repository),
             analyticsLogger = object : AnalyticsLogger {

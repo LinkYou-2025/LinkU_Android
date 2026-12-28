@@ -33,9 +33,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** [SignUpViewModel]의 중복 요청 방지와 진행 상태, 결과 이벤트를 검증합니다. */
+/** [SharedSignUpViewModel]의 중복 요청 방지와 진행 상태, 결과 이벤트를 검증합니다. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class SignUpViewModelTest {
+class SharedSignUpViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var repository: GatedAuthRepository
@@ -122,8 +122,8 @@ class SignUpViewModelTest {
     }
 
     /** 가입에 필요한 값을 모두 입력하고 닉네임 확인까지 마친 ViewModel을 만듭니다. */
-    private fun TestScope.filledViewModel(): SignUpViewModel {
-        val viewModel = SignUpViewModel(
+    private fun TestScope.filledViewModel(): SharedSignUpViewModel {
+        val viewModel = SharedSignUpViewModel(
             checkNicknameUseCase = CheckNicknameUseCase(repository),
             signUpWithEmailUseCase = SignUpWithEmailUseCase(repository),
             analyticsLogger = analyticsLogger,
@@ -149,7 +149,7 @@ class SignUpViewModelTest {
     }
 
     /** 테스트가 끝날 때까지 받은 이벤트를 순서대로 모읍니다. */
-    private fun TestScope.collectEvents(viewModel: SignUpViewModel): List<SignUpEvent> {
+    private fun TestScope.collectEvents(viewModel: SharedSignUpViewModel): List<SignUpEvent> {
         val events = mutableListOf<SignUpEvent>()
         backgroundScope.launch { viewModel.events.collect { events += it } }
         return events

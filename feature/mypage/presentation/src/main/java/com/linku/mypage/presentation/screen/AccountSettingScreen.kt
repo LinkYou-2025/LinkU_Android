@@ -39,7 +39,7 @@ import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.R as Res
 
 @Composable
-fun AccountSettingScreen(
+internal fun AccountSettingScreen(
     isSocialLogin: Boolean,
     onBackClick: () -> Unit,
     onEditProfileClick: () -> Unit,

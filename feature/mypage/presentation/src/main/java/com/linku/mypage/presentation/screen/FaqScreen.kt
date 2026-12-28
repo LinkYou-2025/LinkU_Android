@@ -62,7 +62,7 @@ import com.linku.mypage.presentation.component.FaqItem
 import com.linku.mypage.presentation.model.faqList
 
 @Composable
-fun FaqScreen(
+internal fun FaqScreen(
     onBackClick: () -> Unit
 ) {
     val colors = MaterialTheme.linkuColors

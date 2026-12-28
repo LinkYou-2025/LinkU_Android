@@ -22,7 +22,7 @@ import com.linku.login.presentation.ui.item.PasswordRuleItem
 import com.linku.login.presentation.ui.item.WrongRuleItem
 import com.linku.login.presentation.ui.layout.SignUpStepLayout
 import com.linku.login.presentation.ui.layout.SignUpStepLayoutPreview
-import com.linku.login.presentation.viewmodel.SignUpViewModel
+import com.linku.login.presentation.viewmodel.SharedSignUpViewModel
 import com.linku.login.presentation.viewmodel.state.SignUpAction
 
 
@@ -30,7 +30,7 @@ import com.linku.login.presentation.viewmodel.state.SignUpAction
 internal fun SignUpNicknameScreen(
     onBackClick: () -> Unit,
     onNavigateToGender: () -> Unit,
-    signUpViewModel: SignUpViewModel
+    signUpViewModel: SharedSignUpViewModel
 ) {
     BackHandler { onBackClick() }
 

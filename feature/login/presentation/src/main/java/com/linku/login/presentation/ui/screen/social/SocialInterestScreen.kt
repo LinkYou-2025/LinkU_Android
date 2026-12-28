@@ -11,7 +11,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.domain.model.auth.Interest
-import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.designsystem.icon.iconPainter
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.presentation.mvi.ObserveAsEvents
@@ -21,11 +20,9 @@ import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 import com.linku.login.presentation.viewmodel.state.SocialAuthEvent
 
 @Composable
-fun SocialInterestScreen(
+internal fun SocialInterestScreen(
     onBackClick: () -> Unit,
     viewModel: SocialAuthViewModel,
-    socialToken: String,
-    socialLoginType: LoginType,
     onComplete: () -> Unit
 ) {
     BackHandler { onBackClick() }
@@ -62,9 +59,7 @@ fun SocialInterestScreen(
         buttonText = "완료",
         canProceed = selectedInterests.isNotEmpty() && !uiState.isLoading,
         onButtonClick = {
-            viewModel.onAction(
-                SocialAuthAction.CompleteProfileClicked(socialToken, socialLoginType)
-            )
+            viewModel.onAction(SocialAuthAction.CompleteProfileClicked)
         },
         onToggle = { interest ->
             viewModel.onAction(SocialAuthAction.InterestToggled(interest))

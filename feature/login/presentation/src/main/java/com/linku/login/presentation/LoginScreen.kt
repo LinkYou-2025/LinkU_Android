@@ -119,7 +119,7 @@ private fun handleKakaoLogin(
 }
 
 @Composable
-fun LoginScreen(
+internal fun LoginScreen(
     onNavigateToEmailLogin: () -> Unit,
     onNavigateToSocialOnboarding: (accessToken: String, loginType: LoginType) -> Unit,
     viewModel: SocialAuthViewModel,

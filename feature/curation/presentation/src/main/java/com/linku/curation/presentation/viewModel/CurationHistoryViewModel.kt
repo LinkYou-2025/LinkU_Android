@@ -1,6 +1,5 @@
 package com.linku.curation.presentation.viewModel
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.curation.domain.repository.CurationRepository
@@ -8,24 +7,26 @@ import com.linku.curation.domain.usecase.GetCurationStartYearUseCase
 import com.linku.curation.presentation.viewModel.action.CurationHistoryAction
 import com.linku.curation.presentation.viewModel.event.CurationHistoryEvent
 import com.linku.curation.presentation.viewModel.state.CurationHistoryState
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import javax.inject.Inject
 
 /**
  * 연도별로 월간 큐레이션 기록을 조회하는 ViewModel입니다. MonthlyCurationScreen에서 사용합니다.
  *
  * @param curationRepository 연도별 큐레이션 기록을 조회
  * @param getCurationStartYear 이전 연도로 이동할 수 있는 한계를 조회
- * @param savedStateHandle 이동 경로로 전달받은 `year`
+ * @param year 처음 보여 줄 연도
  */
-@HiltViewModel
-class CurationHistoryViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = CurationHistoryViewModel.Factory::class)
+internal class CurationHistoryViewModel @AssistedInject constructor(
     private val curationRepository: CurationRepository,
     private val getCurationStartYear: GetCurationStartYearUseCase,
-    savedStateHandle: SavedStateHandle
+    @Assisted year: Int,
 ) : BaseViewModel<CurationHistoryState, CurationHistoryAction, CurationHistoryEvent>(CurationHistoryState()) {
 
     /** 진행 중인 월별 큐레이션 조회. 새 조회를 시작할 때 취소한다. */
@@ -33,7 +34,6 @@ class CurationHistoryViewModel @Inject constructor(
 
     init {
         val currentYear = LocalDate.now().year
-        val year = savedStateHandle.get<Int>("year") ?: currentYear
 
         viewModelScope.launch {
             val startYear = getCurationStartYear(currentYear)
@@ -100,4 +100,9 @@ class CurationHistoryViewModel @Inject constructor(
         }
     }
 
+    /** 이동 인자를 받아 ViewModel을 만드는 팩토리입니다. */
+    @AssistedFactory
+    interface Factory {
+        fun create(year: Int): CurationHistoryViewModel
+    }
 }

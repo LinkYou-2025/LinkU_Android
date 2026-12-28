@@ -1,27 +1,28 @@
 package com.linku.curation.presentation.viewModel
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.curation.domain.usecase.GetKeywordLinksUseCase
 import com.linku.curation.presentation.viewModel.event.CurationKeywordLinksEvent
 import com.linku.curation.presentation.viewModel.state.CurationKeywordLinksState
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * 키워드 하나에 해당하는 링크 목록을 조회하는 ViewModel입니다.
  *
  * @param getKeywordLinksUseCase 키워드별 링크 목록을 조회
- * @param savedStateHandle 이동 경로로 전달받은 `keyword`
+ * @param keyword 링크를 조회할 키워드
  */
-@HiltViewModel
-class CurationKeywordLinksViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = CurationKeywordLinksViewModel.Factory::class)
+internal class CurationKeywordLinksViewModel @AssistedInject constructor(
     private val getKeywordLinksUseCase: GetKeywordLinksUseCase,
-    savedStateHandle: SavedStateHandle
+    @Assisted keyword: String,
 ) : BaseViewModel<CurationKeywordLinksState, Nothing, CurationKeywordLinksEvent>(
-    CurationKeywordLinksState(keyword = savedStateHandle.get<String>("keyword").orEmpty())
+    CurationKeywordLinksState(keyword = keyword)
 ) {
 
     init {
@@ -54,4 +55,9 @@ class CurationKeywordLinksViewModel @Inject constructor(
         }
     }
 
+    /** 이동 인자를 받아 ViewModel을 만드는 팩토리입니다. */
+    @AssistedFactory
+    interface Factory {
+        fun create(keyword: String): CurationKeywordLinksViewModel
+    }
 }

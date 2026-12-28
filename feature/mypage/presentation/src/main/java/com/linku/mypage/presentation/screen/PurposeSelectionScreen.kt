@@ -27,7 +27,7 @@ import com.linku.mypage.presentation.component.CustomInfoSelectionContent
 import com.linku.mypage.presentation.component.CustomInfoSelectionItem
 
 @Composable
-fun PurposeSelectionScreen(
+internal fun PurposeSelectionScreen(
     onBackClick: () -> Unit,
     initialSelected: Set<Purpose>,
     onNextClick: (Set<Purpose>) -> Unit

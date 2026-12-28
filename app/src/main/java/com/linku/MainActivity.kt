@@ -8,8 +8,14 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.designsystem.theme.ThemeProvider
+import com.linku.core.navigation.key.InvitationKey
+import com.linku.core.navigation.key.SplashKey
+import com.linku.core.navigation.key.parseInvitationUri
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
 
@@ -26,8 +32,11 @@ class MainActivity : ComponentActivity() {
     // Composable 범위가 아닌 Activity 생명주기에 묶여야 한다.
     private val viewModel: MainViewModel by viewModels()
 
+    /** 앱을 쓰는 중에 받아 아직 열지 않은 초대입니다. 화면을 열면 [MainApp]의 콜백이 비웁니다. */
+    private var newInvitation: InvitationKey? by mutableStateOf(null)
+
     /**
-     * 앱 전역 Compose UI를 구성하고 콜드 스타트 딥링크를 내비게이션 그래프에 전달합니다.
+     * 앱 전역 Compose UI를 구성합니다. 초대 링크로 앱을 열었으면 스플래시 대신 초대 화면에서 시작합니다.
      *
      * @param savedInstanceState 이전 Activity 인스턴스에서 복원할 상태
      */
@@ -42,33 +51,56 @@ class MainActivity : ComponentActivity() {
         )
 
         Timber.tag("_MainActivity").d("onCreate")
-        handleIntent(intent)
 
-        // 콜드 스타트의 초기 Intent는 MainApp의 NavHost 딥링크 그래프가 처리합니다.
-        // 테마는 Activity의 루트에서 한 번 지정합니다. (로그인 Activity도 같은 방식)
+        // 화면이 다시 만들어지거나 최근 앱 목록에서 다시 열면 시스템이 이미 처리한 Intent를 또 전달함
+        val isLaunchedFromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val startInvitation = if (savedInstanceState == null && !isLaunchedFromHistory) {
+            handleIntent(intent)
+            takeInvitation(intent)
+        } else {
+            null
+        }
+
+        // 테마는 Activity의 루트에서 한 번 지정합니다.
         setContent {
             ThemeProvider {
                 MainApp(
                     viewModel = viewModel,
-                    deepLinkHost = BuildConfig.SERVER_HOST,
+                    startKey = startInvitation ?: SplashKey,
+                    newInvitation = newInvitation,
+                    onInvitationOpen = { newInvitation = null },
                 )
             }
         }
     }
 
     /**
-     * 실행 중 새 Intent를 받으면 등록된 리스너에 전달하고 Activity의 최신 Intent를 갱신합니다.
+     * 실행 중 새 Intent를 받으면 Activity의 최신 Intent를 갱신하고 담긴 요청을 처리합니다.
      *
      * @param intent 새로 전달된 Intent
      */
     override fun onNewIntent(intent: Intent) {
-        // ComponentActivity에 등록된 새 Intent 리스너가 웜 스타트 딥링크를 처리합니다.
         super.onNewIntent(intent)
         // 이후 Activity.intent 조회에서도 가장 최근에 받은 Intent를 반환하도록 교체합니다.
         setIntent(intent)
 
         Timber.tag("_MainActivity").d("onNewIntent")
         handleIntent(intent)
+        takeInvitation(intent)?.let { invitation -> newInvitation = invitation }
+    }
+
+    /**
+     * 초대 링크로 받은 [Intent]에서 초대를 꺼냅니다. 꺼낸 주소는 비워 같은 초대를 두 번 처리하지 않습니다.
+     *
+     * @param intent 앱을 연 인텐트
+     * @return 열어야 할 초대. 초대 링크가 아니면 `null`
+     */
+    private fun takeInvitation(intent: Intent): InvitationKey? {
+        val uri = intent.data.takeIf { intent.action == Intent.ACTION_VIEW } ?: return null
+        val invitation = parseInvitationUri(uri, BuildConfig.SERVER_HOST) ?: return null
+
+        intent.data = null
+        return invitation
     }
 
     /**

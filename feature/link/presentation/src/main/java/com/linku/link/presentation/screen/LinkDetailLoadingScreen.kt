@@ -60,7 +60,7 @@ private val LINK_DETAIL_STATUS_HEADER_BOTTOM_PADDING = 23.dp
  * @param onBack 이전 화면으로 돌아갈 때 호출됩니다.
  */
 @Composable
-fun LinkDetailLoadingScreen(
+internal fun LinkDetailLoadingScreen(
     onBack: () -> Unit,
 ) {
     val colors = MaterialTheme.linkuColors
@@ -155,7 +155,7 @@ fun LinkDetailLoadingScreen(
  * @param onRetry 현재 링크 상세 조회를 다시 요청할 때 호출됩니다.
  */
 @Composable
-fun LinkDetailLoadErrorScreen(
+internal fun LinkDetailLoadErrorScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
 ) {

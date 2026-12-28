@@ -44,7 +44,7 @@ import com.linku.core.presentation.mvi.ObserveAsEvents
  * @param onMonthClick 월 카드 클릭 콜백. 클릭된 월(1~12)을 전달함
  */
 @Composable
-fun MonthlyCurationScreen(
+internal fun MonthlyCurationScreen(
     modifier: Modifier = Modifier,
     viewModel: CurationHistoryViewModel,
     onBackClick: () -> Unit = {},

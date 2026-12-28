@@ -52,7 +52,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.designsystem.modifier.noRippleClickable
@@ -66,8 +65,8 @@ import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.login.presentation.ui.item.LoginTextField
 import com.linku.login.presentation.ui.item.StepIndicator
 import com.linku.login.presentation.ui.item.WrongRuleItem
-import com.linku.login.presentation.viewmodel.EmailAuthViewModel
-import com.linku.login.presentation.viewmodel.SignUpViewModel
+import com.linku.login.presentation.viewmodel.SharedEmailAuthViewModel
+import com.linku.login.presentation.viewmodel.SharedSignUpViewModel
 import com.linku.login.presentation.viewmodel.state.EmailAuthAction
 import com.linku.login.presentation.viewmodel.state.EmailAuthEvent
 import com.linku.login.presentation.viewmodel.state.EmailAuthState
@@ -80,8 +79,8 @@ internal fun EmailVerificationScreen(
     onBackClick: () -> Unit,
     onNavigateToPassword: () -> Unit,
     onNavigateToLogin: () -> Unit,
-    viewModel: EmailAuthViewModel = hiltViewModel(),
-    signUpViewModel: SignUpViewModel
+    viewModel: SharedEmailAuthViewModel,
+    signUpViewModel: SharedSignUpViewModel
 ) {
     BackHandler {
         onBackClick()
@@ -89,11 +88,6 @@ internal fun EmailVerificationScreen(
 
     val context = LocalContext.current
     val emailUiState by viewModel.state.collectAsStateWithLifecycle()
-
-    // 화면 진입 시 리셋
-    LaunchedEffect(Unit) {
-        viewModel.onAction(EmailAuthAction.ClearStatus)
-    }
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {

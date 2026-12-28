@@ -1,238 +1,351 @@
 package com.linku.navigation
 
 import androidx.activity.ComponentActivity
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.navigation.NavGraph
-import androidx.navigation.compose.ComposeNavigator
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.testing.TestNavHostController
+import androidx.navigation3.runtime.NavKey
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.linku.core.navigation.LinkuRoute
-import com.linku.file.presentation.deeplink.InvitationRoute
-import com.linku.link.presentation.navigation.LinkRoute
-import com.linku.link.presentation.navigation.saveLinkArguments
+import com.linku.core.domain.model.alarm.AlarmType
+import com.linku.core.navigation.AppNavigator
+import com.linku.core.navigation.key.AccountSettingKey
+import com.linku.core.navigation.key.AlarmListKey
+import com.linku.core.navigation.key.CurationDetailKey
+import com.linku.core.navigation.key.CurationKey
+import com.linku.core.navigation.key.CurationRemindKey
+import com.linku.core.navigation.key.FileKey
+import com.linku.core.navigation.key.HomeKey
+import com.linku.core.navigation.key.InvitationKey
+import com.linku.core.navigation.key.LinkDetailKey
+import com.linku.core.navigation.key.LoginKey
+import com.linku.core.navigation.key.MyPageKey
+import com.linku.core.navigation.key.NoticeKey
+import com.linku.core.navigation.key.SaveLinkKey
+import com.linku.core.navigation.key.SplashKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 빈 화면을 등록한 앱의 그래프에서 세션 종료, 초대, 링크 저장 화면의 이동과 백스택을 검증합니다. */
+/** 빈 화면을 띄운 앱에서 탭, 알림, 초대, 링크 저장, 세션 종료의 이동과 뒤로 가기, 복원을 검증합니다. */
 @RunWith(AndroidJUnit4::class)
 class AppNavigationTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private lateinit var navigator: TestNavHostController
+    private val restorationTester = StateRestorationTester(compose)
+    private val screens = ScreenLog()
     private lateinit var appState: AppState
 
     @Before
     fun setUp() {
-        compose.runOnUiThread {
-            navigator = TestNavHostController(compose.activity).apply {
-                navigatorProvider.addNavigator(ComposeNavigator())
-            }
+        restorationTester.setContent {
+            appState = rememberAppState(SplashKey)
+            BlankScreenHost(appState, screens)
         }
-        compose.setContent {
-            appState = rememberAppState(navigator)
-            NavHost(
-                navController = navigator,
-                startDestination = AppRoute.SPLASH,
-                enterTransition = { EnterTransition.None },
-                exitTransition = { ExitTransition.None },
-            ) {
-                composable(AppRoute.SPLASH) {}
-                composable(LinkuRoute.LOGIN) {}
-                composable(LinkuRoute.HOME) {}
-                TABS_ABOVE_HOME.forEach { tab -> composable(tab.route) {} }
-                composable(LinkRoute.LINK_DETAIL_PATTERN) {}
-                composable(LinkRoute.SAVE_LINK_PATTERN, arguments = saveLinkArguments()) {}
-                composable(InvitationRoute.PATTERN) {}
-            }
+    }
+
+    // ===== 탭 =====
+
+    @Test
+    fun 탭의_하위_화면에서_뒤로_가면_그_탭의_첫_화면을_거쳐_홈으로_간다() {
+        move { enterMain() }
+        move { selectTab(CurationKey) }
+        move { navigate(CurationRemindKey) }
+
+        assertBackStack(CurationRemindKey, CurationKey, HomeKey)
+    }
+
+    @Test
+    fun 하위_화면을_연_채_떠난_탭에_돌아오면_보던_화면이_그대로_보인다() {
+        move { enterMain() }
+        move { selectTab(FileKey) }
+        move { navigate(LinkDetailKey(1L)) }
+        val detail = screens.current
+
+        move { selectTab(MyPageKey) }
+        assertEquals(MyPageKey, currentKey())
+        move { selectTab(FileKey) }
+
+        assertEquals(LinkDetailKey(1L), currentKey())
+        assertSame(detail, screens.current)
+        assertTrue(screens.cleared.none { it === detail })
+    }
+
+    @Test
+    fun 같은_항목을_빠르게_두_번_눌러도_화면은_하나만_열린다() {
+        move { enterMain() }
+
+        move {
+            navigate(LinkDetailKey(1L))
+            navigate(LinkDetailKey(1L))
         }
+
+        assertBackStack(LinkDetailKey(1L), HomeKey)
+    }
+
+    // ===== 알림 =====
+
+    @Test
+    fun 다른_탭에서_알림을_누르면_홈_위에_열리고_보던_탭은_남는다() {
+        move { enterMain() }
+        move { selectTab(CurationKey) }
+        move { navigate(CurationRemindKey) }
+        val curation = screens.current
+
+        move { openNotificationTarget(AlarmType.LINK, 7L) }
+        assertEquals(HomeKey, currentTab())
+        assertBackStack(LinkDetailKey(7L), HomeKey)
+
+        move { selectTab(CurationKey) }
+        assertSame(curation, screens.current)
+    }
+
+    @Test
+    fun 홈의_하위_화면에서_알림을_연달아_누르면_마지막_알림만_홈_위에_남는다() {
+        move { enterMain() }
+        move { navigate(AlarmListKey) }
+
+        move { openNotificationTarget(AlarmType.LINK, 7L) }
+        move { openNotificationTarget(AlarmType.NOTICE, 8L) }
+
+        assertBackStack(NoticeKey(8L), HomeKey)
+    }
+
+    // ===== 초대 =====
+
+    @Test
+    fun 초대를_처리하는_중에_뒤로_가면_보던_화면으로_돌아간다() {
+        move { enterMain() }
+        move { selectTab(CurationKey) }
+        move { navigate(CurationRemindKey) }
+        val curation = screens.current
+
+        move { openInvitation(TOKEN) }
+        assertTrue(currentKey() is InvitationKey)
+
+        pressBack()
+        assertEquals(CurationRemindKey, currentKey())
+        assertSame(curation, screens.current)
+    }
+
+    @Test
+    fun 초대로_앱을_시작해_연_파일_화면에서_뒤로_가면_홈이_보인다() {
+        move { openInvitation(TOKEN) }
+
+        move { acceptInvitation() }
+
+        assertBackStack(FileKey, HomeKey)
+    }
+
+    @Test
+    fun 초대를_수락하면_파일의_하위_화면만_닫히고_다른_탭은_그대로_남는다() {
+        move { enterMain() }
+        move { selectTab(FileKey) }
+        move { navigate(LinkDetailKey(1L)) }
+        move { selectTab(CurationKey) }
+        move { navigate(CurationRemindKey) }
+        val curation = screens.current
+        move { openInvitation(TOKEN) }
+
+        move { acceptInvitation() }
+        val file = screens.current
+        assertEquals(FileKey, currentKey())
+
+        move { selectTab(CurationKey) }
+        assertEquals(CurationRemindKey, currentKey())
+        assertSame(curation, screens.current)
+
+        move { selectTab(FileKey) }
+        assertSame(file, screens.current)
+        assertBackStack(FileKey, HomeKey)
+    }
+
+    @Test
+    fun 같은_초대_링크를_다시_열면_처음부터_다시_처리한다() {
+        move { enterMain() }
+        move { openInvitation(TOKEN) }
+        val first = screens.current
+
+        move { openInvitation(TOKEN) }
+
+        assertNotSame(first, screens.current)
+        assertTrue(first in screens.cleared)
+        pressBack()
+        assertEquals(HomeKey, currentKey())
+    }
+
+    // ===== 작업을 마친 뒤의 이동 =====
+
+    @Test
+    fun 저장_화면이_열린_채_새_URL을_받으면_화면은_하나로_유지되고_URL만_바뀐다() {
+        move { enterMain() }
+        move { openSaveLink("https://example.com/first") }
+        val saveLink = screens.current
+
+        move { openSaveLink(URL_WITH_ESCAPES) }
+
+        assertSame(saveLink, screens.current)
+        assertBackStack(SaveLinkKey(URL_WITH_ESCAPES), HomeKey)
+    }
+
+    @Test
+    fun URL_없이_열면_빈_저장_화면이_열린다() {
+        move { enterMain() }
+
+        move { openSaveLink() }
+
+        assertEquals(SaveLinkKey(url = ""), currentKey())
+    }
+
+    @Test
+    fun 다른_탭에서_저장하면_상세가_홈_위에_열리고_원래_탭은_저장하기_전_화면으로_남는다() {
+        move { enterMain() }
+        move { selectTab(CurationKey) }
+        move { navigate(CurationRemindKey) }
+        val curation = screens.current
+        move { openSaveLink() }
+        val saveLink = screens.current
+
+        move { finishSaveLink(9L) }
+        assertEquals(HomeKey, currentTab())
+        assertBackStack(LinkDetailKey(9L), HomeKey)
+        assertTrue(saveLink in screens.cleared)
+
+        move { selectTab(CurationKey) }
+        assertEquals(CurationRemindKey, currentKey())
+        assertSame(curation, screens.current)
+    }
+
+    @Test
+    fun 큐레이션_상세에서_홈으로_가면_큐레이션은_첫_화면으로_돌아가고_더_돌아갈_화면이_없다() {
+        move { enterMain() }
+        move { selectTab(CurationKey) }
+        move { navigate(CurationDetailKey(month = "2026-12", curationId = 1L)) }
+
+        move { returnHome() }
+
+        assertBackStack(HomeKey)
+        move { selectTab(CurationKey) }
+        assertEquals(CurationKey, currentKey())
     }
 
     // ===== 세션 종료 =====
 
     @Test
     fun 세션이_끝난_뒤_다시_로그인해_탭을_열면_이전_사용자의_화면이_복원되지_않는다() {
-        openHomeFrom(AppRoute.SPLASH)
-        val previousEntries = TABS_ABOVE_HOME.associateWith { tab ->
-            openTab(tab)
-            keepViewModel()
-            entryId()
+        move { enterMain() }
+        val previousScreens = TABS_ABOVE_HOME.map { tab ->
+            move { selectTab(tab) }
+            move { navigate(LinkDetailKey(1L)) }
+            screens.current
         }
 
-        // 세션이 이어지는 동안에는 보던 화면이 복원되어야 아래의 비교가 의미 있음
+        move { endSession() }
+        assertEquals(LoginKey, currentKey())
+        assertTrue(screens.cleared.containsAll(previousScreens))
+
+        move { enterMain() }
         TABS_ABOVE_HOME.forEach { tab ->
-            openTab(tab)
-            assertEquals(previousEntries[tab], entryId())
+            move { selectTab(tab) }
+            assertEquals(tab, currentKey())
+            assertTrue(screens.current !in previousScreens)
         }
-
-        navigate { openLoginAfterSessionEnd(it) }
-        openHomeFrom(LinkuRoute.LOGIN)
-
-        TABS_ABOVE_HOME.forEach { tab ->
-            openTab(tab)
-            assertNotEquals(tab.name, previousEntries[tab], entryId())
-        }
-        assertEquals(TABS_ABOVE_HOME.size, clearedViewModels)
     }
 
     @Test
     fun 탭_위에_상세_화면을_쌓은_채_세션이_끝나도_로그인_화면만_남는다() {
-        openHomeFrom(AppRoute.SPLASH)
-        openTab(LinkuNavigationItem.FILE)
-        navigate { it.navigate(LinkRoute.linkDetail(7L)) }
+        move { enterMain() }
+        move { selectTab(FileKey) }
+        move { navigate(LinkDetailKey(7L)) }
 
-        navigate { openLoginAfterSessionEnd(it) }
+        move { endSession() }
 
-        assertEquals(listOf(LinkuRoute.LOGIN), routes())
-
-        // 되돌아갈 화면이 없으면 뒤로 가기를 가로채지 않고 시스템에 맡겨 앱을 나감
-        assertFalse(compose.activity.onBackPressedDispatcher.hasEnabledCallbacks())
+        assertBackStack(LoginKey)
     }
 
     @Test
-    fun 로그인_화면에서_세션이_끝나면_화면을_다시_열지_않는다() {
-        navigate { openLogin(it) }
-        val login = entryId()
+    fun 로그인_화면에서_세션이_끝나면_화면을_다시_만들지_않는다() {
+        move { openLogin() }
+        val login = screens.current
 
-        navigate { openLoginAfterSessionEnd(it) }
+        move { endSession() }
 
-        assertEquals(login, entryId())
-        assertEquals(listOf(LinkuRoute.LOGIN), routes())
+        assertSame(login, screens.current)
+        assertBackStack(LoginKey)
     }
 
-    // ===== 초대 =====
+    // ===== 복원 =====
 
     @Test
-    fun 초대로_앱을_시작해_연_파일_화면에서_뒤로_가면_홈이_보인다() {
-        navigate {
-            it.navigate(InvitationRoute.create(TOKEN)) {
-                popUpTo(AppRoute.SPLASH) { inclusive = true }
-            }
-        }
+    fun 종료되었다가_되살아나면_보던_탭과_모든_탭의_화면이_복원된다() {
+        move { enterMain() }
+        move { navigate(LinkDetailKey(1L)) }
+        move { openSaveLink(URL_WITH_ESCAPES) }
+        move { selectTab(FileKey) }
+        move { navigate(LinkDetailKey(2L)) }
+        move { selectTab(MyPageKey) }
+        move { navigate(AccountSettingKey) }
 
-        navigate { openFileFromInvitation(it) }
-        assertEquals(listOf(LinkuRoute.HOME, LinkuRoute.FILE), routes())
+        restorationTester.emulateSavedInstanceStateRestore()
 
-        Espresso.pressBack()
-        assertEquals(listOf(LinkuRoute.HOME), routes())
-    }
-
-    @Test
-    fun 초대로_연_파일_화면은_이전에_보던_파일_화면을_복원하지_않고_탭_이동에서_유지된다() {
-        openHomeFrom(AppRoute.SPLASH)
-        openTab(LinkuNavigationItem.FILE)
-        val previousFile = entryId()
-        openTab(LinkuNavigationItem.CURATION)
-        navigate { it.navigate(InvitationRoute.create(TOKEN)) }
-
-        navigate { openFileFromInvitation(it) }
-        val invitedFile = entryId()
-        assertNotEquals(previousFile, invitedFile)
-        assertEquals(listOf(LinkuRoute.HOME, LinkuRoute.FILE), routes())
-
-        openTab(LinkuNavigationItem.MY_PAGE)
-        openTab(LinkuNavigationItem.FILE)
-        assertEquals(invitedFile, entryId())
-        assertEquals(listOf(LinkuRoute.HOME, LinkuRoute.FILE), routes())
-    }
-
-    // ===== 링크 저장 화면 =====
-
-    @Test
-    fun 저장_화면이_열린_채_새_URL을_받으면_화면은_하나로_유지되고_인자만_바뀐다() {
-        openHomeFrom(AppRoute.SPLASH)
-        navigate { appState.navigateToSaveLinkWithUrl("https://example.com/first") }
-        val saveLink = entryId()
-
-        navigate { appState.navigateToSaveLinkWithUrl(URL_WITH_ESCAPES) }
-
-        assertEquals(listOf(LinkuRoute.HOME, LinkRoute.SAVE_LINK_PATTERN), routes())
-        assertEquals(saveLink, entryId())
-        assertEquals(URL_WITH_ESCAPES, savedUrl())
+        assertEquals(MyPageKey, currentTab())
+        assertEquals(AccountSettingKey, currentKey())
+        move { selectTab(FileKey) }
+        assertBackStack(LinkDetailKey(2L), FileKey, HomeKey)
     }
 
     @Test
-    fun URL_없이_열면_빈_저장_화면이_열린다() {
-        openHomeFrom(AppRoute.SPLASH)
+    fun 초대를_처리한_뒤에_되살아나면_초대_화면이_다시_열리지_않는다() {
+        move { openInvitation(TOKEN) }
+        move { acceptInvitation() }
 
-        navigate { appState.requestSaveLink() }
+        restorationTester.emulateSavedInstanceStateRestore()
 
-        assertEquals(LinkRoute.SAVE_LINK_PATTERN, routes().last())
-        assertTrue(savedUrl().isEmpty())
+        assertBackStack(FileKey, HomeKey)
     }
 
     // ===== 이동과 확인 =====
 
-    /** 사라진 [KeptViewModel]의 수 */
-    private var clearedViewModels = 0
-
-    /** 화면이 백스택과 보관된 탭에서 모두 사라졌는지 알아보려고 화면에 두는 ViewModel입니다. */
-    class KeptViewModel : ViewModel() {
-        var onClear: () -> Unit = {}
-        override fun onCleared() = onClear()
-    }
-
-    private fun keepViewModel() = compose.runOnIdle {
-        val entry = checkNotNull(navigator.currentBackStackEntry)
-        ViewModelProvider(entry, ViewModelProvider.NewInstanceFactory())[KeptViewModel::class.java]
-            .onClear = { clearedViewModels++ }
-    }
-
-    private fun navigate(move: (TestNavHostController) -> Unit) {
-        compose.runOnIdle { move(navigator) }
+    private fun move(action: AppNavigator.() -> Unit) {
+        compose.runOnIdle { appState.navigator.action() }
         compose.waitForIdle()
     }
 
-    /** 시작하거나 로그인한 뒤처럼 [route]를 지우고 홈을 엽니다. */
-    private fun openHomeFrom(route: String) = navigate {
-        it.navigate(LinkuRoute.HOME) { popUpTo(route) { inclusive = true } }
+    private fun pressBack() {
+        Espresso.pressBack()
+        compose.waitForIdle()
     }
 
-    private fun openTab(tab: LinkuNavigationItem) = navigate { appState.navigateToTab(tab) }
+    private fun currentKey(): NavKey = compose.runOnIdle { appState.navigation.currentKey }
 
-    /** 현재 화면의 백스택 항목 ID. 복원한 화면은 이전과 같은 ID를 가짐 */
-    private fun entryId(): String? = compose.runOnIdle { navigator.currentBackStackEntry?.id }
+    private fun currentTab(): NavKey = compose.runOnIdle { appState.navigation.currentTab }
 
-    /** 맨 아래부터 쌓인 화면의 경로 */
-    private fun routes(): List<String?> = compose.runOnIdle {
-        navigator.backStack.map { it.destination }.filter { it !is NavGraph }.map { it.route }
-    }
-
-    private fun savedUrl(): String = compose.runOnIdle {
-        navigator.currentBackStackEntry?.arguments?.getString("url").orEmpty()
+    /**
+     * 뒤로 가기를 누를 때마다 [keys]의 화면이 차례로 보이고, 마지막 화면에서는 앱을 나가는지 확인합니다.
+     *
+     * @param keys 지금 보이는 화면부터 순서대로 보일 화면
+     */
+    private fun assertBackStack(vararg keys: NavKey) {
+        keys.forEachIndexed { index, key ->
+            if (index > 0) pressBack()
+            assertEquals("뒤로 가기 ${index}번", key, currentKey())
+        }
+        // 되돌아갈 화면이 없으면 뒤로 가기를 가로채지 않고 시스템에 맡겨 앱을 나감
+        assertFalse(compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() })
     }
 
     private companion object {
         const val TOKEN = "invitation-token"
 
-        /** 경로에서 구분자로 쓰이는 문자와 이미 인코딩된 문자가 든 URL */
+        /** 주소에서 구분자로 쓰이는 문자와 이미 인코딩된 문자가 든 URL */
         const val URL_WITH_ESCAPES = "https://example.com/a%20b?q=한글&next=https%3A%2F%2Fa.b%2Fc#top"
 
-        val TABS_ABOVE_HOME = listOf(
-            LinkuNavigationItem.CURATION,
-            LinkuNavigationItem.FILE,
-            LinkuNavigationItem.MY_PAGE,
-        )
-
-        val LinkuNavigationItem.route: String
-            get() = when (this) {
-                LinkuNavigationItem.HOME -> LinkuRoute.HOME
-                LinkuNavigationItem.FILE -> LinkuRoute.FILE
-                LinkuNavigationItem.CURATION -> LinkuRoute.CURATION
-                LinkuNavigationItem.MY_PAGE -> LinkuRoute.MY_PAGE
-            }
+        val TABS_ABOVE_HOME = listOf(CurationKey, FileKey, MyPageKey)
     }
 }

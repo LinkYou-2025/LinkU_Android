@@ -13,7 +13,7 @@ import com.linku.core.domain.model.auth.LoginType
  * @property emailError 이메일 유효성 및 전송 실패 에러 문구. (이메일 필드 하단 에러 텍스트)
  * @property codeError 인증 코드 검증 실패 및 시간 만료 에러 문구. (인증 필드 하단 에러 텍스트)
  * @property isCodeExpired [codeError]가 "시간 만료"로 인해 발생했는지 여부. (재요청 버튼 문구를 "다시요청"/"재요청"으로 구분하는 데 사용)
- * @property isVerifySuccess 이메일 최종 인증 성공 여부. (true일 때 다음 단계 화면 전환 트리거)
+ * @property isVerifySuccess 이메일 최종 인증 성공 여부. (true면 이 단계로 돌아왔을 때 다시 인증하지 않고 다음 단계로 넘어감)
  * @property failureToastMessage 인증 실패 안내 및 횟수 초과 경고 메시지. (스낵바/토스트 노출용)
  * @property verificationFailCount 인증 코드 누적 실패 횟수. (5회 제한 조건 검증용)
  * @property socialAlertProviders 인증 코드 발송 요청한 이메일이 이미 소셜 로그인으로 가입된 계정인 경우 해당 제공자 목록(카카오/구글, 둘 다 가입했으면 2개). 비어 있으면 alert를 노출하지 않음. (emailError/codeError와 별개의 케이스)
@@ -40,7 +40,7 @@ internal data class EmailAuthState(
  * @property CodeChanged 인증번호 입력창의 텍스트가 변경될 때 발생. (최대 6자리)
  * @property SendCodeClicked [인증번호 발송] 또는 [재발송] 버튼을 눌렀을 때 발생.
  * @property VerifyCodeClicked 인증하기 버튼을 눌렀을 때 발생.
- * @property ClearStatus 화면 진입/이탈 시 기존 입력 및 타이머 상태를 초기화할 때 발생.
+ * @property ClearStatus 약관 동의를 마치고 인증을 새로 시작할 때 발생. 기존 입력과 타이머를 초기화함.
  * @property ToastShown 실패 토스트/스낵바 노출이 완료되어 메시지를 비울 때 발생.
  * @property SocialAccountAlertConfirmed 이미 소셜 로그인으로 가입된 계정이라는 안내 alert의 확인 버튼을 눌렀을 때 발생.
  */

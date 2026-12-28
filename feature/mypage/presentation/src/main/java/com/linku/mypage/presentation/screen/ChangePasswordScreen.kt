@@ -51,7 +51,7 @@ import com.linku.core.designsystem.theme.linkuColors
 
 //TODO : api 없음으로 전면 수정하기.
 @Composable
-fun ChangePasswordScreen(
+internal fun ChangePasswordScreen(
     onBackClick: () -> Unit,
     userEmail: String,
     onClickFinish: (String) -> Unit

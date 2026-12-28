@@ -20,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -87,6 +88,7 @@ class MainViewModel @Inject constructor(
         when (action) {
             MainAction.OnAppStart -> initDeviceInfo()
             MainAction.OnAuthenticated -> authenticate()
+            MainAction.OnSessionRestore -> restoreSession()
             MainAction.OnNicknameScreenEnter -> fetchNickname()
             MainAction.OnHomeEnter -> checkAndShowPushAlarmDialog()
             MainAction.OnPushAlarmAllow -> allowPushAlarm()
@@ -147,6 +149,22 @@ class MainViewModel @Inject constructor(
         syncAlarmSetting()
         fetchNickname()
         prefetchMyPageHeader()
+    }
+
+    /**
+     * 복원된 화면을 이어서 쓸 수 있도록 로그인을 확인하고, 그동안 누른 알림을 엽니다.
+     *
+     * 앱이 종료된 동안 세션이 끝났으면 아무것도 하지 않습니다. 로그인 화면으로는 [observeSessionEnd]가 보냅니다.
+     */
+    private fun restoreSession() {
+        viewModelScope.launch {
+            if (!authPreference.isLoggedIn.first()) return@launch
+
+            authenticate()
+            consumePendingNotification()?.let {
+                sendEvent(MainEvent.NavigateByNotification(it.type, it.targetId))
+            }
+        }
     }
 
     // 마이페이지 진입 시 헤더(닉네임/이메일/링크·폴더·AI링크 개수)를 API 응답을 기다리지 않고
