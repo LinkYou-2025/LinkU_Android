@@ -149,6 +149,39 @@ class MainViewModelTest {
         assertNull(viewModel.consumeFileInitialLocation())
     }
 
+    // ===== 복원 =====
+
+    @Test
+    fun `로그인한 화면이 복원되면 인증을 다시 표시하고 그동안 누른 알림을 연다`() = runTest {
+        val viewModel = createViewModel()
+        val events = collectEvents(viewModel)
+        viewModel.onAction(MainAction.OnNotificationOpen(AlarmType.LINK, targetId = 3L, alarmId = null))
+
+        viewModel.onAction(MainAction.OnSessionRestore)
+        runCurrent()
+
+        assertTrue(viewModel.state.value.isAuthenticated)
+        assertEquals(listOf(MainEvent.NavigateByNotification(AlarmType.LINK, 3L)), events)
+    }
+
+    @Test
+    fun `종료된 동안 세션이 끝났으면 화면이 복원되어도 인증을 표시하지 않는다`() = runTest {
+        createViewModel()
+        restoreSavedState()
+        isLoggedIn.value = false
+        val viewModel = createViewModel()
+        val events = collectEvents(viewModel)
+        viewModel.onAction(MainAction.OnNotificationOpen(AlarmType.LINK, targetId = 3L, alarmId = null))
+
+        viewModel.onAction(MainAction.OnSessionRestore)
+        runCurrent()
+
+        assertFalse(viewModel.state.value.isAuthenticated)
+        assertEquals(listOf(MainEvent.SessionEnded(SessionEndReason.EXPIRED)), events)
+        // 다시 로그인한 뒤 열 수 있도록 남아 있어야 함
+        assertEquals(3L, viewModel.consumePendingNotification()?.targetId)
+    }
+
     // ===== 초대 토큰 =====
 
     @Test

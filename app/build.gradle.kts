@@ -163,6 +163,8 @@ dependencies {
     testImplementation(testFixtures(project(":core:domain")))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.kotlinx.serialization.json)
+    androidTestImplementation(testFixtures(project(":core:domain")))
 
     // FCM
     // Import the Firebase BoM
