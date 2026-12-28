@@ -1,13 +1,12 @@
 package com.linku.file.presentation.viewmodel
 
+import com.linku.core.domain.result.onSuccess
 import com.linku.file.domain.model.ParentFolderSort
 import com.linku.file.domain.repository.FolderRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
  * 상위 폴더의 정렬 기준을 고른 순서대로 기기에 저장하고 읽습니다.
@@ -44,15 +43,7 @@ internal class ParentFolderSortSaver(
         val previousSave = saveJob
         saveJob = scope.launch {
             previousSave?.join()
-
-            try {
-                folderRepository.setParentFolderSort(sort)
-                savedSort = sort
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag("ParentFolderSortSaver").e(e, "정렬 저장 실패")
-            }
+            folderRepository.setParentFolderSort(sort).onSuccess { savedSort = sort }
         }
     }
 

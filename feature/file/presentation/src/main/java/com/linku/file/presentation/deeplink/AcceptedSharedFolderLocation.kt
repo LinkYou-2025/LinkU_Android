@@ -1,8 +1,8 @@
 package com.linku.file.presentation.deeplink
 
+import com.linku.file.domain.model.AcceptedInvitation
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.SharedFolderInfo
-import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
 import com.linku.file.presentation.navigation.FileInitialLocation
 
 /**
@@ -11,11 +11,11 @@ import com.linku.file.presentation.navigation.FileInitialLocation
  * 공유받은 사용자 그룹별 폴더 트리를 순회해 서버가 초대 수락 응답으로 반환한 폴더 ID와 일치하는
  * 폴더를 찾고, 해당 그룹의 소유자 정보와 폴더 정보를 하나의 위치로 결합합니다.
  *
- * @receiver 초대 수락과 공유받은 폴더 목록 갱신이 모두 성공한 결과
- * @return 수락된 폴더의 위치. 갱신한 목록에 폴더가 아직 없으면 직접 찾을 수 있도록 공유폴더 그룹
+ * @receiver 수락한 초대
+ * @return 수락된 폴더의 위치. 목록을 불러오지 못했거나 목록에 폴더가 아직 없으면 직접 찾을 수 있도록 공유폴더 그룹
  */
-internal fun AcceptSharedFolderInvitationResult.Accepted.toFileInitialLocation(): FileInitialLocation {
-    val ownerAndFolder = sharedFolders.firstNotNullOfOrNull { owner ->
+internal fun AcceptedInvitation.toFileInitialLocation(): FileInitialLocation {
+    val ownerAndFolder = sharedFolders?.firstNotNullOfOrNull { owner ->
         owner.findFolder(folderId)?.let { folder -> owner to folder }
     } ?: return FileInitialLocation.SharedFolderGroups
     val (owner, folder) = ownerAndFolder

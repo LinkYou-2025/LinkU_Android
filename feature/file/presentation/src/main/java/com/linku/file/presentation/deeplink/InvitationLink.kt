@@ -9,14 +9,11 @@ import com.linku.file.presentation.BuildConfig
  * 만든 링크는 [BuildConfig.SERVER_HOST]의 `/open` 경로에 URL 인코딩한 `token` 쿼리를 담습니다.
  *
  * @param tokenOrLink 초대 토큰 또는 `http://`나 `https://`로 시작하고 `token` 쿼리가 있는 링크
- * @return 다른 앱으로 보낼 수 있는 초대 링크
- * @throws IllegalArgumentException 토큰이 비어 있는 경우
+ * @return 다른 앱으로 보낼 수 있는 초대 링크. 토큰이 비어 있으면 `null`
  */
-internal fun buildInvitationLink(tokenOrLink: String): String {
+internal fun buildInvitationLink(tokenOrLink: String): String? {
     val invitationToken = extractInvitationToken(tokenOrLink)
-    require(invitationToken.isNotBlank()) {
-        "Invitation token must not be blank."
-    }
+    if (invitationToken.isBlank()) return null
 
     return Uri.Builder()
         .scheme("https")

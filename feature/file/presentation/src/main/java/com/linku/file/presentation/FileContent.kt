@@ -558,7 +558,7 @@ private fun SharedGroupsContent(
             subtitle = stringResource(R.string.shared_folder_groups_empty_subtitle),
             modifier = Modifier.fillMaxSize(),
         )
-        is SharedFolderLoadState.Error -> SharedErrorContent(onAction = onAction)
+        SharedFolderLoadState.Error -> SharedErrorContent(onAction = onAction)
     }
 }
 
@@ -600,7 +600,7 @@ private fun SharedListContent(
             subtitle = stringResource(R.string.shared_folder_list_empty_subtitle),
             modifier = Modifier.fillMaxSize(),
         )
-        is SharedFolderLoadState.Error -> SharedErrorContent(onAction = onAction)
+        SharedFolderLoadState.Error -> SharedErrorContent(onAction = onAction)
     }
 }
 
@@ -631,7 +631,7 @@ private fun SharedDetailContent(
             subtitle = stringResource(R.string.shared_folder_detail_empty_subtitle),
             modifier = Modifier.fillMaxSize(),
         )
-        is SharedFolderLoadState.Error -> SharedErrorContent(onAction = onAction)
+        SharedFolderLoadState.Error -> SharedErrorContent(onAction = onAction)
     }
 }
 
@@ -1089,7 +1089,7 @@ private fun SharedGroupsErrorPreview() {
     FileContentPreview(
         FileState(
             location = FileNavigationState.SharedFolderGroups,
-            shared = SharedFolderState(groups = SharedFolderLoadState.Error(message = null)),
+            shared = SharedFolderState(groups = SharedFolderLoadState.Error),
         ),
     )
 }
@@ -1133,7 +1133,7 @@ private fun SharedListErrorPreview() {
     FileContentPreview(
         FileState(
             location = previewSharedListLocation,
-            shared = SharedFolderState(list = SharedFolderLoadState.Error(message = null)),
+            shared = SharedFolderState(list = SharedFolderLoadState.Error),
         ),
     )
 }
@@ -1189,7 +1189,7 @@ private fun SharedDetailErrorPreview() {
     FileContentPreview(
         FileState(
             location = previewSharedDetailLocation,
-            shared = SharedFolderState(detail = SharedFolderLoadState.Error(message = null)),
+            shared = SharedFolderState(detail = SharedFolderLoadState.Error),
         ),
     )
 }

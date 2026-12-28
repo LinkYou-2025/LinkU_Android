@@ -11,7 +11,7 @@ internal sealed interface SharedFolderLoadState<out T> {
     data object Loading : SharedFolderLoadState<Nothing>
     data class Content<T>(val value: T) : SharedFolderLoadState<T>
     data object Empty : SharedFolderLoadState<Nothing>
-    data class Error(val message: String?) : SharedFolderLoadState<Nothing>
+    data object Error : SharedFolderLoadState<Nothing>
 }
 
 /** 공유폴더 그룹 화면에 함께 표시할 소유 폴더와 받은 사용자 그룹입니다. */

@@ -2,8 +2,10 @@ package com.linku.file.presentation.deeplink
 
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.preference.AuthPreference
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.presentation.mvi.BaseViewModel
-import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
+import com.linku.file.domain.model.InvitationError
 import com.linku.file.domain.usecase.AcceptSharedFolderInvitationUseCase
 import com.linku.file.presentation.navigation.FileInitialLocation
 import dagger.assisted.Assisted
@@ -66,28 +68,34 @@ internal class InvitationViewModel @AssistedInject constructor(
         }
 
         return when (val result = acceptSharedFolderInvitationUseCase(token)) {
-            is AcceptSharedFolderInvitationResult.Accepted ->
-                InvitationEvent.OpenFile(result.toFileInitialLocation())
+            is AppResult.Success -> InvitationEvent.OpenFile(
+                location = result.data.toFileInitialLocation(),
+                isRefreshFailed = result.data.sharedFolders == null,
+            )
 
-            // 이미 수락했으므로 목록을 다시 불러올 수 있는 공유폴더 그룹을 엶
-            is AcceptSharedFolderInvitationResult.AcceptedButRefreshFailed ->
-                InvitationEvent.OpenFile(
-                    location = FileInitialLocation.SharedFolderGroups,
-                    isRefreshFailed = true,
-                )
-
-            is AcceptSharedFolderInvitationResult.AuthenticationRequired ->
-                InvitationEvent.LoginRequired(token, isSessionExpired = true)
-
-            is AcceptSharedFolderInvitationResult.InvalidInvitation ->
-                InvitationEvent.Failed(InvitationFailureReason.INVALID, isLoggedIn = true)
-
-            is AcceptSharedFolderInvitationResult.NetworkFailure ->
-                InvitationEvent.Failed(InvitationFailureReason.NETWORK, isLoggedIn = true)
-
-            is AcceptSharedFolderInvitationResult.Failure ->
-                InvitationEvent.Failed(InvitationFailureReason.UNKNOWN, isLoggedIn = true)
+            is AppResult.Failure -> result.error.toEvent(token)
         }
+    }
+
+    /**
+     * 수락하지 못한 이유를 화면이 수행할 이동과 안내로 바꿉니다.
+     *
+     * @param token 로그인한 뒤 다시 처리할 초대 토큰
+     */
+    private fun InvitationError.toEvent(token: String): InvitationEvent {
+        val reason = when (this) {
+            InvitationError.Invalid -> InvitationFailureReason.INVALID
+            is InvitationError.Data -> when (error) {
+                DataError.Network.UNAUTHORIZED ->
+                    return InvitationEvent.LoginRequired(token, isSessionExpired = true)
+
+                DataError.Network.NO_INTERNET, DataError.Network.TIMEOUT ->
+                    InvitationFailureReason.NETWORK
+
+                else -> InvitationFailureReason.UNKNOWN
+            }
+        }
+        return InvitationEvent.Failed(reason, isLoggedIn = true)
     }
 
     /** 이동 인자를 받아 ViewModel을 만드는 팩토리입니다. */
