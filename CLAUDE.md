@@ -67,7 +67,7 @@ LinkU(링큐)는 링크를 저장하고 폴더로 정리하며, 저장한 링크
 - 키보드 완료 버튼 동작을 확인하는 테스트 추가
 ```
 
-# Karpathy Guidelines
+# Coding Guidelines
 
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
