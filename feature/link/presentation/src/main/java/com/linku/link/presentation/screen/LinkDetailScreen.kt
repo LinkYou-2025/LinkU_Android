@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,6 +91,7 @@ import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.core.designsystem.theme.link.LinkEditStyle
 import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.theme.linkuFont
+import com.linku.link.presentation.R as LinkR
 import com.linku.link.presentation.component.AIArticleModal
 import com.linku.link.presentation.component.DeleteLinkModal
 import com.linku.link.presentation.component.DiscardLinkEditModal
@@ -1373,9 +1375,27 @@ internal fun LinkDetailScreen(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "기본", showBackground = true)
 @Composable
 private fun PreviewLinkDetailScreen() {
+    LinkDetailPreview(aiArticleErrorMessage = null)
+}
+
+@Preview(name = "AI 요약 실패", showBackground = true)
+@Composable
+private fun PreviewLinkDetailScreenAiArticleError() {
+    LinkDetailPreview(
+        aiArticleErrorMessage = stringResource(LinkR.string.link_ai_article_crawling_prohibited),
+    )
+}
+
+/**
+ * 링크 상세 화면 전체를 그리는 프리뷰의 틀입니다.
+ *
+ * @param aiArticleErrorMessage 토스트로 표시할 AI 요약의 실패 문구. 없으면 `null`
+ */
+@Composable
+private fun LinkDetailPreview(aiArticleErrorMessage: String?) {
     // 카테고리 더미데이터
     val categoryOptions = listOf(
         LinkCategoryOption(1L, "카테고리2", CategoryColorStyle.categoryStyleList[0]),
@@ -1399,7 +1419,7 @@ private fun PreviewLinkDetailScreen() {
             tags = listOf("오픽", "AL", "영어회화", "자격증"),
             aiSummary = "",
             isAiArticleLoading = false,
-            aiArticleErrorMessage = null,
+            aiArticleErrorMessage = aiArticleErrorMessage,
             onRequestAiArticle = { },
             onClearAiArticleError = { },
             categoryOptions = categoryOptions,

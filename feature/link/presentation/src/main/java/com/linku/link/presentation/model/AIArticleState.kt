@@ -1,6 +1,7 @@
 package com.linku.link.presentation.model
 
 import com.linku.core.domain.model.AiArticle
+import com.linku.core.presentation.text.UiText
 
 /**
  * 링크 상세의 AI 요약 영역이 표시하는 상태입니다.
@@ -16,5 +17,5 @@ internal data class AIArticleState(
     val aiArticle: AiArticle? = null,
     val displayTags: List<String> = emptyList(),
     val displaySummary: String = "",
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 )

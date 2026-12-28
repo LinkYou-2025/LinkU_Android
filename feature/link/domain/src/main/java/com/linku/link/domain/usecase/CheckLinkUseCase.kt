@@ -1,7 +1,9 @@
 package com.linku.link.domain.usecase
 
 import com.linku.core.domain.model.link.LinkCheckResult
+import com.linku.core.domain.model.link.SaveLinkError
 import com.linku.core.domain.repository.LinkuRepository
+import com.linku.core.domain.result.AppResult
 import javax.inject.Inject
 
 /**
@@ -20,8 +22,8 @@ class CheckLinkUseCase @Inject constructor(
      * 입력 URL을 백엔드에서 검사합니다.
      *
      * @param url 프론트 유효성 검사를 통과한 URL
-     * @return 신규 링크 여부와 저장 이력을 나타내는 [LinkCheckResult]
+     * @return 신규 링크 여부와 저장 이력을 나타내는 [LinkCheckResult] 또는 저장할 수 없는 이유
      */
-    suspend operator fun invoke(url: String): LinkCheckResult =
+    suspend operator fun invoke(url: String): AppResult<LinkCheckResult, SaveLinkError> =
         linkuRepository.checkLink(url)
 }

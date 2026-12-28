@@ -5,17 +5,16 @@ import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.CategoryRepository
 import com.linku.core.domain.repository.LinkuRepository
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.onFailure
 import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
  * 링크 하나의 상세를 조회하고 수정하거나 삭제하는 ViewModel입니다.
@@ -62,15 +61,9 @@ internal class LinkDetailViewModel @AssistedInject constructor(
 
         updateState { copy(isLoadFailed = false) }
         detailJob = viewModelScope.launch {
-            try {
-                val detail = linkuRepository.getLinkDetail(userLinkuId)
-                updateState { copy(linkDetail = detail) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("LinkDetailViewModel").e(error, "load detail failed")
-                updateState { copy(isLoadFailed = true) }
-            }
+            linkuRepository.getLinkDetail(userLinkuId)
+                .onSuccess { detail -> updateState { copy(linkDetail = detail) } }
+                .onFailure { updateState { copy(isLoadFailed = true) } }
         }
     }
 
@@ -90,14 +83,8 @@ internal class LinkDetailViewModel @AssistedInject constructor(
     /** 수정할 때 고를 카테고리를 불러옵니다. 실패하면 카테고리를 고를 수 없는 상태로 둡니다. */
     private fun loadCategories() {
         viewModelScope.launch {
-            try {
-                val categories = categoryRepository.getCategoryColor()
-                updateState { copy(categories = categories) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("LinkDetailViewModel").e(error, "load categories failed")
-            }
+            categoryRepository.getCategoryColor()
+                .onSuccess { categories -> updateState { copy(categories = categories) } }
         }
     }
 
@@ -145,26 +132,21 @@ internal class LinkDetailViewModel @AssistedInject constructor(
         updateState { copy(isUpdating = true) }
 
         viewModelScope.launch {
-            try {
-                val updated = linkuRepository.updateLink(
-                    userLinkuId = userLinkuId,
-                    image = edit.image,
-                    memo = changedMemo,
-                    emotionId = changedEmotionId,
-                    situationId = changedSituationId,
-                    categoryId = changedCategoryId,
-                    title = changedTitle,
-                )
+            linkuRepository.updateLink(
+                userLinkuId = userLinkuId,
+                image = edit.image,
+                memo = changedMemo,
+                emotionId = changedEmotionId,
+                situationId = changedSituationId,
+                categoryId = changedCategoryId,
+                title = changedTitle,
+            ).onSuccess { updated ->
                 updateState { copy(linkDetail = updated) }
                 sendEvent(LinkDetailEvent.Updated)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("LinkDetailViewModel").e(error, "update link failed")
+            }.onFailure {
                 sendEvent(LinkDetailEvent.UpdateFailed)
-            } finally {
-                updateState { copy(isUpdating = false) }
             }
+            updateState { copy(isUpdating = false) }
         }
     }
 
@@ -175,17 +157,10 @@ internal class LinkDetailViewModel @AssistedInject constructor(
         updateState { copy(isDeleting = true) }
 
         viewModelScope.launch {
-            try {
-                linkuRepository.deleteLink(userLinkuId)
-                sendEvent(LinkDetailEvent.Deleted)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("LinkDetailViewModel").e(error, "delete link failed")
-                sendEvent(LinkDetailEvent.DeleteFailed)
-            } finally {
-                updateState { copy(isDeleting = false) }
-            }
+            linkuRepository.deleteLink(userLinkuId)
+                .onSuccess { sendEvent(LinkDetailEvent.Deleted) }
+                .onFailure { sendEvent(LinkDetailEvent.DeleteFailed) }
+            updateState { copy(isDeleting = false) }
         }
     }
 

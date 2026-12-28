@@ -3,18 +3,22 @@ package com.linku.link.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.AnalyticsLogger
-import com.linku.core.domain.error.AppError
 import com.linku.core.domain.model.CategoryType
 import com.linku.core.domain.model.LinkSimpleInfo
+import com.linku.core.domain.model.link.SaveLinkError
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.LinkuRepository
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.onFailure
 import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
-import com.linku.core.presentation.util.UrlValidationResult
+import com.linku.core.presentation.text.UiText
 import com.linku.core.presentation.util.validateUrlInput
 import com.linku.link.domain.usecase.CheckLinkUseCase
-import com.linku.link.presentation.util.toToastMessage
+import com.linku.link.presentation.R
+import com.linku.link.presentation.util.toErrorText
+import com.linku.link.presentation.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -101,47 +105,33 @@ internal class SaveLinkViewModel @Inject constructor(
         val currentState = state.value
 
         if (currentState.isSaving) {
-            sendToast("링크를 저장하고 있어요.")
+            sendToast(UiText.StringResource(R.string.link_save_in_progress))
             return
         }
 
         // 형식이 잘못된 URL은 요청을 보내지 않고 안내
         val currentUrl = currentState.url.trim()
-        val validationResult = validateUrlInput(currentUrl)
-        if (validationResult != UrlValidationResult.Valid) {
-            sendToast(validationResult.toToastMessage())
+        validateUrlInput(currentUrl).toErrorText()?.let { errorText ->
+            sendToast(errorText)
             return
         }
 
         updateState { copy(isSaving = true) }
 
         saveJob = viewModelScope.launch {
-            try {
-                // 저장하는 동안 사용자가 바뀌어도 요청한 사용자로 기록하도록 먼저 읽음
-                val savingUserId = readUserId()
+            // 저장하는 동안 사용자가 바뀌어도 요청한 사용자로 기록하도록 먼저 읽음
+            val savingUserId = readUserId()
 
-                try {
-                    checkLinkUseCase(currentUrl)
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: AppError) {
-                    sendToast(error.displayMessage)
-                    return@launch
+            checkAndSaveLink(state = currentState, url = currentUrl)
+                .onSuccess { saved ->
+                    rememberSavedUrl(url = currentUrl, userId = savingUserId)
+
+                    sendToast(UiText.StringResource(R.string.link_save_success))
+                    sendEvent(SaveLinkEvent.NavigateToLinkDetail(saved.userLinkuId))
                 }
+                .onFailure { error -> sendToast(error.toUiText()) }
 
-                val saved = saveLink(state = currentState, url = currentUrl)
-                rememberSavedUrl(url = currentUrl, userId = savingUserId)
-
-                sendToast("링크가 저장되었어요.")
-                sendEvent(SaveLinkEvent.NavigateToLinkDetail(saved.userLinkuId))
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("SaveLinkViewModel").e(error, "save link failed")
-                sendToast("링크 저장에 실패했어요. 다시 시도해 주세요.")
-            } finally {
-                updateState { copy(isSaving = false) }
-            }
+            updateState { copy(isSaving = false) }
         }
     }
 
@@ -157,26 +147,31 @@ internal class SaveLinkViewModel @Inject constructor(
         }
 
     /**
-     * 링크를 서버에 저장하고 분석 이벤트를 남깁니다.
+     * 저장할 수 있는 링크인지 확인한 뒤 서버에 저장하고 분석 이벤트를 남깁니다.
      *
      * @param state 저장 버튼을 누른 시점의 입력
      * @param url 형식 검사를 통과한 URL
-     * @return 저장된 링크
+     * @return 저장된 링크 또는 저장하지 못한 이유
      */
-    private suspend fun saveLink(state: SaveLinkState, url: String): LinkSimpleInfo {
-        val saved = linkuRepository.saveNewLink(
+    private suspend fun checkAndSaveLink(
+        state: SaveLinkState,
+        url: String,
+    ): AppResult<LinkSimpleInfo, SaveLinkError> {
+        // 저장할 수 없는 링크이면 저장을 요청하지 않음
+        val checkResult = checkLinkUseCase(url)
+        if (checkResult is AppResult.Failure) return checkResult
+
+        return linkuRepository.saveNewLink(
             image = state.image,
             url = url,
             title = state.title.ifBlank { null },
             memo = state.memo.ifBlank { null },
             emotionId = state.selectedEmotionId,
             situationId = state.selectedSituationId,
-        )
-
-        // 서버가 카테고리를 내려주지 않은 경우에도 저장 이벤트는 누락하지 않도록 '기타'로 기록
-        analyticsLogger.log(AnalyticsEvent.LinkSaved(saved.categoryType ?: CategoryType.ETC))
-
-        return saved
+        ).onSuccess { saved ->
+            // 서버가 카테고리를 내려주지 않은 경우에도 저장 이벤트는 누락하지 않도록 '기타'로 기록
+            analyticsLogger.log(AnalyticsEvent.LinkSaved(saved.categoryType ?: CategoryType.ETC))
+        }
     }
 
     /**
@@ -203,7 +198,7 @@ internal class SaveLinkViewModel @Inject constructor(
         }
     }
 
-    private fun sendToast(message: String) {
+    private fun sendToast(message: UiText) {
         sendEvent(SaveLinkEvent.ShowToast(message))
     }
 }

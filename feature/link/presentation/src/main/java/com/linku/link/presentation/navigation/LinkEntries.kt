@@ -74,7 +74,7 @@ fun EntryProviderScope<NavKey>.linkEntries(navigator: AppNavigator) {
             when (event) {
                 is SaveLinkEvent.NavigateToLinkDetail -> navigator.finishSaveLink(event.userLinkuId)
 
-                is SaveLinkEvent.ShowToast -> toastMessage = event.message
+                is SaveLinkEvent.ShowToast -> toastMessage = event.message.asString(context)
             }
         }
 
@@ -173,7 +173,7 @@ fun EntryProviderScope<NavKey>.linkEntries(navigator: AppNavigator) {
                     tags = aiArticleState.displayTags,
                     aiSummary = aiArticleState.displaySummary,
                     isAiArticleLoading = aiArticleState.isLoading,
-                    aiArticleErrorMessage = aiArticleState.errorMessage,
+                    aiArticleErrorMessage = aiArticleState.errorMessage?.asString(),
                     onRequestAiArticle = { requestedId ->
                         aiArticleViewModel.onAction(AIArticleAction.OnSummaryRequest(requestedId))
                     },

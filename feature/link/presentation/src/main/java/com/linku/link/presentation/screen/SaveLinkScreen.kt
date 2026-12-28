@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -68,6 +69,7 @@ import coil3.compose.rememberAsyncImagePainter
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.component.TimedCustomToastMessage
 import com.linku.core.domain.model.JobType
+import com.linku.link.presentation.R as LinkR
 import com.linku.link.presentation.viewmodel.SaveLinkAction
 import com.linku.link.presentation.viewmodel.SaveLinkState
 import com.linku.core.designsystem.component.GradientButtonStyle
@@ -666,7 +668,7 @@ private fun PreviewSaveLinkScreenFailed() {
         SaveLinkScreen(
             state = SaveLinkState(url = "https://blog.naver.com/linkU/1234567890", jobId = 2L),
             onAction = { },
-            toastMessage = "링크 저장에 실패했어요. 다시 시도해 주세요.",
+            toastMessage = stringResource(LinkR.string.link_save_video_not_allowed),
             onToastDismiss = { },
             onImageLoadFailed = { },
             onBack = { },

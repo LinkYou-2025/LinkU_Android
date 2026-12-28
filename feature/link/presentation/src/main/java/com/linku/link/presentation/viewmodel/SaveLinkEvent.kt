@@ -1,5 +1,7 @@
 package com.linku.link.presentation.viewmodel
 
+import com.linku.core.presentation.text.UiText
+
 /** 링크 저장 화면이 한 번만 처리하는 이벤트입니다. */
 internal sealed interface SaveLinkEvent {
 
@@ -15,5 +17,5 @@ internal sealed interface SaveLinkEvent {
      *
      * @property message 표시할 문구
      */
-    data class ShowToast(val message: String) : SaveLinkEvent
+    data class ShowToast(val message: UiText) : SaveLinkEvent
 }
