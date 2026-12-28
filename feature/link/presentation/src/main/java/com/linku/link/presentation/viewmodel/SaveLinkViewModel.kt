@@ -78,7 +78,7 @@ internal class SaveLinkViewModel @Inject constructor(
     /** 사용자의 최신 직업을 조회합니다. 실패하면 보관된 직업을 그대로 사용합니다. */
     private fun loadUserJob() {
         viewModelScope.launch {
-            val userId = authPreference.getUserId()?.takeIf { it > 0L } ?: return@launch
+            val userId = readUserId()?.takeIf { it > 0L } ?: return@launch
             userRepository.getUserInfo(userId)
                 .onSuccess { userInfo -> updateState { copy(jobId = userInfo.jobId) } }
         }
@@ -135,14 +135,14 @@ internal class SaveLinkViewModel @Inject constructor(
         }
     }
 
-    /** 저장을 요청한 사용자 ID를 읽습니다. 읽지 못해도 저장은 계속하도록 `null`을 돌려줍니다. */
+    /** 로그인한 사용자 ID를 읽습니다. 읽지 못해도 링크는 저장할 수 있도록 `null`을 돌려줍니다. */
     private suspend fun readUserId(): Long? =
         try {
             authPreference.getUserId()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            Timber.tag("SaveLinkViewModel").e(error, "failed to read user before saving link")
+            Timber.tag("SaveLinkViewModel").e(error, "failed to read user id")
             null
         }
 

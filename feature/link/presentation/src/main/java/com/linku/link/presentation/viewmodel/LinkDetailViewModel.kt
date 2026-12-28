@@ -12,9 +12,11 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * 링크 하나의 상세를 조회하고 수정하거나 삭제하는 ViewModel입니다.
@@ -74,11 +76,22 @@ internal class LinkDetailViewModel @AssistedInject constructor(
      */
     private fun loadUserJob() {
         viewModelScope.launch {
-            val userId = authPreference.getUserId()?.takeIf { it > 0L } ?: return@launch
+            val userId = readUserId()?.takeIf { it > 0L } ?: return@launch
             userRepository.getUserInfo(userId)
                 .onSuccess { userInfo -> updateState { copy(jobId = userInfo.jobId) } }
         }
     }
+
+    /** 로그인한 사용자 ID를 읽습니다. 읽지 못해도 상세는 볼 수 있도록 `null`을 돌려줍니다. */
+    private suspend fun readUserId(): Long? =
+        try {
+            authPreference.getUserId()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Timber.tag("LinkDetailViewModel").e(error, "failed to read user id")
+            null
+        }
 
     /** 수정할 때 고를 카테고리를 불러옵니다. 실패하면 카테고리를 고를 수 없는 상태로 둡니다. */
     private fun loadCategories() {
