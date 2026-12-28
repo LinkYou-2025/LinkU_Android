@@ -1,7 +1,7 @@
 package com.linku.core.designsystem.category
 
 import androidx.compose.ui.graphics.Color
-import com.linku.core.domain.model.CategoryType
+import com.linku.core.domain.model.category.CategoryType
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame

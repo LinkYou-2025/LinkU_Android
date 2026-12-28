@@ -1,8 +1,8 @@
 package com.linku.core.data.implementation.repository
 
 import androidx.paging.PagingSource
-import com.linku.core.domain.model.AiArticleLink
-import com.linku.core.domain.model.CategoryType
+import com.linku.core.domain.model.aiarticle.AiArticleLink
+import com.linku.core.domain.model.category.CategoryType
 import com.linku.core.data.api.AIArticleApi
 import com.linku.core.data.api.dto.BaseResponse
 import com.linku.core.data.api.dto.aiarticle.AiArticleLinkItemDTO

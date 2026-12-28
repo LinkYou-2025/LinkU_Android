@@ -1,6 +1,6 @@
 package com.linku.core.data.session
 
-import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.user.UserInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

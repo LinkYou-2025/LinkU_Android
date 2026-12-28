@@ -1,6 +1,6 @@
 package com.linku.curation.domain.usecase
 
-import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.repository.UserRepository
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError

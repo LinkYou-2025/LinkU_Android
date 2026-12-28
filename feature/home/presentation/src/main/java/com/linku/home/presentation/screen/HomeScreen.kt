@@ -56,8 +56,8 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
-import com.linku.core.domain.model.LinkSimpleInfo
-import com.linku.core.domain.model.SituationOptions
+import com.linku.core.domain.model.link.LinkSimpleInfo
+import com.linku.core.domain.model.link.SituationOptions
 import com.linku.core.presentation.util.toImageUrl
 import com.linku.core.designsystem.R as DesignR
 import com.linku.core.designsystem.theme.ThemeProvider

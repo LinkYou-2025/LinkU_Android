@@ -1,7 +1,7 @@
 package com.linku.core.data.mapper
 
-import com.linku.core.domain.model.CategoryType
-import com.linku.core.domain.model.EmotionType
+import com.linku.core.domain.model.category.CategoryType
+import com.linku.core.domain.model.link.EmotionType
 import com.linku.core.data.api.dto.aiarticle.AiArticleLinkItemDTO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

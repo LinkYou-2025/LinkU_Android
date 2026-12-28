@@ -1,7 +1,7 @@
 package com.linku.login.domain.usecase
 
-import com.linku.core.domain.model.LoginResult
 import com.linku.core.domain.model.auth.LoginError
+import com.linku.core.domain.model.auth.LoginResult
 import com.linku.core.domain.repository.AuthRepository
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.map

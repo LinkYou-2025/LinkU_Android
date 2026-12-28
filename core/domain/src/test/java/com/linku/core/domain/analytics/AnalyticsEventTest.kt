@@ -1,9 +1,9 @@
 package com.linku.core.domain.analytics
 
-import com.linku.core.domain.model.CategoryType
-import com.linku.core.domain.model.EmotionType
-import com.linku.core.domain.model.SituationId
 import com.linku.core.domain.model.auth.LoginType
+import com.linku.core.domain.model.category.CategoryType
+import com.linku.core.domain.model.link.EmotionType
+import com.linku.core.domain.model.link.SituationId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

@@ -1,9 +1,9 @@
 package com.linku.file.presentation
 
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
-import com.linku.core.domain.model.CategoryColorList
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.category.CategoryColorList
 import com.linku.core.domain.model.link.LinkChange
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.domain.result.AppResult
 import com.linku.file.domain.model.FolderNameError
 import com.linku.file.domain.model.ParentFolderSort

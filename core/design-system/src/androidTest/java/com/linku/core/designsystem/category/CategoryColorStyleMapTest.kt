@@ -2,7 +2,7 @@ package com.linku.core.designsystem.category
 
 import androidx.compose.ui.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.linku.core.domain.model.CategoryColorList
+import com.linku.core.domain.model.category.CategoryColorList
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

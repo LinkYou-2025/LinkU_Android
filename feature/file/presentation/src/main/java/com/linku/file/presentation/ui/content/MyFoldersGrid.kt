@@ -37,7 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linku.file.domain.model.FolderSimpleInfo
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.designsystem.R as DesignR
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.theme.LinkuPreview

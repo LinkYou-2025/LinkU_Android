@@ -16,8 +16,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.linku.core.domain.model.CategoryType
-import com.linku.core.domain.model.EmotionType
+import com.linku.core.domain.model.category.CategoryType
+import com.linku.core.domain.model.link.EmotionType
 import com.linku.core.navigation.AppNavigator
 import com.linku.core.navigation.key.LinkDetailKey
 import com.linku.core.navigation.key.SaveLinkKey

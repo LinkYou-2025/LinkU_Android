@@ -4,7 +4,7 @@ import com.linku.core.data.session.UserSessionCache
 import com.linku.core.domain.testing.unsupported
 import com.linku.core.database.ApiCacheDao
 import com.linku.core.database.CurationHistoryDao
-import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.session.SessionEndReason
 import kotlinx.coroutines.flow.MutableStateFlow

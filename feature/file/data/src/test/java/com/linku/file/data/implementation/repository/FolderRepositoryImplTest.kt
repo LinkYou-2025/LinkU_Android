@@ -3,7 +3,7 @@ package com.linku.file.data.implementation.repository
 import android.content.Context
 import android.content.ContextWrapper
 import com.linku.core.data.api.dto.BaseResponse
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.unsupported

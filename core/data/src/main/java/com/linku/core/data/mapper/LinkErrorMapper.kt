@@ -1,7 +1,7 @@
 package com.linku.core.data.mapper
 
 import com.linku.core.data.network.ApiFailure
-import com.linku.core.domain.model.AiArticleError
+import com.linku.core.domain.model.aiarticle.AiArticleError
 import com.linku.core.domain.model.link.SaveLinkError
 import com.linku.core.domain.result.DataError
 

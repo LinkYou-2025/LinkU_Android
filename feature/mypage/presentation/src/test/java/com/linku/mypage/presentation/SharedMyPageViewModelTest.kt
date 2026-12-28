@@ -1,8 +1,8 @@
 package com.linku.mypage.presentation
 
-import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.UserSession
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.repository.FakeAlarmRepository
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError

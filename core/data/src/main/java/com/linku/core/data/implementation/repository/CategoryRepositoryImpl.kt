@@ -3,7 +3,7 @@ package com.linku.core.data.implementation.repository
 import com.linku.core.data.network.requireResult
 import com.linku.core.data.network.requireSuccess
 import com.linku.core.data.network.safeApiCall
-import com.linku.core.domain.model.CategoryColorList
+import com.linku.core.domain.model.category.CategoryColorList
 import com.linku.core.domain.repository.CategoryRepository
 import com.linku.core.data.api.CategoryApi
 import com.linku.core.data.api.dto.folder.UpdateCategoryColorRequestDTO

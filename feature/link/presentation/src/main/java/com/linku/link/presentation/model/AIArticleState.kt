@@ -1,6 +1,6 @@
 package com.linku.link.presentation.model
 
-import com.linku.core.domain.model.AiArticle
+import com.linku.core.domain.model.aiarticle.AiArticle
 import com.linku.core.presentation.text.UiText
 
 /**

@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.rememberAsyncImagePainter
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.component.TimedCustomToastMessage
-import com.linku.core.domain.model.JobType
+import com.linku.core.domain.model.link.JobType
 import com.linku.link.presentation.R as LinkR
 import com.linku.link.presentation.viewmodel.SaveLinkAction
 import com.linku.link.presentation.viewmodel.SaveLinkState

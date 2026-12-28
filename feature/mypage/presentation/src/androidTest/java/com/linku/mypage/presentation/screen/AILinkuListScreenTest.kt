@@ -30,7 +30,7 @@ import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.linku.core.domain.model.AiArticleLink
+import com.linku.core.domain.model.aiarticle.AiArticleLink
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.mypage.presentation.AILinkuListState
 import com.linku.mypage.presentation.R

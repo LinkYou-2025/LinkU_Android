@@ -1,7 +1,7 @@
 package com.linku.file.domain.repository
 
 import androidx.paging.PagingData
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError
 import com.linku.core.domain.result.EmptyResult

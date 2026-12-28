@@ -1,7 +1,7 @@
 package com.linku.link.presentation.viewmodel
 
-import com.linku.core.domain.model.CategoryColorList
-import com.linku.core.domain.model.LinkResultInfo
+import com.linku.core.domain.model.category.CategoryColorList
+import com.linku.core.domain.model.link.LinkResultInfo
 
 /**
  * 링크 상세 화면의 상태입니다.

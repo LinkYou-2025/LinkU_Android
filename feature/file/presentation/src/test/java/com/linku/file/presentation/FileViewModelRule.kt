@@ -3,7 +3,7 @@ package com.linku.file.presentation
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.RecordingAnalyticsLogger
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.domain.repository.FakeCategoryRepository
 import com.linku.core.domain.repository.FakeLinkuRepository
 import com.linku.core.domain.result.AppResult

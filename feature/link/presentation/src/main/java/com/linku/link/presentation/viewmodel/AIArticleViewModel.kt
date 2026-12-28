@@ -10,7 +10,7 @@ import com.linku.core.presentation.text.UiText
 import com.linku.link.presentation.R
 import com.linku.link.presentation.model.AIArticleAction
 import com.linku.link.presentation.model.AIArticleState
-import com.linku.core.domain.model.AiArticle
+import com.linku.core.domain.model.aiarticle.AiArticle
 import com.linku.core.domain.repository.AIArticleRepository
 import com.linku.core.domain.analytics.AnalyticsLogger
 import com.linku.link.presentation.util.toUiText

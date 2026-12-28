@@ -1,8 +1,8 @@
 package com.linku.core.domain.analytics
 
-import com.linku.core.domain.model.EmotionType
-import com.linku.core.domain.model.SituationId
 import com.linku.core.domain.model.auth.LoginType
+import com.linku.core.domain.model.link.EmotionType
+import com.linku.core.domain.model.link.SituationId
 
 // 아래 enum의 value는 GA4에 그대로 기록되므로 변경하지 않습니다. (AnalyticsEvent 문서 참고)
 

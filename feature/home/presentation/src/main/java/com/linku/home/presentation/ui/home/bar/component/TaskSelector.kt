@@ -20,8 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.linku.core.domain.model.Situation
-import com.linku.core.domain.model.SituationOptions
+import com.linku.core.domain.model.link.Situation
+import com.linku.core.domain.model.link.SituationOptions
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.preset.TaskChipStyle
 import com.linku.core.designsystem.theme.linkuColors

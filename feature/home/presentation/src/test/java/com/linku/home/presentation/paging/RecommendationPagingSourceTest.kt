@@ -2,8 +2,8 @@ package com.linku.home.presentation.paging
 
 import androidx.paging.PagingSource.LoadParams
 import androidx.paging.PagingSource.LoadResult
-import com.linku.core.domain.model.LinkSimpleInfo
-import com.linku.core.domain.model.RecommendationPage
+import com.linku.core.domain.model.link.LinkSimpleInfo
+import com.linku.core.domain.model.link.RecommendationPage
 import com.linku.core.domain.repository.FakeLinkuRepository
 import com.linku.core.domain.result.AppErrorException
 import com.linku.core.domain.result.AppResult

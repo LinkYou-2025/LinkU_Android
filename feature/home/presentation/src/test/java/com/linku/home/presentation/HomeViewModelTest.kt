@@ -5,10 +5,10 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListUpdateCallback
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.RecordingAnalyticsLogger
-import com.linku.core.domain.model.LinkSimpleInfo
-import com.linku.core.domain.model.RecommendationPage
-import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.link.LinkChange
+import com.linku.core.domain.model.link.LinkSimpleInfo
+import com.linku.core.domain.model.link.RecommendationPage
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.FakeAlarmRepository
 import com.linku.core.domain.repository.FakeLinkuRepository

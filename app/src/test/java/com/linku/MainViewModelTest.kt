@@ -1,9 +1,9 @@
 package com.linku
 
 import androidx.lifecycle.SavedStateHandle
-import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.alarm.AlarmSetting
 import com.linku.core.domain.model.alarm.AlarmType
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.preference.FakeNotificationPreference
 import com.linku.core.domain.repository.FakeAlarmRepository

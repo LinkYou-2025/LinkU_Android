@@ -1,4 +1,4 @@
-package com.linku.core.domain.model
+package com.linku.core.domain.model.category
 
 // com.linku.data.api.dto.server.CategoryListResponseDTO -> 구조를 공유
 data class CategoryColorList (

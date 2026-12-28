@@ -1,4 +1,4 @@
-package com.linku.core.domain.model
+package com.linku.core.domain.model.aiarticle
 
 import com.linku.core.domain.result.AppError
 import com.linku.core.domain.result.DataError

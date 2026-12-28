@@ -1,7 +1,7 @@
 package com.linku.file.presentation
 
-import com.linku.core.domain.model.LinkItemInfo
 import com.linku.core.domain.model.link.LinkChange
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.domain.result.AppResult
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.OwnedSharedFolderInfo

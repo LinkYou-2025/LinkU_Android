@@ -1,7 +1,7 @@
 package com.linku.file.presentation.viewmodel.shared.state
 
 import com.linku.file.domain.model.FolderSimpleInfo
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.file.domain.model.OwnedSharedFolderInfo
 import com.linku.file.domain.model.SharedFolderInfo
 

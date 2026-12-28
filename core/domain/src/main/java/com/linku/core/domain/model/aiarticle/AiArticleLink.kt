@@ -1,4 +1,7 @@
-package com.linku.core.domain.model
+package com.linku.core.domain.model.aiarticle
+
+import com.linku.core.domain.model.category.CategoryType
+import com.linku.core.domain.model.link.EmotionType
 
 /**
  * AI 요약이 생성된 저장 링크의 목록 항목입니다.

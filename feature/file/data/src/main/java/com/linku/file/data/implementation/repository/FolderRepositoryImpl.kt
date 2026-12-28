@@ -17,7 +17,7 @@ import com.linku.file.domain.model.FolderNameError
 import com.linku.file.domain.model.FolderPermission
 import com.linku.file.domain.model.FolderPermissionInfo
 import com.linku.file.domain.model.FolderSimpleInfo
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.file.domain.model.OwnedSharedFolderInfo
 import com.linku.file.domain.model.ParentFolderSort
 import com.linku.file.domain.model.SharedFolderInfo

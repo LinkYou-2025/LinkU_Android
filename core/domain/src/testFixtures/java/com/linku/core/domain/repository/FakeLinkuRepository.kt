@@ -1,13 +1,13 @@
 package com.linku.core.domain.repository
 
 import androidx.paging.PagingData
-import com.linku.core.domain.model.LinkResultInfo
-import com.linku.core.domain.model.LinkSimpleInfo
-import com.linku.core.domain.model.RecommendationPage
-import com.linku.core.domain.model.TempImageFile
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.model.link.LinkCheckResult
+import com.linku.core.domain.model.link.LinkResultInfo
+import com.linku.core.domain.model.link.LinkSimpleInfo
+import com.linku.core.domain.model.link.RecommendationPage
 import com.linku.core.domain.model.link.SaveLinkError
+import com.linku.core.domain.model.link.TempImageFile
 import com.linku.core.domain.model.search.LinkuSearchInfo
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError

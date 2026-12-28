@@ -1,14 +1,12 @@
 package com.linku.core.domain.usecase
 
-import com.linku.core.domain.model.LoginResult
-import com.linku.core.domain.model.TokenReissueResult
-import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.EmailCodeError
 import com.linku.core.domain.model.auth.EmailVerifyError
 import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.Job
 import com.linku.core.domain.model.auth.LoginError
+import com.linku.core.domain.model.auth.LoginResult
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.PasswordResetError
@@ -16,7 +14,9 @@ import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.domain.model.auth.RecoverResult
 import com.linku.core.domain.model.auth.SignUpEmailResult
 import com.linku.core.domain.model.auth.SignUpError
+import com.linku.core.domain.model.auth.TokenReissueResult
 import com.linku.core.domain.model.auth.UserSession
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.AuthRepository
 import com.linku.core.domain.repository.UserRepository

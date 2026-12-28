@@ -3,8 +3,8 @@ package com.linku.link.presentation.viewmodel
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.RecordingAnalyticsLogger
 import com.linku.core.domain.analytics.SummarySource
-import com.linku.core.domain.model.AiArticle
-import com.linku.core.domain.model.AiArticleError
+import com.linku.core.domain.model.aiarticle.AiArticle
+import com.linku.core.domain.model.aiarticle.AiArticleError
 import com.linku.core.domain.repository.AIArticleRepository
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError

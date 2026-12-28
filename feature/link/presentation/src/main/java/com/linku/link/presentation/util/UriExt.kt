@@ -3,7 +3,7 @@ package com.linku.link.presentation.util
 import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
-import com.linku.core.domain.model.TempImageFile
+import com.linku.core.domain.model.link.TempImageFile
 import java.io.File
 import java.io.FileOutputStream
 

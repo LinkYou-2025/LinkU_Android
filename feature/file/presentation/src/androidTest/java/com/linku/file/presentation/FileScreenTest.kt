@@ -18,7 +18,7 @@ import androidx.paging.PagingState
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError
 import com.linku.file.domain.model.FolderNameError

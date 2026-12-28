@@ -1,6 +1,6 @@
 package com.linku.core.data.mapper
 
-import com.linku.core.domain.model.AiArticleLink
+import com.linku.core.domain.model.aiarticle.AiArticleLink
 import com.linku.core.data.api.dto.aiarticle.AiArticleLinkItemDTO
 
 /**

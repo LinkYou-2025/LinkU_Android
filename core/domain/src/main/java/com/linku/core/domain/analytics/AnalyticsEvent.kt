@@ -1,6 +1,6 @@
 package com.linku.core.domain.analytics
 
-import com.linku.core.domain.model.CategoryType
+import com.linku.core.domain.model.category.CategoryType
 
 /**
  * GA4로 전송하는 이벤트 정의입니다. 파라미터 변환은 [AnalyticsEventMapper]가 담당합니다.

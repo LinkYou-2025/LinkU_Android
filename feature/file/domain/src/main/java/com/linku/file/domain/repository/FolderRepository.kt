@@ -11,7 +11,7 @@ import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.SharedFolderInfo
 import com.linku.file.domain.model.SharedFolderSimpleInfo
 import com.linku.file.domain.model.FolderPermissionInfo
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.file.domain.model.ParentFolderSort
 import com.linku.file.domain.model.OwnedSharedFolderInfo
 import kotlinx.coroutines.flow.Flow

@@ -1,7 +1,7 @@
 package com.linku.file.presentation.viewmodel.state
 
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.ParentFolderSort
 import com.linku.file.presentation.navigation.FileInitialLocation

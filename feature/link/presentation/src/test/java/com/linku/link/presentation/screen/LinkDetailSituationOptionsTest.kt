@@ -1,6 +1,6 @@
 package com.linku.link.presentation.screen
 
-import com.linku.core.domain.model.SituationId
+import com.linku.core.domain.model.link.SituationId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -9,7 +9,7 @@ import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.AnalyticsLogger
 import com.linku.core.domain.analytics.ShareMethod
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.coroutine.ApplicationScope
 import com.linku.core.domain.repository.CategoryRepository

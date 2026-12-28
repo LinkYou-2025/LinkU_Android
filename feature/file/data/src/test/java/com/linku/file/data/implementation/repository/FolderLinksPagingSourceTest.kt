@@ -3,7 +3,7 @@ package com.linku.file.data.implementation.repository
 import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.domain.result.AppErrorException
 import com.linku.core.domain.result.DataError
 import com.linku.file.data.api.FolderApi

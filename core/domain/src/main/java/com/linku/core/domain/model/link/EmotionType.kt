@@ -1,4 +1,4 @@
-package com.linku.core.domain.model
+package com.linku.core.domain.model.link
 
 enum class EmotionId(val value: Long) {
     JOY(1L),

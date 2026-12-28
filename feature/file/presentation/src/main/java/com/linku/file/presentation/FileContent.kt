@@ -35,7 +35,7 @@ import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.core.designsystem.theme.linkuColors
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.SharedFolderInfo
 import com.linku.file.presentation.ui.FileFab

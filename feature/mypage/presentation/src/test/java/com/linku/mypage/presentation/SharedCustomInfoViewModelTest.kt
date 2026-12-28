@@ -1,9 +1,9 @@
 package com.linku.mypage.presentation
 
-import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.Purpose
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.MainDispatcherRule

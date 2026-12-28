@@ -7,10 +7,10 @@ import com.linku.core.data.mapper.toSaveLinkError
 import com.linku.core.data.network.requireResult
 import com.linku.core.data.network.requireSuccess
 import com.linku.core.data.network.safeApiCall
-import com.linku.core.domain.model.LinkResultInfo
-import com.linku.core.domain.model.LinkSimpleInfo
-import com.linku.core.domain.model.RecommendationPage
-import com.linku.core.domain.model.TempImageFile
+import com.linku.core.domain.model.link.LinkResultInfo
+import com.linku.core.domain.model.link.LinkSimpleInfo
+import com.linku.core.domain.model.link.RecommendationPage
+import com.linku.core.domain.model.link.TempImageFile
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.model.link.LinkCheckResult
 import com.linku.core.domain.model.link.SaveLinkError

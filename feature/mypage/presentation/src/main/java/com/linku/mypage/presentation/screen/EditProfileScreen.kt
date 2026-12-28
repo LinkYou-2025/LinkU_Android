@@ -46,7 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Job
 import com.linku.core.domain.model.auth.LoginType

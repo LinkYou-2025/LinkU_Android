@@ -1,7 +1,7 @@
 package com.linku.login.presentation.viewmodel
 
-import com.linku.core.domain.model.LoginResult
 import com.linku.core.domain.model.auth.LoginError
+import com.linku.core.domain.model.auth.LoginResult
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.MainDispatcherRule

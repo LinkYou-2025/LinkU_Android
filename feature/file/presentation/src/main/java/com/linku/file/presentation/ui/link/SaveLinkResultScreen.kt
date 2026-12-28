@@ -48,10 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil3.compose.rememberAsyncImagePainter
-import com.linku.core.domain.model.AiArticle
-import com.linku.core.domain.model.CategoryType
-import com.linku.core.domain.model.EmotionType
-import com.linku.core.domain.model.LinkResultInfo
+import com.linku.core.domain.model.aiarticle.AiArticle
+import com.linku.core.domain.model.category.CategoryType
+import com.linku.core.domain.model.link.EmotionType
+import com.linku.core.domain.model.link.LinkResultInfo
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.icon.iconPainter
 import com.linku.core.designsystem.theme.color.CategoryColorStyle

@@ -1,6 +1,6 @@
 package com.linku.login.presentation.viewmodel.state
 
-import com.linku.core.domain.model.LoginResult
+import com.linku.core.domain.model.auth.LoginResult
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.presentation.text.UiText
 

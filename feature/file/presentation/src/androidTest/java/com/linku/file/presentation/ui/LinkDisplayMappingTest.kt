@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.file.presentation.ui.bottom.sheet.LinkCategorizationLinkItem

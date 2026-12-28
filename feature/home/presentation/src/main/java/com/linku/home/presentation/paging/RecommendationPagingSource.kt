@@ -2,7 +2,7 @@ package com.linku.home.presentation.paging
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
-import com.linku.core.domain.model.LinkSimpleInfo
+import com.linku.core.domain.model.link.LinkSimpleInfo
 import com.linku.core.domain.repository.LinkuRepository
 import com.linku.core.domain.result.AppErrorException
 import com.linku.core.domain.result.AppResult

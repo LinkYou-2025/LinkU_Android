@@ -1,6 +1,6 @@
 package com.linku.link.presentation.viewmodel
 
-import com.linku.core.domain.model.JobType
+import com.linku.core.domain.model.link.JobType
 
 /**
  * 새로 고른 상황이 사용자의 지금 직업에 속하는지 검증합니다.

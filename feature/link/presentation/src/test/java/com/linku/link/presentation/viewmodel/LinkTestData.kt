@@ -1,8 +1,8 @@
 package com.linku.link.presentation.viewmodel
 
-import com.linku.core.domain.model.LinkResultInfo
-import com.linku.core.domain.model.LinkSimpleInfo
-import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.link.LinkResultInfo
+import com.linku.core.domain.model.link.LinkSimpleInfo
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError
 import java.time.OffsetDateTime

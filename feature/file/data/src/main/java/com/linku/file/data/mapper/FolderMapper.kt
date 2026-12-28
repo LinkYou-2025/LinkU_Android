@@ -4,7 +4,7 @@ import com.linku.file.domain.model.FolderInfo
 import com.linku.file.domain.model.FolderPermission
 import com.linku.file.domain.model.FolderPermissionInfo
 import com.linku.file.domain.model.FolderSimpleInfo
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.file.domain.model.SharedFolderInfo
 import com.linku.file.domain.model.SharedFolderSimpleInfo
 import com.linku.file.data.api.dto.FolderDTO

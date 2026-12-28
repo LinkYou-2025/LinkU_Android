@@ -1,7 +1,7 @@
 package com.linku.mypage.presentation
 
 import androidx.lifecycle.viewModelScope
-import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.domain.preference.AuthPreference

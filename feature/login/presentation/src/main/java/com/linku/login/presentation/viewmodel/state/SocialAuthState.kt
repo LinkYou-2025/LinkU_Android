@@ -1,9 +1,9 @@
 package com.linku.login.presentation.viewmodel.state
 
-import com.linku.core.domain.model.LoginResult
 import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.Job
+import com.linku.core.domain.model.auth.LoginResult
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.NicknameCheckState
 import com.linku.core.domain.model.auth.Purpose

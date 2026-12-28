@@ -1,4 +1,4 @@
-package com.linku.core.domain.model
+package com.linku.core.domain.model.aiarticle
 
 data class AiArticle(
     val id: Long,

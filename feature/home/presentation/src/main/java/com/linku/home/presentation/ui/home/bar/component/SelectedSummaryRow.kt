@@ -21,9 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.core.domain.model.EmotionType
-import com.linku.core.domain.model.Situation
-import com.linku.core.domain.model.SituationOptions
+import com.linku.core.domain.model.link.EmotionType
+import com.linku.core.domain.model.link.Situation
+import com.linku.core.domain.model.link.SituationOptions
 import com.linku.core.designsystem.icon.iconPainter
 import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.component.BrushText

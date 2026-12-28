@@ -1,6 +1,6 @@
 package com.linku.core.designsystem.category
 
-import com.linku.core.domain.model.CategoryType
+import com.linku.core.domain.model.category.CategoryType
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
 
 /**

@@ -12,8 +12,8 @@ import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.AnalyticsSituationType
 import com.linku.core.domain.analytics.situationAnalyticsTypeOf
 import com.linku.core.domain.analytics.toAnalyticsType
-import com.linku.core.domain.model.EmotionType
-import com.linku.core.domain.model.LinkSimpleInfo
+import com.linku.core.domain.model.link.EmotionType
+import com.linku.core.domain.model.link.LinkSimpleInfo
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.result.onFailure
 import com.linku.core.domain.result.onSuccess

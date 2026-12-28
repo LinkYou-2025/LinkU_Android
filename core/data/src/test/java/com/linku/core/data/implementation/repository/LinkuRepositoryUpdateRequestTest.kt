@@ -1,6 +1,6 @@
 package com.linku.core.data.implementation.repository
 
-import com.linku.core.domain.model.TempImageFile
+import com.linku.core.domain.model.link.TempImageFile
 import com.linku.core.data.api.LinkuApi
 import com.linku.core.data.di.repository.MoshiModule
 import com.squareup.moshi.Moshi

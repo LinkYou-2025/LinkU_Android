@@ -6,10 +6,10 @@ import androidx.paging.PagingData
 import com.linku.core.data.mapper.toAiArticleError
 import com.linku.core.data.network.requireResult
 import com.linku.core.data.network.safeApiCall
-import com.linku.core.domain.model.AiArticle
-import com.linku.core.domain.model.AiArticleError
-import com.linku.core.domain.model.AiArticleLink
-import com.linku.core.domain.model.CategoryType
+import com.linku.core.domain.model.aiarticle.AiArticle
+import com.linku.core.domain.model.aiarticle.AiArticleError
+import com.linku.core.domain.model.aiarticle.AiArticleLink
+import com.linku.core.domain.model.category.CategoryType
 import com.linku.core.domain.repository.AIArticleRepository
 import com.linku.core.data.api.AIArticleApi
 import com.linku.core.domain.result.AppResult

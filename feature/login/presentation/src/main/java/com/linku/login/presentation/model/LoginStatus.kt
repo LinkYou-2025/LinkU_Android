@@ -1,6 +1,6 @@
 package com.linku.login.presentation.model
 
-import com.linku.core.domain.model.LoginResult
+import com.linku.core.domain.model.auth.LoginResult
 import com.linku.core.presentation.text.UiText
 
 /** 이메일 로그인 요청의 진행 상태입니다. */

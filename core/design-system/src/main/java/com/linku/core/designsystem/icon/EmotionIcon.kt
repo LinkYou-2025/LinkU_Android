@@ -4,7 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
-import com.linku.core.domain.model.EmotionType
+import com.linku.core.domain.model.link.EmotionType
 import com.linku.core.designsystem.R
 
 /** 홈 요약과 링크 수정 목록에서 사용하는 기본 감정 아이콘입니다. */

@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
-import com.linku.core.domain.model.AiArticleLink
-import com.linku.core.domain.model.CategoryType
+import com.linku.core.domain.model.aiarticle.AiArticleLink
+import com.linku.core.domain.model.category.CategoryType
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.repository.LinkuRepository
 import com.linku.core.domain.result.onFailure

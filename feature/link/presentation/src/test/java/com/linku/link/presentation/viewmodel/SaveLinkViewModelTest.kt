@@ -2,9 +2,9 @@ package com.linku.link.presentation.viewmodel
 
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.RecordingAnalyticsLogger
-import com.linku.core.domain.model.CategoryType
-import com.linku.core.domain.model.TempImageFile
-import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.category.CategoryType
+import com.linku.core.domain.model.link.TempImageFile
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.model.link.LinkCheckResult
 import com.linku.core.domain.model.link.SaveLinkError
 import com.linku.core.domain.preference.AuthPreference

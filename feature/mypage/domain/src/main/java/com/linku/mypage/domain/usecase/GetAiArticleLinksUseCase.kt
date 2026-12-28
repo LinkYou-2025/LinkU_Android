@@ -1,8 +1,8 @@
 package com.linku.mypage.domain.usecase
 
 import androidx.paging.PagingData
-import com.linku.core.domain.model.AiArticleLink
-import com.linku.core.domain.model.CategoryType
+import com.linku.core.domain.model.aiarticle.AiArticleLink
+import com.linku.core.domain.model.category.CategoryType
 import com.linku.core.domain.repository.AIArticleRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow

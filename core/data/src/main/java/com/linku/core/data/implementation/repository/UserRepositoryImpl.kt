@@ -5,7 +5,7 @@ import com.linku.core.data.network.requireResult
 import com.linku.core.data.network.requireSuccess
 import com.linku.core.data.network.safeApiCall
 import com.linku.core.data.network.safeLocalCall
-import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.Purpose

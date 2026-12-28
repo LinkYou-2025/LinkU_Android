@@ -1,8 +1,8 @@
 package com.linku.core.domain.repository
 
-import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.RecoverResult
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError
 import com.linku.core.domain.result.EmptyResult

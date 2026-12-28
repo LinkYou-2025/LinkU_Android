@@ -1,7 +1,7 @@
 package com.linku.login.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import com.linku.core.domain.model.LoginResult
+import com.linku.core.domain.model.auth.LoginResult
 import com.linku.core.domain.model.auth.LoginError
 import com.linku.core.domain.result.onFailure
 import com.linku.core.domain.result.onSuccess

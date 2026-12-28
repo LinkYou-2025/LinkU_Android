@@ -10,7 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.linku.core.domain.model.AiArticleLink
+import com.linku.core.domain.model.aiarticle.AiArticleLink
 import com.linku.core.designsystem.theme.ThemeProvider
 import org.junit.Assert.assertEquals
 import org.junit.Rule

@@ -1,6 +1,6 @@
 package com.linku.core.designsystem.icon
 
-import com.linku.core.domain.model.EmotionType
+import com.linku.core.domain.model.link.EmotionType
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.designsystem.R
 import org.junit.Assert.assertEquals

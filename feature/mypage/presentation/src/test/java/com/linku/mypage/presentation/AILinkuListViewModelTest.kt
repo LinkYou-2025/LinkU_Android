@@ -4,10 +4,10 @@ import androidx.paging.AsyncPagingDataDiffer
 import androidx.paging.PagingData
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListUpdateCallback
-import com.linku.core.domain.model.AiArticle
-import com.linku.core.domain.model.AiArticleError
-import com.linku.core.domain.model.AiArticleLink
-import com.linku.core.domain.model.CategoryType
+import com.linku.core.domain.model.aiarticle.AiArticle
+import com.linku.core.domain.model.aiarticle.AiArticleError
+import com.linku.core.domain.model.aiarticle.AiArticleLink
+import com.linku.core.domain.model.category.CategoryType
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.repository.AIArticleRepository
 import com.linku.core.domain.repository.FakeLinkuRepository

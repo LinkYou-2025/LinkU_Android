@@ -1,8 +1,8 @@
 package com.linku.link.presentation.viewmodel
 
-import com.linku.core.domain.model.CategoryColorList
-import com.linku.core.domain.model.TempImageFile
-import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.category.CategoryColorList
+import com.linku.core.domain.model.link.TempImageFile
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.FakeCategoryRepository
 import com.linku.core.domain.repository.FakeLinkuRepository

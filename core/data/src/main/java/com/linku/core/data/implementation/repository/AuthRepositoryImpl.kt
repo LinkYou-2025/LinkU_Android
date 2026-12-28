@@ -21,8 +21,8 @@ import com.linku.core.data.network.requireResult
 import com.linku.core.data.network.requireSuccess
 import com.linku.core.data.network.safeApiCall
 import com.linku.core.data.network.safeLocalCall
-import com.linku.core.domain.model.LoginResult
-import com.linku.core.domain.model.TokenReissueResult
+import com.linku.core.domain.model.auth.LoginResult
+import com.linku.core.domain.model.auth.TokenReissueResult
 import com.linku.core.domain.model.auth.EmailCodeError
 import com.linku.core.domain.model.auth.EmailVerifyError
 import com.linku.core.domain.model.auth.Gender

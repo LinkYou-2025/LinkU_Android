@@ -38,7 +38,7 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.designsystem.R as DesignR
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.theme.LinkuPreview

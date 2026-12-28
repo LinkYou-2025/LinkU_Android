@@ -80,10 +80,10 @@ import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.core.presentation.util.toImageUrl
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.component.TimedCustomToastMessage
-import com.linku.core.domain.model.EmotionType
-import com.linku.core.domain.model.JobType
-import com.linku.core.domain.model.Situation
-import com.linku.core.domain.model.SituationOptions
+import com.linku.core.domain.model.link.EmotionType
+import com.linku.core.domain.model.link.JobType
+import com.linku.core.domain.model.link.Situation
+import com.linku.core.domain.model.link.SituationOptions
 import com.linku.core.designsystem.component.GradientButtonStyle
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.theme.ThemeProvider

@@ -17,11 +17,11 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.domain.model.auth.UserSession
+import com.linku.core.domain.model.user.UserInfo
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.FakeAlarmRepository
 import com.linku.core.domain.result.AppResult

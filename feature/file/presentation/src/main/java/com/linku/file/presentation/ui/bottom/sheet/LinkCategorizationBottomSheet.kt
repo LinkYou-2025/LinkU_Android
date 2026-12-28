@@ -48,7 +48,7 @@ import coil3.request.crossfade
 import coil3.request.error
 import coil3.request.fallback
 import coil3.request.placeholder
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.designsystem.R as DesignR
 import com.linku.core.designsystem.component.CheckIndicatorStyle
 import com.linku.core.designsystem.modifier.noRippleClickable

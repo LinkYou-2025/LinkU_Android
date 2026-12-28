@@ -1,6 +1,6 @@
 package com.linku.file.presentation.viewmodel.state
 
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.presentation.viewmodel.folder.state.FileNavigationState
 import com.linku.file.presentation.viewmodel.folder.state.SharedFolderScope

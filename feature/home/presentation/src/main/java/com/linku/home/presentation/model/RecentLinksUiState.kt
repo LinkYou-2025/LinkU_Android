@@ -1,6 +1,6 @@
 package com.linku.home.presentation.model
 
-import com.linku.core.domain.model.LinkSimpleInfo
+import com.linku.core.domain.model.link.LinkSimpleInfo
 
 /** 최근 조회 링크 요청의 현재 단계를 나타냅니다. */
 enum class RecentLinksLoadStatus {

@@ -3,7 +3,7 @@ package com.linku.mypage.presentation.component
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.linku.core.domain.model.AiArticleLink
+import com.linku.core.domain.model.aiarticle.AiArticleLink
 import com.linku.core.presentation.util.toImageUrl
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.card.LinkCardItem

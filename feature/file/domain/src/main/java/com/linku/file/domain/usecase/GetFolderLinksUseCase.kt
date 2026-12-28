@@ -1,7 +1,7 @@
 package com.linku.file.domain.usecase
 
 import androidx.paging.PagingData
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.file.domain.repository.FolderRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow

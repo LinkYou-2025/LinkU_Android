@@ -1,4 +1,4 @@
-package com.linku.core.domain.model
+package com.linku.core.domain.model.link
 
 import java.time.OffsetDateTime
 

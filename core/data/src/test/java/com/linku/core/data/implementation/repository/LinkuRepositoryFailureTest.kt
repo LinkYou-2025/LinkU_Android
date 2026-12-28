@@ -3,8 +3,8 @@ package com.linku.core.data.implementation.repository
 import com.linku.core.data.api.AIArticleApi
 import com.linku.core.data.api.LinkuApi
 import com.linku.core.data.di.repository.MoshiModule
-import com.linku.core.domain.model.AiArticleError
-import com.linku.core.domain.model.TempImageFile
+import com.linku.core.domain.model.aiarticle.AiArticleError
+import com.linku.core.domain.model.link.TempImageFile
 import com.linku.core.domain.model.link.SaveLinkError
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError

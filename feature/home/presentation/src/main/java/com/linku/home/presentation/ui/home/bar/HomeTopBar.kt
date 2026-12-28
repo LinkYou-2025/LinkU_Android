@@ -41,8 +41,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linku.core.domain.model.Situation
-import com.linku.core.domain.model.SituationOptions
+import com.linku.core.domain.model.link.Situation
+import com.linku.core.domain.model.link.SituationOptions
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.preset.LinkuLogoStyle

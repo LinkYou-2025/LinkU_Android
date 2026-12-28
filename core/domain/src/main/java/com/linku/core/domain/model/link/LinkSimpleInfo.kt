@@ -1,4 +1,6 @@
-package com.linku.core.domain.model
+package com.linku.core.domain.model.link
+
+import com.linku.core.domain.model.category.CategoryType
 
 /** 홈 목록에 표시하는 저장 링크이며 [userLinkuId]가 상세 화면 이동의 식별자입니다. */
 data class LinkSimpleInfo(

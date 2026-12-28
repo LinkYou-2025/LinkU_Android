@@ -1,6 +1,6 @@
 package com.linku.link.presentation.viewmodel
 
-import com.linku.core.domain.model.TempImageFile
+import com.linku.core.domain.model.link.TempImageFile
 
 /** 링크 저장 화면에서 [SaveLinkViewModel]이 처리하는 입력입니다. */
 internal sealed interface SaveLinkAction {

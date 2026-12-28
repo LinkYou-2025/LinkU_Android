@@ -1,4 +1,4 @@
-package com.linku.core.domain.model
+package com.linku.core.domain.model.auth
 
 data class TokenReissueResult(
     val accessToken: String,

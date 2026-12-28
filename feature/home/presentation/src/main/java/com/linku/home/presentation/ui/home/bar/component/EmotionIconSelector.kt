@@ -18,7 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.linku.core.domain.model.EmotionType
+import com.linku.core.domain.model.link.EmotionType
 import com.linku.core.designsystem.icon.grayIconPainter
 import com.linku.core.designsystem.icon.iconPainter
 import com.linku.core.designsystem.modifier.noRippleClickable

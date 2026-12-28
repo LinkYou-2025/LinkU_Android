@@ -2,7 +2,7 @@ package com.linku.core.data.api.dto.folder
 
 import com.squareup.moshi.Json
 
-// com.linku.core.domain.model.CategoryColorList -> 구조를 공유
+// com.linku.core.domain.model.category.CategoryColorList -> 구조를 공유
 import com.squareup.moshi.JsonClass
 
 @JsonClass(generateAdapter = true)

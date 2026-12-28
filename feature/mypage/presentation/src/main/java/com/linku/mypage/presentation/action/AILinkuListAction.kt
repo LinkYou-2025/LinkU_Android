@@ -1,6 +1,6 @@
 package com.linku.mypage.presentation.action
 
-import com.linku.core.domain.model.CategoryType
+import com.linku.core.domain.model.category.CategoryType
 
 /** AI 요약 링크 목록에서 처리하는 입력입니다. */
 internal sealed interface AILinkuListAction {

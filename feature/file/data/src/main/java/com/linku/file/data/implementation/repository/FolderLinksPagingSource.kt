@@ -4,7 +4,7 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.linku.core.data.network.requireResult
 import com.linku.core.data.network.safeApiCall
-import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkItemInfo
 import com.linku.core.domain.result.AppErrorException
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError

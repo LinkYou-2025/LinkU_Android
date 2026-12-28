@@ -1,6 +1,6 @@
 package com.linku.core.domain.repository
 
-import com.linku.core.domain.model.CategoryColorList
+import com.linku.core.domain.model.category.CategoryColorList
 import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.result.DataError
 import com.linku.core.domain.result.EmptyResult

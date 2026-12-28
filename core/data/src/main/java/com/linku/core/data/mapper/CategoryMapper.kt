@@ -1,6 +1,6 @@
 package com.linku.core.data.mapper
 
-import com.linku.core.domain.model.CategoryColorList
+import com.linku.core.domain.model.category.CategoryColorList
 import com.linku.core.data.api.dto.folder.CategoryColorListResponseDTO
 
 fun CategoryColorListResponseDTO.toDomain(): CategoryColorList =

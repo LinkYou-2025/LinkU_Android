@@ -3,7 +3,7 @@ package com.linku.login.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.SignUpMethod
-import com.linku.core.domain.model.LoginResult
+import com.linku.core.domain.model.auth.LoginResult
 import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.LoginType

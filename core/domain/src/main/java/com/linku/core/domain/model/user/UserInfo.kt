@@ -1,4 +1,4 @@
-package com.linku.core.domain.model
+package com.linku.core.domain.model.user
 
 import com.linku.core.domain.model.auth.Gender
 
