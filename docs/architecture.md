@@ -97,14 +97,43 @@ Kotlin의 import 외에 XML의 부모 테마와 실행 시 불러오는 이미�
 
 - **필요 없는 타입은 만들지 않는다.** 맡길 입력이나 이벤트가 없으면 그 자리에 `Nothing`을 넣는다.
 - **바로 정할 수 있는 이동은 화면이 콜백으로 요청한다.** 처리 결과를 기다리거나 ViewModel의 판단이 필요한 이동만 이벤트로 보낸다.
-- **한 ViewModel의 이벤트는 한 곳에서만 수집한다.** 이벤트마다 수집자 하나만 받으므로, 여러 화면이 동시에 수집하면 다른 화면이 결과를 가져간다. 화면이 보이지 않는 동안 생긴 이벤트는 보관했다가 다시 보일 때 처리한다.
+- **한 ViewModel의 이벤트는 한 번에 한 곳에서만 수집한다.** 이벤트마다 수집자 하나만 받으므로, 여러 화면이 동시에 수집하면 다른 화면이 결과를 가져간다. 화면이 보이지 않는 동안 생긴 이벤트는 보관했다가 다시 보일 때 처리한다.
+- **여러 화면이 함께 쓰는 ViewModel의 이벤트는 화면마다 `ObserveAsEvents`로 받는다.** 보이는 화면만 수집하므로 결과가 나뉘지 않는다. 요청한 화면에서 할 일이 다르면 `PurposesSaved`와 `InterestsSaved`처럼 이벤트를 구분한다.
 - **순서가 중요한 저장 요청은 하나씩 처리한다.** 알림 설정과 마케팅 동의는 `onAction`에서 내부 채널에 넣기만 하고, 앞선 요청이 끝난 뒤 다음 요청을 보낸다.
 
 아직 이 규칙을 따르지 않는 ViewModel은 [예외 표](#현재-예외와-재검토-시점)에 있다.
 
+### ViewModel의 범위
+
+ViewModel은 화면의 백스택 항목에 묶는다. 화면이 백스택에서 빠지면 상태도 함께 사라지므로 상태를 비우는 함수를 만들지 않는다. Activity에 묶는 것은 앱 전역의 인증 상태와 밖에서 들어온 요청을 다루는 [MainViewModel](../app/src/main/java/com/linku/MainViewModel.kt)뿐이다.
+
+- **둘 이상의 화면이 같은 인스턴스를 쓰면 이름을 `Shared`로 시작한다.** 가장 먼저 열리는 화면의 항목을 기준으로 삼아 `navigator.getBackStackEntry(...)`에서 얻는다. [MyPageGraph](../feature/mypage/presentation/src/main/java/com/linku/mypage/presentation/navigation/MyPageGraph.kt)의 `SharedMyPageViewModel`이 그 예다. 상태, 액션, 이벤트 타입에는 `Shared`를 붙이지 않는다.
+- **`MainViewModel`과 `SearchViewModel`에는 붙이지 않는다.** 앱의 틀과 화면을 잇는 ViewModel이며 화면끼리 상태를 나누는 용도가 아니다.
+- **화면을 떠나도 끝내야 하는 요청은 [`@ApplicationScope`](../core/domain/src/main/java/com/linku/core/domain/coroutine/ApplicationScope.kt) 스코프에서 실행한다.** `viewModelScope`의 작업은 화면과 함께 취소된다.
+
+### 화면 사이의 전달
+
+전달할 값이 언제 정해지는지에 따라 셋 중 하나를 쓴다. 다른 화면의 ViewModel을 넘기거나 범용 이벤트 버스를 만들지 않는다.
+
+| 전달할 것 | 방법 | 예 |
+| --- | --- | --- |
+| 이동할 때 정해지는 값 | 이동 인자 | 저장 화면에 채울 URL, 공유폴더에서 고른 링크([LinkRoute](../feature/link/presentation/src/main/java/com/linku/link/presentation/navigation/LinkRoute.kt)) |
+| 데이터의 변화 | 저장소의 `Flow` | 링크의 삭제와 수정을 알리는 `LinkuRepository.linkChanges`, 닉네임을 담는 `UserRepository.nickname` |
+| 앱 틀과 화면 사이의 요청 | 콜백과 신호 | 검색 열기, 파일 탭 재선택, 폴더 메뉴의 딤 |
+
+### 세션 종료
+
+세션은 로그아웃, 탈퇴, 만료로 끝난다. 세 경로 모두 [SessionRepository](../core/domain/src/main/java/com/linku/core/domain/repository/SessionRepository.kt)를 거쳐 기기에 남은 사용자 정보를 지운다.
+
+1. `SessionRepository`가 이유를 보관하고 사용자별 데이터를 지운 뒤 마지막으로 토큰과 로그인 상태를 지운다.
+2. `MainViewModel`이 로그인 상태가 끝난 것을 보고 이유와 함께 `SessionEnded` 이벤트를 보낸다. 화면이 없을 때 끝난 세션도 다음에 앱을 열 때 처리한다.
+3. [RootNavigation](../app/src/main/java/com/linku/navigation/RootNavigation.kt)의 `openLoginAfterSessionEnd`가 보관된 탭까지 백스택을 모두 지우고 로그인 화면을 연다. 화면의 상태는 이때 함께 사라진다.
+
+기능은 로그아웃이나 탈퇴를 요청하고 실패만 화면에 알린다. 이동과 완료 안내는 `:app`이 맡는다. 새로 저장하는 사용자별 데이터가 있으면 `SessionRepository`의 구현에서 함께 지운다.
+
 ## 검색으로 보는 화면 조립과 상태 소유권
 
-홈과 파일은 검색 기능에 의존하지 않고 같은 검색 시트를 연다. 실행 시 `:app`이 [공유 ViewModel](../app/src/main/java/com/linku/AppViewModels.kt)을 준비하고 [AppNavHost](../app/src/main/java/com/linku/navigation/AppNavHost.kt)가 두 그래프에 `onSearchOpen = searchViewModel::openSearch`를 넘긴다. [MainApp](../app/src/main/java/com/linku/MainApp.kt)은 같은 ViewModel로 만든 오버레이를 [AppScaffold](../app/src/main/java/com/linku/AppScaffold.kt)에 넘기고, `AppScaffold`가 하단 바까지 덮어 그린다.
+홈과 파일은 검색 기능에 의존하지 않고 같은 검색 시트를 연다. [MainApp](../app/src/main/java/com/linku/MainApp.kt)은 현재 탭의 백스택 항목에서 `SearchViewModel`을 얻고, [AppNavHost](../app/src/main/java/com/linku/navigation/AppNavHost.kt)가 두 그래프에 검색을 여는 `onSearchOpen` 콜백을 넘긴다. 같은 ViewModel로 만든 오버레이는 [AppScaffold](../app/src/main/java/com/linku/AppScaffold.kt)가 하단 바까지 덮어 그린다. 탭마다 ViewModel과 시트가 따로 있어 입력하던 검색어가 섞이지 않는다.
 
 ```kotlin
 SearchOverlay(
@@ -115,10 +144,10 @@ SearchOverlay(
 
 1. **열기와 입력** — [SearchViewModel](../feature/search/presentation/src/main/java/com/linku/search/presentation/SearchViewModel.kt)이 시트를 열고 질의를 비운 뒤 이력을 조회한다. [SearchBarTopSheet](../feature/search/presentation/src/main/java/com/linku/search/presentation/SearchBarTopSheet.kt)는 편집 모드와 공백 포함 최대 20자의 원문을 갖는다. 양끝 공백을 제거한 질의는 800ms 디바운스를 거친다. 키보드 완료를 누르면 두 글자 이상인 질의를 즉시 전달한다. [SearchOverlay](../feature/search/presentation/src/main/java/com/linku/search/presentation/SearchOverlay.kt)는 `onQuerySave`를 기본값인 빈 콜백으로 둔다.
 2. **결과 표시** — ViewModel은 `flatMapLatest`로 최신 질의에 맞춰 [LinkuRepository](../core/domain/src/main/java/com/linku/core/domain/repository/LinkuRepository.kt)의 결과로 전환한다. 두 글자 미만이면 빈 결과를 보낸다. 양수 `userLinkuId`와 null이 아닌 제목이 있는 항목만 남기고 `cachedIn(viewModelScope)`으로 공유한다. 시트가 페이징 결과를 수집한다.
-3. **닫기와 이동** — 결과를 누르면 오버레이가 먼저 `dismissSearch()`를 호출하고 실제 `userLinkuId`를 `:app`에 넘긴다. 뒤로가기로 아래 화면까지 빠져나가지 않도록 `MainApp`은 같은 Scaffold 콘텐츠 안에서 `AppNavHost` 뒤에 `SearchBackHandler`를 등록한다. 시트는 닫힐 때 입력과 편집 모드를 비우고 키보드를 숨긴다. 닫기 콜백은 반복 호출될 수 있다.
-4. **이력과 세션** — 단순 닫기는 진행 중인 이력 작업을 유지한다. 조회는 최신 응답만 반영하고 연속 삭제는 서로 취소하지 않는다. ViewModel은 이력 처리 중 발생한 `CancellationException`을 다시 던진다. [로그아웃·탈퇴 처리](../app/src/main/java/com/linku/navigation/LogoutNavigation.kt)에서 호출하는 `searchViewModel.reset()`은 세대를 바꾼 뒤 작업을 취소해 이전 응답과 종료 처리가 새 상태를 덮지 않게 한다. [세션 만료에 따른 이동](../app/src/main/java/com/linku/navigation/AppEffects.kt)은 별도 경로다.
+3. **닫기와 이동** — 결과를 누르면 오버레이가 먼저 `SearchAction.OnDismiss`를 보내고 실제 `userLinkuId`를 `:app`에 넘긴다. 뒤로가기로 아래 화면까지 빠져나가지 않도록 `MainApp`은 같은 Scaffold 콘텐츠 안에서 `AppNavHost` 뒤에 `SearchBackHandler`를 등록한다. 시트는 닫힐 때 입력과 편집 모드를 비우고 키보드를 숨긴다. 닫기 콜백은 반복 호출될 수 있다.
+4. **이력과 세션** — 단순 닫기는 진행 중인 이력 작업을 유지한다. 조회는 최신 응답만 반영하고 연속 삭제는 서로 취소하지 않는다. ViewModel은 이력 처리 중 발생한 `CancellationException`을 다시 던진다. [세션이 끝나면](#세션-종료) 탭의 백스택 항목이 사라지면서 진행 중인 작업이 취소되고 이력도 지워진다.
 
-**타입은 쓰는 범위에 맞춰 둔다.** 홈, 파일, 링크도 쓰는 `LinkuRepository`와 그 반환 타입인 `LinkuSearchInfo`는 `:core:domain`에 있다. 최근 검색어는 검색에서만 다루므로 [RecentSearchRepository](../feature/search/domain/src/main/java/com/linku/search/domain/repository/RecentSearchRepository.kt)와 `RecentQuery`는 `:feature:search:domain`에 있다. 검색 ViewModel이 이를 `SearchResultItem`과 `RecentSearchItem`으로 바꾸고 `SearchBarUiState`로 이력 상태를 관리한다. 이 [화면 상태 타입](../feature/search/presentation/src/main/java/com/linku/search/presentation/model)은 `:feature:search:presentation`에 둔다. 스타일 객체는 `:core:design-system`에, 화면 안에서만 쓰는 임시 조합은 해당 UI에 둔다.
+**타입은 쓰는 범위에 맞춰 둔다.** 홈, 파일, 링크도 쓰는 `LinkuRepository`와 그 반환 타입인 `LinkuSearchInfo`는 `:core:domain`에 있다. 최근 검색어는 검색에서만 다루므로 [RecentSearchRepository](../feature/search/domain/src/main/java/com/linku/search/domain/repository/RecentSearchRepository.kt)와 `RecentQuery`는 `:feature:search:domain`에 있다. 검색 ViewModel이 이를 `SearchResultItem`과 `RecentSearchItem`으로 바꾸고 `SearchState`로 표시 여부와 이력 상태를 관리한다. 이 [화면 상태 타입](../feature/search/presentation/src/main/java/com/linku/search/presentation/model)은 `:feature:search:presentation`에 둔다. 스타일 객체는 `:core:design-system`에, 화면 안에서만 쓰는 임시 조합은 해당 UI에 둔다.
 
 ## 공통화할 때 지킬 경계
 
@@ -131,14 +160,11 @@ SearchOverlay(
 | 현재 구조 | 유지 이유와 다음 판단 |
 | --- | --- |
 | [LinkCategoryOption](../feature/link/presentation/src/main/java/com/linku/link/presentation/component/LinkDetailCategoryDropdown.kt)은 `:feature:link:presentation`에서 서버 ID·이름과 `CategoryColorStyle`을 묶는다. | 이 객체를 그대로 `:core:domain`으로 옮기면 디자인 시스템과 순환이 생긴다. 데이터와 표현의 분리는 화면 상태를 다시 설계할 때 검토한다. 신규 전달 모델에 디자인 타입을 넣는 선례로 삼지 않는다. |
-| [HomeViewModel](../feature/home/presentation/src/main/java/com/linku/home/presentation/HomeViewModel.kt)은 `StateFlow<Map<String, CategoryColorStyle>>`을, 파일 화면은 같은 맵을 [FileState](../feature/file/presentation/src/main/java/com/linku/file/presentation/viewmodel/state/FileState.kt)의 `personal.categoryColorMap`으로 노출한다. | 화면이 관찰하는 목록 순서와 갱신 시점을 유지한다. 화면 상태를 다시 설계할 때 원본을 보관하고 표시 단계에서 변환할지 재검토한다. |
+| 파일 화면은 카테고리별 색상을 [FileState](../feature/file/presentation/src/main/java/com/linku/file/presentation/viewmodel/state/FileState.kt)의 `personal.categoryColorMap`에 `CategoryColorStyle`로 담는다. | 화면이 관찰하는 목록 순서와 갱신 시점을 유지한다. 화면 상태를 다시 설계할 때 원본을 보관하고 표시 단계에서 변환할지 재검토한다. |
 | [AppScaffold](../app/src/main/java/com/linku/AppScaffold.kt), [LinkuNavigationBar](../app/src/main/java/com/linku/component/LinkuNavigationBar.kt)와 [가운데 버튼](../app/src/main/java/com/linku/component/LinkuNavigationBarFAB.kt)은 `:app`에 있다. | [탭 항목](../app/src/main/java/com/linku/navigation/LinkuNavigationItem.kt)이 제목과 아이콘 규격을 함께 전달한다. 이 입력과 이동·복원 동작을 유지하고 독립 규격만 `:core:design-system`으로 분리했다. 탭 입력을 재설계할 때 시각 UI를 디자인 시스템으로 옮길지 재검토한다. |
-| `DeepLinkError`는 파일 기능만 쓰지만 `:core:domain`에 있다. | 상위 타입 `BaseError`가 `sealed`라 다른 모듈에서 상속할 수 없다. 오류 타입을 다시 설계할 때 옮긴다. |
-| 파일 기능의 `DeepLinkHandlerViewModel`은 `BaseViewModel`을 쓰지 않는다. | 화면 상태가 없고, 호출한 쪽이 초대 수락 결과를 기다려 이동한다. 딥링크 처리를 다시 설계할 때 검토한다. |
-| `MainViewModel`, `HomeViewModel`, `LinkViewModel`, `SearchViewModel`, `MyPageViewModel`은 `BaseViewModel`을 쓰지 않는다. | [AppViewModels](../app/src/main/java/com/linku/AppViewModels.kt)에 묶여 여러 화면이 함께 쓴다. 이 공유 구조를 해체할 때 전환한다. |
-| `MyPageEditViewModel`, `AlarmViewModel`, `AILinkuListViewModel`, `AIArticleViewModel`, `SplashViewModel`은 `BaseViewModel`을 쓰지 않는다. | 상태가 나뉘어 있거나 없고 콜백, 페이징, 다른 ViewModel과 얽혀 있다. `AppViewModels`를 해체할 때 함께 검토한다. |
 | 로그인의 `LoginViewModel`, `ResetPasswordViewModel`, `SocialAuthViewModel`은 상태, 액션, 이벤트 타입을 공개한다. | 공개 클래스는 `internal` 타입을 넣은 `BaseViewModel`을 상속할 수 없다. 세 ViewModel을 받는 로그인 화면과 함께 `internal`로 좁힌다. |
-| 파일의 `FileViewModel`은 상태, 액션, 이벤트 타입을 공개한다. | `:app`이 하단 바의 딤과 공유 링크 상세에 `FileState`를 읽고, 탭 재선택, 초대, 로그아웃을 `FileAction`으로 보낸다. `AppViewModels`를 해체할 때 `FileViewModel`과 함께 `internal`로 좁힌다. |
+| 로그인의 `SignUpViewModel`, `SocialAuthViewModel`, `EmailAuthViewModel`은 여러 화면이 함께 쓰지만 이름에 `Shared`가 없다. | 로그인 ViewModel의 범위를 정리할 때 이름을 바꾼다. |
+| 비밀번호를 포함한 회원가입 입력이 로그인 창을 닫을 때까지 메모리에 남는다. | `SignUpViewModel`이 로그인 창 전체에 묶여 있다. 로그인 ViewModel의 범위를 정리할 때 가입 흐름이 끝나면 사라지게 한다. |
 
 ## 변경 후 확인
 
