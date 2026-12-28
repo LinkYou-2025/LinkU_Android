@@ -86,7 +86,6 @@ fun NavGraphBuilder.homeGraph(
                 }
             },
             onNavigateToLinkDetail = appNavigator::navigateToLinkDetail,
-            onNavigateToFolder = { /* TODO */ },
             onNavigateToCuration = appNavigator::navigateToCurationFromAlarm,
             onNavigateToNotice = { targetId ->
                 navigator.navigate(LinkuRoute.Notice.create(targetId))

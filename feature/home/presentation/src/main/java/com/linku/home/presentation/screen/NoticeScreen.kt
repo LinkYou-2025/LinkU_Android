@@ -35,7 +35,7 @@ import com.linku.home.presentation.ui.alarm.component.AlarmTopBar
 import com.linku.home.presentation.viewmodel.NoticeViewModel
 
 @Composable
-fun NoticeScreen(
+internal fun NoticeScreen(
     onBack: () -> Unit,
     viewModel: NoticeViewModel = hiltViewModel()
 ) {

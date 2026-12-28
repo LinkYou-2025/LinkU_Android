@@ -7,6 +7,8 @@ android {
 }
 
 dependencies {
+    testImplementation(testFixtures(project(":core:domain")))
+
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     implementation(libs.androidx.navigation.runtime.ktx)

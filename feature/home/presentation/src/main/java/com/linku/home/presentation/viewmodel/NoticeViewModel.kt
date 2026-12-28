@@ -16,7 +16,7 @@ import javax.inject.Inject
  * @param savedStateHandle 이동 경로로 전달받은 `targetId`
  */
 @HiltViewModel
-class NoticeViewModel @Inject constructor(
+internal class NoticeViewModel @Inject constructor(
     private val repository: AlarmRepository,
     savedStateHandle: SavedStateHandle
 ) : BaseViewModel<NoticeState, Nothing, Nothing>(NoticeState()) {

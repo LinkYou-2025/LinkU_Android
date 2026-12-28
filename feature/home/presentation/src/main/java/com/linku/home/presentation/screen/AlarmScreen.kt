@@ -1,6 +1,5 @@
 package com.linku.home.presentation.screen
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -51,26 +49,33 @@ import com.linku.home.presentation.ui.alarm.component.AlarmErrorLayout
 import com.linku.home.presentation.ui.alarm.component.AlarmLoadingContent
 import com.linku.home.presentation.viewmodel.AlarmViewModel
 import com.linku.core.designsystem.theme.LinkuPreview
-import com.linku.home.presentation.model.AlarmIntent
-import com.linku.home.presentation.model.AlarmSideEffect
+import com.linku.core.presentation.mvi.ObserveAsEvents
+import com.linku.home.presentation.model.AlarmAction
+import com.linku.home.presentation.model.AlarmEvent
 import kotlinx.coroutines.flow.flowOf
-import timber.log.Timber
 
+/**
+ * 종류별 알림 목록을 보여 주는 알림함 화면입니다.
+ *
+ * @param onBack 이전 화면으로 돌아가는 콜백
+ * @param onNavigateToSetting 푸시 알림이 꺼져 있을 때 알림 설정으로 이동하는 콜백
+ * @param onNavigateToHome 홈으로 돌아가는 콜백
+ * @param onNavigateToLinkDetail 링크 알림을 눌렀을 때의 콜백. 사용자 링크 ID를 전달함
+ * @param onNavigateToCuration 큐레이션 알림을 눌렀을 때의 콜백. 큐레이션 ID를 전달함
+ * @param onNavigateToNotice 공지 알림을 눌렀을 때의 콜백. 공지 ID를 전달함
+ * @param viewModel 알림 목록과 읽음 표시를 관리하는 [AlarmViewModel]
+ */
 @Composable
-fun AlarmScreen(
+internal fun AlarmScreen(
     onBack: () -> Unit,
     onNavigateToSetting: () -> Unit,
     onNavigateToHome: () -> Unit,
     onNavigateToLinkDetail: (targetId: Long) -> Unit,
-    onNavigateToFolder: (targetId: Long) -> Unit,
     onNavigateToCuration: (targetId: Long) -> Unit,
     onNavigateToNotice: (targetId: Long) -> Unit,
     viewModel: AlarmViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
-
-    val pushAlarmEnabled by viewModel.pushAlarmEnabled.collectAsStateWithLifecycle()
-    val readAlarmIds by viewModel.readAlarmIds.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     //탭 선택 상태
     var selectedTab by rememberSaveable { mutableStateOf(AlarmType.ALL) }
@@ -95,42 +100,33 @@ fun AlarmScreen(
         }
     }
 
-    // 리컴포지션 시 알림 목록 갱신
-    LaunchedEffect(Unit) {
-        viewModel.refreshPaging()
-        Timber.tag("AlarmScreen").d("리컴포지션 시 알람 목록 갱신")
-    }
+    // 다른 화면에 다녀와도 새 알림이 보이도록 들어올 때마다 목록 갱신
+    LaunchedEffect(Unit) { viewModel.onAction(AlarmAction.OnEnter) }
 
-    // 사이드이펙트 채널 구독
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collect { effect ->
-            when (effect) {
-                is AlarmSideEffect.NavigateToLinkDetail -> onNavigateToLinkDetail(effect.targetId)
-                is AlarmSideEffect.NavigateToSharedFolder -> onNavigateToFolder(effect.targetId)
-                is AlarmSideEffect.NavigateToCuration -> onNavigateToCuration(effect.targetId)
-                is AlarmSideEffect.NavigateToNotice -> onNavigateToNotice(effect.targetId) // 또는 alarmId — 아래 참고
-                is AlarmSideEffect.ShowToast ->
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
-            }
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is AlarmEvent.NavigateToLinkDetail -> onNavigateToLinkDetail(event.targetId)
+            is AlarmEvent.NavigateToCuration -> onNavigateToCuration(event.targetId)
+            is AlarmEvent.NavigateToNotice -> onNavigateToNotice(event.targetId)
         }
     }
 
     AlarmScreenContent(
-        isAlarmAllowed = pushAlarmEnabled,
+        isAlarmAllowed = state.isPushAlarmEnabled,
         selectedTab = selectedTab,
         onSelectedChange = { selectedTab = it },
         alarmPagingItems = alarmPagingItems,
-        readAlarmIds = readAlarmIds,
+        readAlarmIds = state.readAlarmIds,
         isUserRefreshing = isUserRefreshing,
         onRefresh = {
             isUserRefreshing = true
-            viewModel.handleIntent(AlarmIntent.Refresh)
+            viewModel.onAction(AlarmAction.OnRefresh)
         },
         pullToRefreshState = pullToRefreshState,
         onBack = onBack,
         onNavigateToMyPage = onNavigateToSetting,
         onNavigateToHome = onNavigateToHome,
-        onIntent = viewModel::handleIntent
+        onAction = viewModel::onAction,
     )
 }
 
@@ -147,7 +143,7 @@ private fun AlarmScreenContent(
     onBack: () -> Unit,
     onNavigateToMyPage: () -> Unit,
     onNavigateToHome: () -> Unit,
-    onIntent: (AlarmIntent) -> Unit
+    onAction: (AlarmAction) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -239,7 +235,7 @@ private fun AlarmScreenContent(
                                         AlarmItem(
                                             alarm = alarm,
                                             isRead = alarm.isRead || alarm.id in readAlarmIds,
-                                            onClick = { onIntent(AlarmIntent.ClickAlarm(alarm)) }
+                                            onClick = { onAction(AlarmAction.OnAlarmClick(alarm)) }
                                         )
                                     }
                                 }
@@ -313,10 +309,65 @@ private fun AlarmScreenContentPreview() {
             onBack = {},
             onNavigateToMyPage = {},
             onNavigateToHome = {},
-            onIntent = {}
+            onAction = {},
         )
     }
 }
 
+/**
+ * 알림이 없는 목록을 로드 상태별로 그리는 프리뷰의 틀입니다.
+ *
+ * @param refresh 첫 페이지의 로드 상태
+ * @param isAlarmAllowed 푸시 알림을 허용했는지 여부. `false`면 설정 안내를 표시
+ */
+@Composable
+private fun EmptyAlarmPreview(refresh: LoadState, isAlarmAllowed: Boolean = true) {
+    val notLoading = LoadState.NotLoading(endOfPaginationReached = true)
+    val alarms = remember {
+        flowOf(PagingData.empty<AlarmSummary>(LoadStates(refresh, notLoading, notLoading)))
+    }
 
+    LinkuPreview {
+        AlarmScreenContent(
+            isAlarmAllowed = isAlarmAllowed,
+            selectedTab = AlarmType.ALL,
+            onSelectedChange = {},
+            alarmPagingItems = alarms.collectAsLazyPagingItems(),
+            readAlarmIds = emptySet(),
+            isUserRefreshing = false,
+            onRefresh = {},
+            pullToRefreshState = rememberPullToRefreshState(),
+            onBack = {},
+            onNavigateToMyPage = {},
+            onNavigateToHome = {},
+            onAction = {},
+        )
+    }
+}
 
+@Preview(name = "로딩", showBackground = true)
+@Composable
+private fun AlarmScreenLoadingPreview() {
+    EmptyAlarmPreview(refresh = LoadState.Loading)
+}
+
+@Preview(name = "알림 없음", showBackground = true)
+@Composable
+private fun AlarmScreenEmptyPreview() {
+    EmptyAlarmPreview(refresh = LoadState.NotLoading(endOfPaginationReached = true))
+}
+
+@Preview(name = "오류", showBackground = true)
+@Composable
+private fun AlarmScreenErrorPreview() {
+    EmptyAlarmPreview(refresh = LoadState.Error(IllegalStateException("알림을 불러오지 못했습니다.")))
+}
+
+@Preview(name = "푸시 알림 꺼짐", showBackground = true)
+@Composable
+private fun AlarmScreenDisabledPreview() {
+    EmptyAlarmPreview(
+        refresh = LoadState.NotLoading(endOfPaginationReached = true),
+        isAlarmAllowed = false,
+    )
+}
