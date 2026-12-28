@@ -30,11 +30,14 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.util.LocalStatusBarDarkIcons
-import com.linku.core.domain.error.ApiError
+import com.linku.core.domain.model.auth.EmailCodeError
+import com.linku.core.domain.model.auth.EmailVerifyError
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.Job
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.Purpose
+import com.linku.core.domain.model.auth.SignUpError
+import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.usecase.FakeAuthRepository
 import com.linku.core.navigation.AppNavigator
 import com.linku.core.navigation.NavigationState
@@ -54,6 +57,7 @@ import com.linku.core.navigation.key.SocialTermsKey
 import com.linku.core.navigation.rememberNavigationEntries
 import com.linku.core.navigation.rememberNavigationState
 import com.linku.login.presentation.HiltTestActivity
+import com.linku.login.presentation.R
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import javax.inject.Inject
@@ -179,8 +183,8 @@ class LoginFlowTest {
     }
 
     @Test
-    fun 가입에_실패하면_관심사_단계에_남는다() {
-        authRepository.signUpResult = Result.failure(IllegalStateException("가입 실패"))
+    fun 닉네임이_중복되어_가입에_실패하면_같은_단계에_남고_입력한_닉네임이_유지된다() {
+        authRepository.signUpResult = AppResult.Failure(SignUpError.DuplicateNickname)
         compose.setContent(content)
         startEmailSignUp()
         verifyEmail()
@@ -192,12 +196,37 @@ class LoginFlowTest {
 
         assertScreen(SignUpInterestKey)
         assertEquals(0, successCount)
+
+        // 목적, 직업, 성별을 거쳐 닉네임 단계로 되돌아감
+        repeat(4) { pressBack() }
+        assertScreen(SignUpNicknameKey)
+        compose.onNode(hasSetTextAction()).assertTextContains(NICKNAME)
+    }
+
+    @Test
+    fun 서버가_인증_코드의_만료를_알리면_안내하고_다시_요청할_수_있다() {
+        authRepository.verifyEmailCodeResult = AppResult.Failure(EmailVerifyError.Expired)
+        compose.setContent(content)
+        startEmailSignUp()
+        compose.onNode(hasSetTextAction()).performTextInput(EMAIL)
+        compose.onNodeWithText(SEND_CODE).performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("123456")
+        compose.onNodeWithText("인증하기").performClick()
+
+        assertScreen(EmailVerificationKey)
+        compose.onNodeWithText(compose.activity.getString(R.string.login_email_code_expired))
+            .assertIsDisplayed()
+
+        compose.onNodeWithText("재요청").performClick()
+        compose.runOnIdle {
+            assertEquals(2, authRepository.calls.count { it.startsWith("sendEmailCode") })
+        }
     }
 
     @Test
     fun 이미_소셜로_가입한_이메일이면_로그인_첫_화면으로_돌아간다() {
         authRepository.sendEmailCodeResult =
-            Result.failure(ApiError.User.SocialAlreadyRegistered("이미 가입됨", listOf(LoginType.KAKAO)))
+            AppResult.Failure(EmailCodeError.SocialAccount(listOf(LoginType.KAKAO)))
         compose.setContent(content)
         startEmailSignUp()
 

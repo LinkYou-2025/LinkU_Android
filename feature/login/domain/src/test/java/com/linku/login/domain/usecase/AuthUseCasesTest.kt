@@ -5,8 +5,10 @@ import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.Job
 import com.linku.core.domain.model.auth.LoginType
+import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.domain.model.auth.RecoverResult
+import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.usecase.FakeAuthPreference
 import com.linku.core.domain.usecase.FakeAuthRepository
 import com.linku.core.domain.usecase.FakeUserRepository
@@ -27,7 +29,7 @@ class AuthUseCasesTest {
     @Test
     fun `check nickname delegates and returns the repository result`() = runTest {
         val repository = FakeAuthRepository()
-        val failure = Result.failure<Unit>(IllegalStateException("duplicate"))
+        val failure = AppResult.Failure(NicknameError.Duplicated)
         repository.checkNicknameResult = failure
 
         val result = CheckNicknameUseCase(repository)("링큐")
@@ -83,16 +85,16 @@ class AuthUseCasesTest {
         val kakao = loginResult("ACTIVE")
         val google = loginResult("TEMP")
         val repository = FakeAuthRepository().apply {
-            kakaoResult = Result.success(kakao)
-            googleResult = Result.success(google)
+            kakaoResult = AppResult.Success(kakao)
+            googleResult = AppResult.Success(google)
         }
 
         val kakaoResult = LoginWithKakaoUseCase(repository)("kakao-token")
         val googleResult = LoginWithGoogleUseCase(repository)("google-token")
 
         assertEquals(listOf("kakao:kakao-token", "google:google-token"), repository.calls)
-        assertEquals(kakao, kakaoResult.getOrThrow())
-        assertEquals(google, googleResult.getOrThrow())
+        assertEquals(AppResult.Success(kakao), kakaoResult)
+        assertEquals(AppResult.Success(google), googleResult)
     }
 
     /** 소셜 프로필 완료가 로그인 수단을 포함한 모든 입력을 저장소에 전달하는지 검증합니다. */
@@ -131,13 +133,13 @@ class AuthUseCasesTest {
     fun `social recover saves the session with the social login type`() = runTest {
         val preference = FakeAuthPreference()
         val useCase = RecoverAccountUseCase(
-            FakeUserRepository(Result.success(RecoverResult("new-access", "new-refresh"))),
+            FakeUserRepository(AppResult.Success(RecoverResult("new-access", "new-refresh"))),
             preference,
         )
 
         val outcome = useCase(loginType = LoginType.KAKAO) { 9L }
 
-        assertEquals(RecoverAccountOutcome.Recovered, outcome)
+        assertEquals(AppResult.Success(RecoverAccountOutcome.Recovered), outcome)
         assertEquals(listOf(SavedTokens("new-access", "new-refresh", 9L, LoginType.KAKAO)), preference.savedTokens)
     }
 
