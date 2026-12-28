@@ -1,11 +1,13 @@
 package com.linku.core.data.api
 
-import com.linku.core.domain.error.ApiError
-import com.linku.core.domain.error.NetworkError
 import com.linku.core.data.api.dto.auth.refreshToken.ReissueRequestDTO
 import com.linku.core.data.api.dto.auth.refreshToken.RefreshTokenResponseDTO
+import com.linku.core.data.network.requireResult
+import com.linku.core.data.network.safeApiCall
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.SessionRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.session.SessionEndReason
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -110,18 +112,26 @@ class TokenAuthenticator @Inject constructor(
 
     /** 재발급을 한 번 시도하고, 결과를 위 세 가지 중 하나로 분류합니다. */
     private suspend fun reissueOnce(refreshToken: String, deviceId: String): ReissueResult {
-        return safeApiCall { authApi.reissue(ReissueRequestDTO(refreshToken, deviceId)) }.fold(
-            onSuccess = { ReissueResult.Success(it) },
-            onFailure = { error ->
-                when (error) {
-                    is NetworkError,                       // 오프라인, 타임아웃
-                    is ApiError.Common.InternalServer,     // 5xx
-                    is ApiError.Common.TooManyRequests,    // 429
-                    is ApiError.Unknown -> ReissueResult.Unavailable
-                    else -> ReissueResult.Rejected
-                }
+        val result = safeApiCall {
+            authApi.reissue(ReissueRequestDTO(refreshToken, deviceId)).requireResult()
+        }
+        return when (result) {
+            is AppResult.Success -> ReissueResult.Success(result.data)
+            is AppResult.Failure -> when (result.error) {
+                // 서버가 재발급을 거절한 경우에만 세션 종료
+                DataError.Network.UNAUTHORIZED,
+                DataError.Network.REJECTED,
+                -> ReissueResult.Rejected
+
+                // 일시적이거나 원인을 알 수 없는 실패로 로그아웃되지 않도록 세션 유지
+                DataError.Network.NO_INTERNET,
+                DataError.Network.TIMEOUT,
+                DataError.Network.TOO_MANY_REQUESTS,
+                DataError.Network.SERVER_ERROR,
+                DataError.Network.UNKNOWN,
+                -> ReissueResult.Unavailable
             }
-        )
+        }
     }
 
     /** 재시도 횟수 계산 */

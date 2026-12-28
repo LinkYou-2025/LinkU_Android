@@ -1,8 +1,13 @@
 package com.linku.core.data.implementation.repository
 
-import com.linku.core.domain.error.ApiError
+import com.linku.core.data.mapper.toNicknameError
+import com.linku.core.data.network.requireResult
+import com.linku.core.data.network.requireSuccess
+import com.linku.core.data.network.safeApiCall
+import com.linku.core.data.network.safeLocalCall
 import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.Interest
+import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.domain.model.auth.RecoverResult
 import com.linku.core.domain.repository.UserRepository
@@ -10,21 +15,23 @@ import com.linku.core.data.api.UserApi
 import com.linku.core.data.api.dto.auth.login.RecoverUserRequestDTO
 import com.linku.core.data.api.dto.user.DeleteUserRequestDTO
 import com.linku.core.data.api.dto.user.UpdateUserProfileRequestDTO
-import com.linku.core.data.api.safeApiCall
-import com.linku.core.data.api.safeApiCallUnit
 import com.linku.core.data.util.SingleFlight
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.data.session.UserSessionCache
 import com.linku.core.domain.coroutine.ApplicationScope
 import com.linku.core.domain.repository.SessionRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
+import com.linku.core.domain.result.getOrElse
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.domain.session.SessionEndReason
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.onSuccess
 import timber.log.Timber
 
 /**
@@ -54,18 +61,18 @@ class UserRepositoryImpl @Inject constructor(
      * (다른 기기에서 바꾼 정보를 화면 진입마다 반영해야 하므로 결과를 시간으로 캐시하지 않습니다.)
      * 세션이 끝나거나 프로필을 수정하면 세션 번호가 바뀌어, 그 전에 출발한 요청과 합쳐지지 않습니다.
      */
-    private val userInfoFlight = SingleFlight<Result<UserInfo>>()
+    private val userInfoFlight = SingleFlight<AppResult<UserInfo, DataError.Network>>()
 
     /** `GET /auth/nickname`의 동시 중복 호출을 합칩니다. 동작 원칙은 [userInfoFlight]와 같습니다. */
-    private val nicknameFlight = SingleFlight<Result<String>>()
+    private val nicknameFlight = SingleFlight<AppResult<String, DataError.Network>>()
 
-    override suspend fun getUserInfo(userId: Long): Result<UserInfo> {
+    override suspend fun getUserInfo(userId: Long): AppResult<UserInfo, DataError.Network> {
         Timber.tag(TAG).d("[유저 정보 가져오기 시도] userId=$userId")
         return fetchUserInfo()
     }
 
     /** 사용자 정보를 조회해 보관합니다. 조회하는 동안 세션이 끝났거나 프로필이 바뀌었으면 보관하지 않습니다. */
-    private suspend fun fetchUserInfo(): Result<UserInfo> {
+    private suspend fun fetchUserInfo(): AppResult<UserInfo, DataError.Network> {
         val sessionNumber = userSessionCache.sessionNumber
         return userInfoFlight.run(key = sessionNumber) { requestUserInfo(sessionNumber) }
     }
@@ -75,10 +82,11 @@ class UserRepositoryImpl @Inject constructor(
      *
      * @param sessionNumber 조회를 시작할 때의 세션 번호
      */
-    private suspend fun requestUserInfo(sessionNumber: Int): Result<UserInfo> =
-        safeApiCall(
-            apiCall = { userApi.getUserInfo() }
-        ).map { dto ->
+    private suspend fun requestUserInfo(
+        sessionNumber: Int,
+    ): AppResult<UserInfo, DataError.Network> =
+        safeApiCall {
+            val dto = userApi.getUserInfo().requireResult()
             UserInfo(
                 nickname = dto.nickName.orEmpty(),
                 email = dto.email,
@@ -102,7 +110,7 @@ class UserRepositoryImpl @Inject constructor(
         jobId: Long,
         purposes: List<String>,
         interests: List<String>
-    ): Result<Unit> {
+    ): EmptyResult<NicknameError> {
 
         val dto = UpdateUserProfileRequestDTO(
             nickname = nickname,
@@ -113,8 +121,8 @@ class UserRepositoryImpl @Inject constructor(
 
         val sessionNumber = userSessionCache.sessionNumber
 
-        return safeApiCallUnit {
-            userApi.updateUserInfo(dto)
+        return safeApiCall(toError = { it.toNicknameError() }) {
+            userApi.updateUserInfo(dto).requireSuccess()
         }.onSuccess {
             // 수정하는 사이 세션이 끝났으면 다음 사용자에게 반영하지 않음
             if (userSessionCache.applyEditedNickname(nickname, requestedAt = sessionNumber)) {
@@ -131,54 +139,42 @@ class UserRepositoryImpl @Inject constructor(
      * 요청한 화면이 사라져도 서버와 기기의 상태가 어긋나지 않도록 앱 전역 스코프에서 끝까지 처리하고,
      * 호출한 쪽은 결과만 기다립니다.
      */
-    override suspend fun deleteUser(reason: String): Result<Unit> =
+    override suspend fun deleteUser(reason: String): EmptyResult<DataError> =
         applicationScope.async { requestDeleteUser(reason) }.await()
 
-    private suspend fun requestDeleteUser(reason: String): Result<Unit> {
-        val result = safeApiCallUnit { userApi.deleteUser(DeleteUserRequestDTO(reason)) }
-        if (result.isFailure) {
-            Timber.tag(TAG).e(result.exceptionOrNull(), "[회원 탈퇴 실패]")
-            return result
-        }
+    private suspend fun requestDeleteUser(reason: String): EmptyResult<DataError> {
+        safeApiCall { userApi.deleteUser(DeleteUserRequestDTO(reason)).requireSuccess() }
+            .onFailure { return AppResult.Failure(it) }
 
         // 탈퇴 성공 시에만 로컬 세션 제거. 실패하면 계정은 그대로라 로그인 상태를 유지해야 함.
-        // DataStore I/O 예외가 여기서 나면 Result 계약 밖으로 새지 않도록 잡아서 failure로 변환함.
-        return try {
-            sessionRepository.endSession(SessionEndReason.WITHDRAWAL)
-            result
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "[회원 탈퇴 세션 정리 실패]")
-            Result.failure(e)
-        }
+        return safeLocalCall { sessionRepository.endSession(SessionEndReason.WITHDRAWAL) }
     }
 
-    override suspend fun recoverUser(): Result<RecoverResult> {
+    override suspend fun recoverUser(): AppResult<RecoverResult, DataError> {
         Timber.tag(TAG).d("[계정 복구 시도]")
 
-        val savedDeviceId = authPreference.getDeviceId()
-        val savedDeviceType = authPreference.getDeviceType()
-
-        return safeApiCall {
-            userApi.recoverUser(
-                RecoverUserRequestDTO(
-                    deviceId = savedDeviceId,
-                    deviceType = savedDeviceType
-                )
+        val request = safeLocalCall {
+            RecoverUserRequestDTO(
+                deviceId = authPreference.getDeviceId(),
+                deviceType = authPreference.getDeviceType()
             )
+        }.getOrElse { return AppResult.Failure(it) }
 
-        }.map { dto ->
+        val recovered = safeApiCall {
+            val dto = userApi.recoverUser(request).requireResult()
             RecoverResult(
                 accessToken = dto.accessToken,
                 refreshToken = dto.refreshToken
             )
-        }.onSuccess { result ->
-            Timber.tag(TAG).d("[계정 복구 성공] 정식 토큰 저장")
+        }.getOrElse { return AppResult.Failure(it) }
+
+        // 정식 토큰을 저장하지 못하면 이어지는 요청이 복구 전용 토큰으로 나가므로 실패로 처리
+        return safeLocalCall {
             authPreference.updateAccessToken(
-                accessToken = result.accessToken,
-                refreshToken = result.refreshToken
+                accessToken = recovered.accessToken,
+                refreshToken = recovered.refreshToken
             )
+            recovered
         }
     }
 
@@ -189,7 +185,7 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     // 닉네임 조회
-    override suspend fun getNickname(): Result<String> {
+    override suspend fun getNickname(): AppResult<String, DataError.Network> {
         val sessionNumber = userSessionCache.sessionNumber
         return nicknameFlight.run(key = sessionNumber) { requestNickname(sessionNumber) }
     }
@@ -199,104 +195,60 @@ class UserRepositoryImpl @Inject constructor(
      *
      * @param sessionNumber 조회를 시작할 때의 세션 번호
      */
-    private suspend fun requestNickname(sessionNumber: Int): Result<String> {
+    private suspend fun requestNickname(sessionNumber: Int): AppResult<String, DataError.Network> {
         Timber.tag(TAG).d("닉네임 api 호출 시도중")
-        val result = safeApiCall {
-            userApi.checkNickname()
-        }.map { dto ->
-            dto.nickname
-        }.onFailure {
-            Timber.tag(TAG).e(it, "[닉네임 조회 실패]")
-        }.recoverCatching { error ->
-            // 서버 조회에 실패하면 마지막으로 받은 닉네임을 대신 사용
-            readSavedNickname() ?: throw error
-        }
+        val nickname = safeApiCall { userApi.checkNickname().requireResult().nickname }
+            .getOrElse { error ->
+                // 서버 조회에 실패하면 마지막으로 받은 닉네임을 대신 사용
+                readSavedNickname() ?: run {
+                    // 화면이 계속 로딩으로 보이지 않도록 알 수 없다는 뜻의 빈 값으로 표시
+                    userSessionCache.saveFallbackNickname("", requestedAt = sessionNumber)
+                    return AppResult.Failure(error)
+                }
+            }
 
-        val nickname = result.getOrNull().orEmpty()
         if (nickname.isBlank()) {
-            // 화면이 계속 로딩으로 보이지 않도록 알 수 없다는 뜻의 빈 값으로 표시
+            // 서버가 빈 닉네임을 보낸 경우도 알 수 없는 것으로 표시
             userSessionCache.saveFallbackNickname("", requestedAt = sessionNumber)
         } else if (userSessionCache.saveNickname(nickname, requestedAt = sessionNumber)) {
             // 오프라인 대비. 온라인에서 받을 때마다 갱신되므로 닉네임 변경도 반영됨
             saveNicknameToDevice(nickname)
         }
-        return result
+        return AppResult.Success(nickname)
     }
 
     /** 기기에 저장된 닉네임을 읽습니다. 없거나 읽지 못하면 `null`을 반환합니다. */
-    private suspend fun readSavedNickname(): String? = try {
-        authPreference.getCachedNickname()?.takeIf { it.isNotBlank() }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.tag(TAG).e(e, "[저장된 닉네임 읽기 실패]")
-        null
-    }
+    private suspend fun readSavedNickname(): String? =
+        safeLocalCall { authPreference.getCachedNickname() }
+            .getOrElse { null }
+            ?.takeIf { it.isNotBlank() }
 
-    /** 닉네임을 기기에 저장합니다. 실패해도 화면에는 이미 반영되어 있으므로 기록만 남깁니다. */
+    /** 닉네임을 기기에 저장합니다. 화면에는 이미 반영되어 있으므로 저장하지 못해도 결과를 버립니다. */
     private suspend fun saveNicknameToDevice(nickname: String) {
-        try {
-            authPreference.saveNickname(nickname)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "[닉네임 저장 실패]")
-        }
+        safeLocalCall { authPreference.saveNickname(nickname) }
     }
 
     // logout. deleteUser()와 동일하게 서버 호출이 성공했을 때만 로컬 세션을 지움.
     // 단, 서버가 이미 세션을 무효로 보는 인증 에러(만료된/무효한 토큰)는 "이미 로그아웃된 상태"와
     // 동치이므로 예외적으로 로컬 세션을 지운다 - 그렇지 않으면 만료된 세션에서는 로그아웃 버튼이
     // 영원히 동작하지 않게 된다(서버 호출이 항상 인증 에러로 실패하므로).
-    override suspend fun logout(): Result<Unit> {
-        return try {
-            val deviceId = authPreference.getDeviceId()
-            Timber.tag(TAG).d("[로그아웃 시도] deviceId=$deviceId")
+    override suspend fun logout(): EmptyResult<DataError> {
+        val deviceId = safeLocalCall { authPreference.getDeviceId() }
+            .getOrElse { return AppResult.Failure(it) }
+        Timber.tag(TAG).d("[로그아웃 시도]")
 
-            val result = safeApiCallUnit { userApi.logout(deviceId) }
-            val error = result.exceptionOrNull()
-            if (result.isFailure && !isSessionAlreadyInvalid(error)) {
-                throw error ?: IllegalStateException("로그아웃 실패")
-            }
-
-            sessionRepository.endSession(SessionEndReason.LOGOUT)
-            Timber.tag(TAG).d("로그아웃 완료")
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "[로그아웃 실패]")
-            Result.failure(e)
+        safeApiCall { userApi.logout(deviceId).requireSuccess() }.onFailure { error ->
+            if (error != DataError.Network.UNAUTHORIZED) return AppResult.Failure(error)
         }
+
+        return safeLocalCall { sessionRepository.endSession(SessionEndReason.LOGOUT) }
     }
 
-    private fun isSessionAlreadyInvalid(error: Throwable?): Boolean {
-        return error is ApiError.Common.Unauthorized ||
-            error is ApiError.Auth.Unauthorized ||
-            error is ApiError.Auth.TokenExpired ||
-            error is ApiError.Auth.InvalidToken
-    }
+    override suspend fun updateMarketingTerms(): EmptyResult<DataError.Network> =
+        safeApiCall { userApi.updateMarketingTerms().requireSuccess() }
 
-    override suspend fun updateMarketingTerms(): Result<Unit> {
-        return safeApiCallUnit { userApi.updateMarketingTerms() }
-            .onSuccess {
-                Timber.tag(TAG).d("[마케팅 업데이트 성공]")
-            }.onFailure {
-                Timber.tag(TAG).d("[마케팅 업데이트 실패]")
-            }
-    }
-
-    override suspend fun checkMarketingTermsAgreed(): Result<Boolean> {
-        return safeApiCall { userApi.checkTermsStatus() }
-            .map { dto ->
-                dto.termsStatus.marketing
-            }
-            .onSuccess {
-                Timber.tag(TAG).d("약관 상태 조회 성공")
-            }.onFailure {
-                Timber.tag(TAG).d("약관 상태 조회 실패")
-            }
-    }
+    override suspend fun checkMarketingTermsAgreed(): AppResult<Boolean, DataError.Network> =
+        safeApiCall { userApi.checkTermsStatus().requireResult().termsStatus.marketing }
 
     companion object {
         private const val TAG = "UserRepository"

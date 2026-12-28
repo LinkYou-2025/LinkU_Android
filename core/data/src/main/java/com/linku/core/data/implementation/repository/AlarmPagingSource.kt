@@ -2,11 +2,14 @@ package com.linku.core.data.implementation.repository
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import com.linku.core.data.network.requireResult
+import com.linku.core.data.network.safeApiCall
 import com.linku.core.domain.model.alarm.AlarmSummary
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.data.api.alarm.AlarmApi
-import com.linku.core.data.api.safeApiCall
 import com.linku.core.data.mapper.AlarmMapper.toDomain
+import com.linku.core.domain.result.AppErrorException
+import com.linku.core.domain.result.AppResult
 
 /**
  * [AlarmApi]를 통해 [AlarmSummary] 데이터를 페이징하여 가져오기 위한 [PagingSource] 구현체입니다.
@@ -28,22 +31,18 @@ class AlarmPagingSource(
                 alarmType = type.name,
                 cursor = params.key,
                 size = params.loadSize
-            )
+            ).requireResult().toDomain()
         }
 
-        return result.fold(
-            onSuccess = { dto ->
-                val alarmList = dto.toDomain()
-                LoadResult.Page(
-                    data = alarmList.alarms,
-                    prevKey = null,
-                    nextKey = alarmList.nextCursor
-                )
-            },
-            onFailure = { exception ->
-                LoadResult.Error(exception)
-            }
-        )
+        return when (result) {
+            is AppResult.Success -> LoadResult.Page(
+                data = result.data.alarms,
+                prevKey = null,
+                nextKey = result.data.nextCursor
+            )
+
+            is AppResult.Failure -> LoadResult.Error(AppErrorException(result.error))
+        }
     }
 
     override fun getRefreshKey(state: PagingState<Long, AlarmSummary>): Long? = null

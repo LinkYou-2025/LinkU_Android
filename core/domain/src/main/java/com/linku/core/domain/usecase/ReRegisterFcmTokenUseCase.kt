@@ -1,7 +1,10 @@
 package com.linku.core.domain.usecase
 
 import com.linku.core.domain.repository.AlarmRepository
-import kotlinx.coroutines.CancellationException
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
+import com.linku.core.domain.result.getOrElse
 import javax.inject.Inject
 
 /**
@@ -16,14 +19,10 @@ import javax.inject.Inject
 class ReRegisterFcmTokenUseCase @Inject constructor(
     private val alarmRepository: AlarmRepository,
 ) {
-    suspend operator fun invoke(): Result<Unit> = runCatching {
-        val token = alarmRepository.getFCMTokenFromFCM().getOrThrow()
-        alarmRepository.registerFCMToken(token).getOrThrow()
-
-        Unit
-    }.onFailure {
-        // 사용자가 화면을 나가는 등의 이유로 발생하는 CancellationException는
-        // 정상 흐름이므로 Result로 감싸지 않고 그대로 전파
-        if (it is CancellationException) throw it
+    /** @return 토큰을 서버에 등록했으면 성공 */
+    suspend operator fun invoke(): EmptyResult<DataError> {
+        val token = alarmRepository.getFCMTokenFromFCM()
+            .getOrElse { return AppResult.Failure(it) }
+        return alarmRepository.registerFCMToken(token)
     }
 }

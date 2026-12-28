@@ -1,7 +1,11 @@
 package com.linku.core.domain.repository
 
 import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.RecoverResult
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
 import kotlinx.coroutines.flow.StateFlow
 
 
@@ -21,16 +25,17 @@ interface UserRepository {
     /** 기기에 저장된 닉네임이 있으면 서버 응답을 기다리지 않고 [nickname]에 먼저 반영합니다. */
     suspend fun loadSavedNickname()
 
-    suspend fun deleteUser(reason: String): Result<Unit>
+    /** 회원 탈퇴. 서버 요청과 기기의 세션 정리를 모두 마쳤을 때만 성공 */
+    suspend fun deleteUser(reason: String): EmptyResult<DataError>
 
-    // 회원 탈퇴 복구 (탈퇴 유예기간 14일 이내 재로그인 시). 성공(서버 호출 성공)했을 때만 true.
-    suspend fun recoverUser(): Result<RecoverResult>
+    // 회원 탈퇴 복구 (탈퇴 유예기간 14일 이내 재로그인 시). 새 토큰까지 저장했을 때만 성공.
+    suspend fun recoverUser(): AppResult<RecoverResult, DataError>
 //
 //    // 닉네임 전용 메서드 추가
 //    suspend fun getNickname(userId: Long): String?
 
     // 마이페이지 조회
-    suspend fun getUserInfo(userId: Long): Result<UserInfo>
+    suspend fun getUserInfo(userId: Long): AppResult<UserInfo, DataError.Network>
 
     // 마이페이지 계정 수정. 성공하면 nickname을 바로 바꾸고 cachedUserInfo를 다시 조회함
     suspend fun updateUserInfo(
@@ -38,16 +43,16 @@ interface UserRepository {
         jobId: Long,
         purposes: List<String>,
         interests: List<String>
-    ): Result<Unit>
+    ): EmptyResult<NicknameError>
 
-    // 로그아웃. 성공(서버 호출 + 로컬 세션 정리)했을 때만 Success.
-    suspend fun logout(): Result<Unit>
+    // 로그아웃. 성공(서버 호출 + 로컬 세션 정리)했을 때만 Success. 서버에서 이미 끝난 세션이면 기기만 정리함.
+    suspend fun logout(): EmptyResult<DataError>
 
-    // 닉네임만 호출
-    suspend fun getNickname(): Result<String>
+    // 닉네임만 호출. 서버에서 받지 못하면 기기에 저장된 닉네임을 대신 반환함.
+    suspend fun getNickname(): AppResult<String, DataError.Network>
 
-    suspend fun updateMarketingTerms(): Result<Unit>
+    suspend fun updateMarketingTerms(): EmptyResult<DataError.Network>
 
-    suspend fun checkMarketingTermsAgreed(): Result<Boolean>
+    suspend fun checkMarketingTermsAgreed(): AppResult<Boolean, DataError.Network>
 
 }

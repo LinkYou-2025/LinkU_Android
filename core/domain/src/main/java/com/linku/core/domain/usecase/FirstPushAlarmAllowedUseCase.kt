@@ -2,8 +2,13 @@ package com.linku.core.domain.usecase
 
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.domain.repository.AlarmRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
+import com.linku.core.domain.result.getOrElse
+import com.linku.core.domain.result.onFailure
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
+
 /**
  * 푸시 알림의 초기 등록 및 구성을 처리하는 유즈케이스입니다.
  *
@@ -21,31 +26,26 @@ import kotlinx.coroutines.CancellationException
 class FirstPushAlarmAllowedUseCase @Inject constructor(
     private val alarmRepository: AlarmRepository,
 ) {
-    suspend operator fun invoke(): Result<Unit> = runCatching {
-
+    /** @return 토큰 등록과 알림 설정을 모두 마쳤으면 성공. 하나라도 실패하면 이후 요청을 보내지 않음 */
+    suspend operator fun invoke(): EmptyResult<DataError> {
         val currentFcmToken = alarmRepository.getFCMTokenFromFCM()
-            .getOrThrow()
+            .getOrElse { return AppResult.Failure(it) }
 
         alarmRepository.registerFCMToken(currentFcmToken)
-            .getOrThrow()
+            .onFailure { return AppResult.Failure(it) }
 
         // 로그인한 유저의 알림 설정이 이미 활성화되어있는지 여부 확인
         val isAlreadyEnabled = alarmRepository.getAlarmSetting()
-            .getOrThrow()
+            .getOrElse { return AppResult.Failure(it) }
             .isAllEnabled
 
         // 활성화되어있지 않을 때만 업데이트 api 호출
         if (!isAlreadyEnabled) {
             alarmRepository.updateAlarmSetting(AlarmType.ALL)
-                .getOrThrow()
+                .onFailure { return AppResult.Failure(it) }
         }
 
-        Unit
-
-    }.onFailure{
-        // 사용자가 화면을 나가는 등의 이유로 발생하는 CancellationException는
-        // 정상 흐름이므로 Result로 감싸지 않고 그대로 전파
-        if (it is CancellationException) throw it
+        return AppResult.Success(Unit)
     }
 
 }
