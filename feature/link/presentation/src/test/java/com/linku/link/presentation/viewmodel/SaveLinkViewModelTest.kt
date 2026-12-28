@@ -1,0 +1,323 @@
+package com.linku.link.presentation.viewmodel
+
+import com.linku.core.domain.analytics.AnalyticsEvent
+import com.linku.core.domain.analytics.RecordingAnalyticsLogger
+import com.linku.core.domain.error.NetworkError
+import com.linku.core.domain.model.CategoryType
+import com.linku.core.domain.model.TempImageFile
+import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.link.LinkCheckResult
+import com.linku.core.domain.preference.AuthPreference
+import com.linku.core.domain.repository.FakeLinkuRepository
+import com.linku.core.domain.repository.SaveLinkRequest
+import com.linku.core.domain.testing.MainDispatcherRule
+import com.linku.core.domain.testing.collectValues
+import com.linku.core.domain.testing.unsupported
+import com.linku.core.domain.usecase.FakeUserRepository
+import com.linku.link.domain.usecase.CheckLinkUseCase
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+
+/** [SaveLinkViewModel]이 받은 URL을 반영하고 링크를 저장하는 동작을 검증합니다. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SaveLinkViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val linkuRepository = FakeLinkuRepository()
+    private val analyticsLogger = RecordingAnalyticsLogger()
+    private var userInfoResult: Result<UserInfo> = Result.success(userInfo(jobId = 2L))
+    private val userRepository = FakeUserRepository(onGetUserInfo = { userInfoResult })
+
+    /** 저장한 뒤 다시 권하지 않도록 기록한 URL과 사용자 ID입니다. */
+    private val rememberedUrls = mutableListOf<Pair<String, Long>>()
+    private var rememberError: Exception? = null
+
+    private fun TestScope.createViewModel() = SaveLinkViewModel(
+        linkuRepository = linkuRepository,
+        userRepository = userRepository,
+        authPreference = object : AuthPreference by unsupported() {
+            override suspend fun getUserId(): Long = 1L
+            override suspend fun saveLastSavedLinkUrl(url: String, savedAtMillis: Long, userId: Long): Boolean {
+                rememberError?.let { throw it }
+                rememberedUrls += url to userId
+                return true
+            }
+        },
+        checkLinkUseCase = CheckLinkUseCase(linkuRepository),
+        analyticsLogger = analyticsLogger,
+    ).also { runCurrent() }
+
+    // ===== 받은 URL =====
+
+    @Test
+    fun `새 URL을 받으면 작성하던 내용을 새 URL만 채운 내용으로 바꾼다`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(URL))
+        viewModel.fillInputs()
+
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(OTHER_URL))
+
+        assertEquals(SaveLinkState(url = OTHER_URL, jobId = 2L), viewModel.state.value)
+    }
+
+    @Test
+    fun `같은 URL을 다시 받으면 작성하던 내용을 유지한다`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(URL))
+        viewModel.fillInputs()
+        val written = viewModel.state.value
+
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(URL))
+
+        assertEquals(written, viewModel.state.value)
+    }
+
+    @Test
+    fun `받은 URL 없이 열려도 직접 입력한 내용을 지우지 않는다`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onAction(SaveLinkAction.OnUrlChange(URL))
+
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(""))
+
+        assertEquals(URL, viewModel.state.value.url)
+    }
+
+    @Test
+    fun `저장하는 중 새 URL을 받으면 저장을 취소하고 새 화면에 머문다`() = runTest {
+        linkuRepository.onSaveNewLink = { CompletableDeferred<Nothing>().await() }
+        val viewModel = createViewModel()
+        val events = collectValues(viewModel.events)
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(URL))
+        viewModel.onAction(SaveLinkAction.OnSaveClick)
+        runCurrent()
+        assertTrue(viewModel.state.value.isSaving)
+
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(OTHER_URL))
+        runCurrent()
+
+        assertEquals(SaveLinkState(url = OTHER_URL, jobId = 2L), viewModel.state.value)
+        assertTrue(events.isEmpty())
+        assertTrue(rememberedUrls.isEmpty())
+    }
+
+    // ===== 입력 =====
+
+    @Test
+    fun `같은 상황을 다시 누르면 선택을 해제하고 다른 상황을 누르면 바꾼다`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onAction(SaveLinkAction.OnSituationClick(9L))
+        viewModel.onAction(SaveLinkAction.OnSituationClick(10L))
+        assertEquals(10L, viewModel.state.value.selectedSituationId)
+
+        viewModel.onAction(SaveLinkAction.OnSituationClick(10L))
+        assertNull(viewModel.state.value.selectedSituationId)
+    }
+
+    @Test
+    fun `고른 이미지를 뺄 수 있다`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onAction(SaveLinkAction.OnImageSelect(IMAGE))
+        assertEquals(IMAGE, viewModel.state.value.image)
+
+        viewModel.onAction(SaveLinkAction.OnImageDelete)
+        assertNull(viewModel.state.value.image)
+    }
+
+    @Test
+    fun `보관된 직업으로 시작하고 조회에 실패하면 그대로 쓴다`() = runTest {
+        userRepository.cachedUserInfo.value = userInfo(jobId = 3L)
+        userInfoResult = Result.failure(NetworkError.NoConnection())
+
+        assertEquals(3L, createViewModel().state.value.jobId)
+    }
+
+    // ===== 저장 =====
+
+    @Test
+    fun `저장하면 입력한 내용을 보내고 상세로 이동한다`() = runTest {
+        linkuRepository.onSaveNewLink = { savedLink(userLinkuId = 7L, categoryId = 1L) }
+        val viewModel = createViewModel()
+        val events = collectValues(viewModel.events)
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(URL))
+        viewModel.fillInputs()
+
+        viewModel.onAction(SaveLinkAction.OnSaveClick)
+        runCurrent()
+
+        assertEquals(
+            listOf(SaveLinkRequest(IMAGE, URL, "제목", "메모", emotionId = 1L, situationId = 9L)),
+            linkuRepository.saveRequests,
+        )
+        assertEquals(
+            listOf(SaveLinkEvent.ShowToast("링크가 저장되었어요."), SaveLinkEvent.NavigateToLinkDetail(7L)),
+            events,
+        )
+        assertEquals(listOf(URL to 1L), rememberedUrls)
+        assertEquals(1, analyticsLogger.events.size)
+        assertFalse(viewModel.state.value.isSaving)
+    }
+
+    @Test
+    fun `비워 둔 제목과 메모는 보내지 않고 분류가 없으면 기타로 기록한다`() = runTest {
+        linkuRepository.onSaveNewLink = { savedLink(userLinkuId = 7L) }
+        val viewModel = createViewModel()
+        viewModel.onAction(SaveLinkAction.OnUrlChange("  $URL  "))
+        viewModel.onAction(SaveLinkAction.OnTitleChange("  "))
+
+        viewModel.onAction(SaveLinkAction.OnSaveClick)
+        runCurrent()
+
+        assertEquals(
+            listOf(SaveLinkRequest(null, URL, null, null, emotionId = null, situationId = null)),
+            linkuRepository.saveRequests,
+        )
+        assertEquals(listOf(AnalyticsEvent.LinkSaved(CategoryType.ETC)), analyticsLogger.events)
+    }
+
+    @Test
+    fun `저장하는 중 다시 누르면 한 번만 저장하고 안내한다`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        linkuRepository.onSaveNewLink = {
+            gate.await()
+            savedLink(userLinkuId = 7L)
+        }
+        val viewModel = createViewModel()
+        val events = collectValues(viewModel.events)
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(URL))
+
+        viewModel.onAction(SaveLinkAction.OnSaveClick)
+        runCurrent()
+        assertFalse(viewModel.state.value.isSaveButtonEnabled)
+        viewModel.onAction(SaveLinkAction.OnSaveClick)
+        runCurrent()
+
+        assertEquals(1, linkuRepository.saveRequests.size)
+        assertEquals(listOf<SaveLinkEvent>(SaveLinkEvent.ShowToast("링크를 저장하고 있어요.")), events)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(SaveLinkEvent.NavigateToLinkDetail(7L), events.last())
+    }
+
+    @Test
+    fun `잘못된 URL은 요청 없이 안내한다`() = runTest {
+        val viewModel = createViewModel()
+        val events = collectValues(viewModel.events)
+
+        listOf("", "링크 아님", "$URL $OTHER_URL").forEach { url ->
+            viewModel.onAction(SaveLinkAction.OnUrlChange(url))
+            viewModel.onAction(SaveLinkAction.OnSaveClick)
+        }
+        runCurrent()
+
+        assertTrue(linkuRepository.saveRequests.isEmpty())
+        assertEquals(
+            listOf<SaveLinkEvent>(
+                SaveLinkEvent.ShowToast("유효하지 않은 링크입니다!"),
+                SaveLinkEvent.ShowToast("유효하지 않은 링크입니다!"),
+                SaveLinkEvent.ShowToast("링크는 1개만 등록할 수 있어요."),
+            ),
+            events,
+        )
+        assertFalse(viewModel.state.value.isSaving)
+    }
+
+    @Test
+    fun `서버가 링크를 거절하면 원인을 안내하고 저장하지 않는다`() = runTest {
+        linkuRepository.onCheckLink = { throw NetworkError.NoConnection() }
+        val viewModel = createViewModel()
+        val events = collectValues(viewModel.events)
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(URL))
+
+        viewModel.onAction(SaveLinkAction.OnSaveClick)
+        runCurrent()
+
+        assertTrue(linkuRepository.saveRequests.isEmpty())
+        assertEquals(
+            listOf<SaveLinkEvent>(SaveLinkEvent.ShowToast(NetworkError.NoConnection().displayMessage)),
+            events,
+        )
+        assertFalse(viewModel.state.value.isSaving)
+    }
+
+    @Test
+    fun `이미 저장한 링크도 다시 저장할 수 있다`() = runTest {
+        linkuRepository.onCheckLink = { LinkCheckResult.AlreadySaved }
+        linkuRepository.onSaveNewLink = { savedLink(userLinkuId = 7L) }
+        val viewModel = createViewModel()
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(URL))
+
+        viewModel.onAction(SaveLinkAction.OnSaveClick)
+        runCurrent()
+
+        assertEquals(1, linkuRepository.saveRequests.size)
+    }
+
+    @Test
+    fun `저장에 실패하면 작성한 내용을 유지해 다시 저장할 수 있다`() = runTest {
+        linkuRepository.onSaveNewLink = { throw NetworkError.Timeout() }
+        val viewModel = createViewModel()
+        val events = collectValues(viewModel.events)
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(URL))
+        viewModel.fillInputs()
+        val written = viewModel.state.value
+
+        viewModel.onAction(SaveLinkAction.OnSaveClick)
+        runCurrent()
+
+        assertEquals(written, viewModel.state.value)
+        assertEquals(
+            listOf<SaveLinkEvent>(SaveLinkEvent.ShowToast("링크 저장에 실패했어요. 다시 시도해 주세요.")),
+            events,
+        )
+        assertTrue(rememberedUrls.isEmpty())
+
+        linkuRepository.onSaveNewLink = { savedLink(userLinkuId = 7L) }
+        viewModel.onAction(SaveLinkAction.OnSaveClick)
+        runCurrent()
+        assertEquals(SaveLinkEvent.NavigateToLinkDetail(7L), events.last())
+    }
+
+    @Test
+    fun `저장한 URL을 기록하지 못해도 성공으로 다룬다`() = runTest {
+        rememberError = IllegalStateException("disk")
+        linkuRepository.onSaveNewLink = { savedLink(userLinkuId = 7L) }
+        val viewModel = createViewModel()
+        val events = collectValues(viewModel.events)
+        viewModel.onAction(SaveLinkAction.OnUrlReceive(URL))
+
+        viewModel.onAction(SaveLinkAction.OnSaveClick)
+        runCurrent()
+
+        assertEquals(SaveLinkEvent.NavigateToLinkDetail(7L), events.last())
+    }
+
+    /** URL을 뺀 모든 입력을 채웁니다. */
+    private fun SaveLinkViewModel.fillInputs() {
+        onAction(SaveLinkAction.OnImageSelect(IMAGE))
+        onAction(SaveLinkAction.OnTitleChange("제목"))
+        onAction(SaveLinkAction.OnMemoChange("메모"))
+        onAction(SaveLinkAction.OnEmotionSelect(1L))
+        onAction(SaveLinkAction.OnSituationClick(9L))
+    }
+
+    private companion object {
+        const val URL = "https://example.com/a"
+        const val OTHER_URL = "https://example.com/b"
+        val IMAGE = TempImageFile(File("image.jpg"), "image/jpeg")
+    }
+}
