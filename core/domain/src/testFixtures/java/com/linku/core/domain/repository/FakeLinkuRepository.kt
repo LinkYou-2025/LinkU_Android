@@ -7,7 +7,12 @@ import com.linku.core.domain.model.RecommendationPage
 import com.linku.core.domain.model.TempImageFile
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.model.link.LinkCheckResult
+import com.linku.core.domain.model.link.SaveLinkError
 import com.linku.core.domain.model.search.LinkuSearchInfo
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.domain.usecase.unused
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -49,13 +54,14 @@ class FakeLinkuRepository : LinkuRepository {
     var recentLinksRequestCount = 0
     var detailRequestCount = 0
 
-    var onSaveNewLink: suspend (SaveLinkRequest) -> LinkSimpleInfo = { unused() }
-    var onCheckLink: suspend (url: String) -> LinkCheckResult = { LinkCheckResult.Available }
-    var onRecommendLinks: suspend (cursor: String?) -> RecommendationPage = { unused() }
-    var onGetRecentLinks: suspend () -> List<LinkSimpleInfo> = { unused() }
-    var onGetLinkDetail: suspend (userLinkuId: Long) -> LinkResultInfo = { unused() }
-    var onUpdateLink: suspend (UpdateLinkRequest) -> LinkResultInfo = { unused() }
-    var onDeleteLink: suspend (userLinkuId: Long) -> Unit = {}
+    var onSaveNewLink: suspend (SaveLinkRequest) -> AppResult<LinkSimpleInfo, SaveLinkError> = { unused() }
+    var onCheckLink: suspend (url: String) -> AppResult<LinkCheckResult, SaveLinkError> =
+        { AppResult.Success(LinkCheckResult.Available) }
+    var onRecommendLinks: suspend (cursor: String?) -> AppResult<RecommendationPage, DataError.Network> = { unused() }
+    var onGetRecentLinks: suspend () -> AppResult<List<LinkSimpleInfo>, DataError.Network> = { unused() }
+    var onGetLinkDetail: suspend (userLinkuId: Long) -> AppResult<LinkResultInfo, DataError.Network> = { unused() }
+    var onUpdateLink: suspend (UpdateLinkRequest) -> AppResult<LinkResultInfo, DataError.Network> = { unused() }
+    var onDeleteLink: suspend (userLinkuId: Long) -> EmptyResult<DataError.Network> = { AppResult.Success(Unit) }
 
     override suspend fun saveNewLink(
         image: TempImageFile?,
@@ -64,27 +70,27 @@ class FakeLinkuRepository : LinkuRepository {
         memo: String?,
         emotionId: Long?,
         situationId: Long?,
-    ): LinkSimpleInfo {
+    ): AppResult<LinkSimpleInfo, SaveLinkError> {
         val request = SaveLinkRequest(image, url, title, memo, emotionId, situationId)
         saveRequests += request
         return onSaveNewLink(request)
     }
 
-    override suspend fun checkLink(url: String): LinkCheckResult = onCheckLink(url)
+    override suspend fun checkLink(url: String): AppResult<LinkCheckResult, SaveLinkError> = onCheckLink(url)
 
     override suspend fun recommendLinks(
         situationId: Long,
         emotionId: Long,
         cursor: String?,
         size: Int,
-    ): RecommendationPage = onRecommendLinks(cursor)
+    ): AppResult<RecommendationPage, DataError.Network> = onRecommendLinks(cursor)
 
-    override suspend fun getRecentLinks(limit: Int): List<LinkSimpleInfo> {
+    override suspend fun getRecentLinks(limit: Int): AppResult<List<LinkSimpleInfo>, DataError.Network> {
         recentLinksRequestCount++
         return onGetRecentLinks()
     }
 
-    override suspend fun getLinkDetail(userLinkuId: Long): LinkResultInfo {
+    override suspend fun getLinkDetail(userLinkuId: Long): AppResult<LinkResultInfo, DataError.Network> {
         detailRequestCount++
         return onGetLinkDetail(userLinkuId)
     }
@@ -97,16 +103,16 @@ class FakeLinkuRepository : LinkuRepository {
         situationId: Long?,
         categoryId: Long?,
         title: String?,
-    ): LinkResultInfo {
+    ): AppResult<LinkResultInfo, DataError.Network> {
         val request = UpdateLinkRequest(userLinkuId, image, memo, emotionId, situationId, categoryId, title)
         updateRequests += request
-        return onUpdateLink(request).also { linkChanges.emit(LinkChange.Updated(userLinkuId)) }
+        return onUpdateLink(request).onSuccess { linkChanges.emit(LinkChange.Updated(userLinkuId)) }
     }
 
-    override suspend fun deleteLink(userLinkuId: Long) {
+    override suspend fun deleteLink(userLinkuId: Long): EmptyResult<DataError.Network> {
         deleteRequests += userLinkuId
-        onDeleteLink(userLinkuId)
-        linkChanges.emit(LinkChange.Deleted(userLinkuId))
+        return onDeleteLink(userLinkuId)
+            .onSuccess { linkChanges.emit(LinkChange.Deleted(userLinkuId)) }
     }
 
     override fun searchLinks(searchQuery: String): Flow<PagingData<LinkuSearchInfo>> = unused()

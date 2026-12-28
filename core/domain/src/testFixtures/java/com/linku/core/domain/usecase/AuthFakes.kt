@@ -3,17 +3,26 @@ package com.linku.core.domain.usecase
 import com.linku.core.domain.model.LoginResult
 import com.linku.core.domain.model.TokenReissueResult
 import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.model.auth.EmailCodeError
+import com.linku.core.domain.model.auth.EmailVerifyError
 import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.Job
+import com.linku.core.domain.model.auth.LoginError
 import com.linku.core.domain.model.auth.LoginType
+import com.linku.core.domain.model.auth.NicknameError
+import com.linku.core.domain.model.auth.PasswordResetError
 import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.domain.model.auth.RecoverResult
 import com.linku.core.domain.model.auth.SignUpEmailResult
+import com.linku.core.domain.model.auth.SignUpError
 import com.linku.core.domain.model.auth.UserSession
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.AuthRepository
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -30,8 +39,6 @@ data class SavedTokens(
 data class LoginRequest(
     val email: String,
     val password: String,
-    val deviceId: String,
-    val deviceType: String,
 )
 
 /** 프로필 수정 API로 전달된 요청 한 건을 기록하는 테스트용 값입니다. */
@@ -45,39 +52,41 @@ data class UpdateUserRequest(
 /**
  * 호출을 기록하고 미리 정한 결과를 돌려주는 테스트용 [AuthRepository]입니다.
  *
- * @property loginResponse 이메일 로그인에 돌려줄 결과
+ * @property loginResponse 이메일 로그인에 돌려줄 결과. `null`이면 호출할 때 실패함
  */
 class FakeAuthRepository(
-    private val loginResponse: Result<LoginResult> = Result.failure(IllegalStateException("login 결과가 지정되지 않았습니다.")),
+    private val loginResponse: AppResult<LoginResult, LoginError>? = null,
 ) : AuthRepository {
     val loginRequests = mutableListOf<LoginRequest>()
 
     /** `메서드명:인자` 형태로 기록한 호출 목록입니다. */
     val calls = mutableListOf<String>()
 
-    var checkNicknameResult: Result<Unit> = Result.success(Unit)
-    var signUpResult: Result<SignUpEmailResult> =
-        Result.success(SignUpEmailResult(userId = 1L, createdAt = "now", accessToken = "a", refreshToken = "r"))
-    var sendEmailCodeResult: Result<Unit> = Result.success(Unit)
-    var verifyEmailCodeResult: Result<Unit> = Result.success(Unit)
-    var sendPasswordResetResult: Result<Unit> = Result.success(Unit)
-    var kakaoResult: Result<LoginResult> = loginResponse
-    var googleResult: Result<LoginResult> = loginResponse
-    var completeProfileResult: Result<Boolean> = Result.success(true)
+    var checkNicknameResult: EmptyResult<NicknameError> = AppResult.Success(Unit)
+    var signUpResult: AppResult<SignUpEmailResult, SignUpError> =
+        AppResult.Success(SignUpEmailResult(userId = 1L, createdAt = "now", accessToken = "a", refreshToken = "r"))
+    var sendEmailCodeResult: EmptyResult<EmailCodeError> = AppResult.Success(Unit)
+    var verifyEmailCodeResult: EmptyResult<EmailVerifyError> = AppResult.Success(Unit)
+    var sendPasswordResetResult: EmptyResult<PasswordResetError> = AppResult.Success(Unit)
+
+    /** 카카오 로그인에 돌려줄 결과입니다. `null`이면 호출할 때 실패합니다. */
+    var kakaoResult: AppResult<LoginResult, DataError>? = null
+
+    /** 구글 로그인에 돌려줄 결과입니다. `null`이면 호출할 때 실패합니다. */
+    var googleResult: AppResult<LoginResult, DataError>? = null
+    var completeProfileResult: EmptyResult<SignUpError> = AppResult.Success(Unit)
 
     override val sessionState: Flow<UserSession> = flowOf(UserSession())
 
     override suspend fun login(
         email: String,
         password: String,
-        deviceId: String,
-        deviceType: String,
-    ): Result<LoginResult> {
-        loginRequests += LoginRequest(email, password, deviceId, deviceType)
-        return loginResponse
+    ): AppResult<LoginResult, LoginError> {
+        loginRequests += LoginRequest(email, password)
+        return loginResponse ?: unused()
     }
 
-    override suspend fun checkNickname(nickname: String): Result<Unit> {
+    override suspend fun checkNickname(nickname: String): EmptyResult<NicknameError> {
         calls += "checkNickname:$nickname"
         return checkNicknameResult
     }
@@ -91,23 +100,22 @@ class FakeAuthRepository(
         purposeList: List<Purpose>,
         interestList: List<Interest>,
         termsMap: Map<String, Boolean>,
-    ): Result<SignUpEmailResult> {
+    ): AppResult<SignUpEmailResult, SignUpError> {
         calls += "signUp:$nickname,$email,$password,$gender,$jobId,${purposeList.size},${interestList.size},$termsMap"
         return signUpResult
     }
 
-    override suspend fun sendEmailCode(email: String): Result<Unit> {
+    override suspend fun sendEmailCode(email: String): EmptyResult<EmailCodeError> {
         calls += "sendEmailCode:$email"
         return sendEmailCodeResult
     }
 
-    override suspend fun verifyEmailCode(email: String, code: String): Result<Unit> {
+    override suspend fun verifyEmailCode(email: String, code: String): EmptyResult<EmailVerifyError> {
         calls += "verifyEmailCode:$email,$code"
         return verifyEmailCodeResult
     }
 
-    override suspend fun reissue(refreshToken: String): Result<TokenReissueResult> = unused()
-
+    override suspend fun reissue(refreshToken: String): AppResult<TokenReissueResult, DataError> = unused()
 
     override suspend fun completeSocialProfile(
         socialToken: String,
@@ -118,22 +126,22 @@ class FakeAuthRepository(
         interests: List<Interest>,
         termsMap: Map<String, Boolean>,
         loginType: LoginType,
-    ): Result<Boolean> {
+    ): EmptyResult<SignUpError> {
         calls += "completeSocialProfile:$socialToken,$nickName,$gender,$job,${purposes.size},${interests.size},$termsMap,$loginType"
         return completeProfileResult
     }
 
-    override suspend fun loginWithKakao(token: String): Result<LoginResult> {
+    override suspend fun loginWithKakao(token: String): AppResult<LoginResult, DataError> {
         calls += "kakao:$token"
-        return kakaoResult
+        return kakaoResult ?: unused()
     }
 
-    override suspend fun loginWithGoogle(token: String): Result<LoginResult> {
+    override suspend fun loginWithGoogle(token: String): AppResult<LoginResult, DataError> {
         calls += "google:$token"
-        return googleResult
+        return googleResult ?: unused()
     }
 
-    override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
+    override suspend fun sendPasswordResetEmail(email: String): EmptyResult<PasswordResetError> {
         calls += "sendPasswordReset:$email"
         return sendPasswordResetResult
     }
@@ -142,14 +150,13 @@ class FakeAuthRepository(
 /**
  * 미리 정한 결과를 돌려주는 테스트용 [UserRepository]입니다.
  *
- * @property recoverResponse 복구 API에 돌려줄 결과
+ * @property recoverResponse 복구 API에 돌려줄 결과. `null`이면 호출할 때 실패함
  * @property onGetUserInfo 사용자 정보 조회에 돌려줄 결과를 만드는 동작. 기본값은 호출하면 실패함
  * @property onRecover 복구 API가 호출될 때 실행할 동작
  */
 class FakeUserRepository(
-    private val recoverResponse: Result<RecoverResult> =
-        Result.failure(IllegalStateException("복구 결과가 지정되지 않았습니다.")),
-    private val onGetUserInfo: suspend (userId: Long) -> Result<UserInfo> = { unused() },
+    private val recoverResponse: AppResult<RecoverResult, DataError>? = null,
+    private val onGetUserInfo: suspend (userId: Long) -> AppResult<UserInfo, DataError.Network> = { unused() },
     private val onRecover: () -> Unit = {},
 ) : UserRepository {
     override val cachedUserInfo = MutableStateFlow<UserInfo?>(null)
@@ -159,19 +166,20 @@ class FakeUserRepository(
     var userInfoRequestCount = 0
     var nicknameRequestCount = 0
 
-    var onDeleteUser: suspend (reason: String) -> Result<Unit> = { unused() }
-    var onLogout: suspend () -> Result<Unit> = { unused() }
-    var onUpdateUserInfo: suspend (UpdateUserRequest) -> Result<Unit> = { unused() }
+    var onDeleteUser: suspend (reason: String) -> EmptyResult<DataError> = { unused() }
+    var onLogout: suspend () -> EmptyResult<DataError> = { unused() }
+    var onUpdateUserInfo: suspend (UpdateUserRequest) -> EmptyResult<NicknameError> = { unused() }
     var onLoadSavedNickname: suspend () -> Unit = {}
-    var onGetNickname: suspend () -> Result<String> = { Result.success(nickname.value.orEmpty()) }
+    var onGetNickname: suspend () -> AppResult<String, DataError.Network> =
+        { AppResult.Success(nickname.value.orEmpty()) }
 
-    override suspend fun recoverUser(): Result<RecoverResult> {
+    override suspend fun recoverUser(): AppResult<RecoverResult, DataError> {
         onRecover()
-        return recoverResponse
+        return recoverResponse ?: unused()
     }
 
-    override suspend fun deleteUser(reason: String): Result<Unit> = onDeleteUser(reason)
-    override suspend fun getUserInfo(userId: Long): Result<UserInfo> {
+    override suspend fun deleteUser(reason: String): EmptyResult<DataError> = onDeleteUser(reason)
+    override suspend fun getUserInfo(userId: Long): AppResult<UserInfo, DataError.Network> {
         userInfoRequestCount++
         return onGetUserInfo(userId)
     }
@@ -181,17 +189,17 @@ class FakeUserRepository(
         jobId: Long,
         purposes: List<String>,
         interests: List<String>,
-    ): Result<Unit> = onUpdateUserInfo(UpdateUserRequest(nickname, jobId, purposes, interests))
+    ): EmptyResult<NicknameError> = onUpdateUserInfo(UpdateUserRequest(nickname, jobId, purposes, interests))
 
-    override suspend fun logout(): Result<Unit> = onLogout()
+    override suspend fun logout(): EmptyResult<DataError> = onLogout()
     override suspend fun loadSavedNickname() = onLoadSavedNickname()
-    override suspend fun getNickname(): Result<String> {
+    override suspend fun getNickname(): AppResult<String, DataError.Network> {
         nicknameRequestCount++
         return onGetNickname()
     }
 
-    override suspend fun updateMarketingTerms(): Result<Unit> = unused()
-    override suspend fun checkMarketingTermsAgreed(): Result<Boolean> = unused()
+    override suspend fun updateMarketingTerms(): EmptyResult<DataError.Network> = unused()
+    override suspend fun checkMarketingTermsAgreed(): AppResult<Boolean, DataError.Network> = unused()
 }
 
 /**
