@@ -5,6 +5,9 @@ plugins {
 
 android {
     namespace = "com.linku.file.data"
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -18,6 +21,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.paging.runtime)
 
+    testImplementation(testFixtures(project(":core:domain")))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

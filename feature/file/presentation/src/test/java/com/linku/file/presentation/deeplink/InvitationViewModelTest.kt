@@ -1,10 +1,11 @@
 package com.linku.file.presentation.deeplink
 
-import com.linku.core.domain.error.ApiError
-import com.linku.core.domain.error.NetworkError
 import com.linku.core.domain.preference.AuthPreference
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.unsupported
+import com.linku.file.domain.model.InvitationError
 import com.linku.file.domain.model.InvitationInfo
 import com.linku.file.domain.model.SharedFolderInfo
 import com.linku.file.domain.repository.FakeFolderRepository
@@ -12,6 +13,7 @@ import com.linku.file.domain.repository.InvitationRepository
 import com.linku.file.domain.usecase.AcceptSharedFolderInvitationUseCase
 import com.linku.file.presentation.folder
 import com.linku.file.presentation.navigation.FileInitialLocation
+import com.linku.file.presentation.offline
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -21,7 +23,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.IOException
 
 /** 초대를 처리한 결과마다 화면이 수행할 이동과 안내를 확인합니다. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -38,7 +39,9 @@ class InvitationViewModelTest {
     @Test
     fun `초대를 수락하면 수락한 폴더를 열도록 알린다`() = runTest {
         folderRepository.onGetSharedFolders = {
-            listOf(SharedFolderInfo(userId = 2L, nickname = "소유자", folders = listOf(folder(FOLDER_ID, "캠핑"))))
+            AppResult.Success(
+                listOf(SharedFolderInfo(userId = 2L, nickname = "소유자", folders = listOf(folder(FOLDER_ID, "캠핑")))),
+            )
         }
 
         val event = handleInvitation(token = " token ")
@@ -59,7 +62,7 @@ class InvitationViewModelTest {
 
     @Test
     fun `수락한 뒤 목록을 갱신하지 못하면 안내하고 공유폴더 그룹을 연다`() = runTest {
-        folderRepository.onGetSharedFolders = { throw IOException() }
+        folderRepository.onGetSharedFolders = { offline }
 
         assertEquals(
             InvitationEvent.OpenFile(FileInitialLocation.SharedFolderGroups, isRefreshFailed = true),
@@ -81,7 +84,9 @@ class InvitationViewModelTest {
 
     @Test
     fun `수락을 요청했다가 인증이 거절되면 세션이 만료됐다고 알린다`() = runTest {
-        invitationRepository.onAccept = { throw ApiError.Common.Unauthorized("인증이 만료되었습니다.") }
+        invitationRepository.onAccept = {
+            AppResult.Failure(InvitationError.Data(DataError.Network.UNAUTHORIZED))
+        }
 
         assertEquals(
             InvitationEvent.LoginRequired("token", isSessionExpired = true),
@@ -115,15 +120,17 @@ class InvitationViewModelTest {
     @Test
     fun `수락하지 못한 이유를 구분해 알린다`() = runTest {
         val reasons = mapOf(
-            ApiError.Folder.InvitationExpired("만료된 초대입니다.") to InvitationFailureReason.INVALID,
-            NetworkError.NoConnection() to InvitationFailureReason.NETWORK,
-            IllegalStateException() to InvitationFailureReason.UNKNOWN,
+            InvitationError.Invalid to InvitationFailureReason.INVALID,
+            InvitationError.Data(DataError.Network.NO_INTERNET) to InvitationFailureReason.NETWORK,
+            InvitationError.Data(DataError.Network.TIMEOUT) to InvitationFailureReason.NETWORK,
+            InvitationError.Data(DataError.Network.SERVER_ERROR) to InvitationFailureReason.UNKNOWN,
+            InvitationError.Data(DataError.Network.UNKNOWN) to InvitationFailureReason.UNKNOWN,
         )
 
-        reasons.forEach { (cause, reason) ->
-            invitationRepository.onAccept = { throw cause }
+        reasons.forEach { (error, reason) ->
+            invitationRepository.onAccept = { AppResult.Failure(error) }
 
-            assertEquals(InvitationEvent.Failed(reason, isLoggedIn = true), handleInvitation())
+            assertEquals("$error", InvitationEvent.Failed(reason, isLoggedIn = true), handleInvitation())
         }
     }
 
@@ -160,15 +167,16 @@ class InvitationViewModelTest {
         return viewModel.events.first()
     }
 
-    /** 수락한 토큰을 기록하고 테스트가 정한 폴더 ID를 돌려주는 [InvitationRepository]입니다. */
+    /** 수락한 토큰을 기록하고 테스트가 정한 결과를 돌려주는 [InvitationRepository]입니다. */
     private class FakeInvitationRepository : InvitationRepository {
         val acceptedTokens = mutableListOf<String>()
-        var onAccept: suspend (token: String) -> Long = { FOLDER_ID }
+        var onAccept: suspend (token: String) -> AppResult<Long, InvitationError> =
+            { AppResult.Success(FOLDER_ID) }
 
-        override suspend fun getInvitationInfo(token: String): InvitationInfo =
+        override suspend fun getInvitationInfo(token: String): AppResult<InvitationInfo, InvitationError> =
             error("이 테스트에서 사용하지 않는 호출입니다.")
 
-        override suspend fun acceptInvitation(token: String): Long {
+        override suspend fun acceptInvitation(token: String): AppResult<Long, InvitationError> {
             acceptedTokens += token
             return onAccept(token)
         }

@@ -3,8 +3,9 @@ package com.linku.file.data.implementation.repository
 import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
-import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.result.AppErrorException
+import com.linku.core.domain.result.DataError
 import com.linku.file.data.api.FolderApi
 import com.linku.core.data.api.dto.BaseResponse
 import com.linku.file.data.api.dto.LinkDTO
@@ -99,7 +100,7 @@ class FolderLinksPagingSourceTest {
 
             assertTrue(result is PagingSource.LoadResult.Error<*, *>)
             val error = result as PagingSource.LoadResult.Error<String, LinkItemInfo>
-            assertTrue(error.throwable is IllegalStateException)
+            assertEquals(DataError.Network.UNKNOWN, (error.throwable as AppErrorException).error)
         }
     }
 
@@ -122,7 +123,7 @@ class FolderLinksPagingSourceTest {
 
         assertTrue(result is PagingSource.LoadResult.Error<*, *>)
         val error = result as PagingSource.LoadResult.Error<String, LinkItemInfo>
-        assertTrue(error.throwable is IllegalArgumentException)
+        assertEquals(DataError.Network.UNKNOWN, (error.throwable as AppErrorException).error)
     }
 
     @Test
@@ -149,7 +150,7 @@ class FolderLinksPagingSourceTest {
 
         assertTrue(result is PagingSource.LoadResult.Error<*, *>)
         val error = result as PagingSource.LoadResult.Error<String, LinkItemInfo>
-        assertTrue(error.throwable is ApiError.Common.InternalServer)
+        assertEquals(DataError.Network.SERVER_ERROR, (error.throwable as AppErrorException).error)
     }
 
     @Test

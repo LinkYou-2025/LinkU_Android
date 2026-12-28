@@ -19,6 +19,9 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.file.domain.model.FolderNameError
 import com.linku.file.domain.model.SharedFolderInfo
 import com.linku.file.domain.repository.FakeFolderContents
 import com.linku.file.presentation.viewmodel.folder.state.FileNavigationState
@@ -43,12 +46,14 @@ class FileScreenTest {
 
     @Before
     fun setUp() {
-        screen.folderRepository.onGetParentFolders = { listOf(testFolder(1L, PARENT_FOLDER)) }
+        screen.folderRepository.onGetParentFolders = {
+            AppResult.Success(listOf(testFolder(1L, PARENT_FOLDER)))
+        }
         screen.folderRepository.onGetFolderContents = {
-            FakeFolderContents(folders = listOf(testFolder(11L, SUB_FOLDER, parentId = 1L)))
+            AppResult.Success(FakeFolderContents(folders = listOf(testFolder(11L, SUB_FOLDER, parentId = 1L))))
         }
         screen.folderRepository.onGetSharedFolders = {
-            listOf(SharedFolderInfo(42L, OWNER, listOf(testFolder(31L, SHARED_FOLDER))))
+            AppResult.Success(listOf(SharedFolderInfo(42L, OWNER, listOf(testFolder(31L, SHARED_FOLDER)))))
         }
     }
 
@@ -236,7 +241,7 @@ class FileScreenTest {
     @Test
     fun 공유폴더를_불러오지_못하면_다시_시도로_목록을_불러온다() {
         val loadedGroups = screen.folderRepository.onGetSharedFolders
-        screen.folderRepository.onGetSharedFolders = { error("조회 실패") }
+        screen.folderRepository.onGetSharedFolders = { AppResult.Failure(DataError.Network.NO_INTERNET) }
         openSharedFolderGroups()
         screen.text(screen.string(R.string.shared_folder_load_failed)).assertIsDisplayed()
 
@@ -279,7 +284,9 @@ class FileScreenTest {
 
     @Test
     fun 요청이_실패하면_실패를_토스트로_알린다() {
-        screen.folderRepository.onCreateSubfolder = { _, _ -> error("추가 실패") }
+        screen.folderRepository.onCreateSubfolder = { _, _ ->
+            AppResult.Failure(FolderNameError.Data(DataError.Network.NO_INTERNET))
+        }
         openSubFolders()
         enterNewFolderName("캠핑")
         val message = screen.string(R.string.file_request_failed)

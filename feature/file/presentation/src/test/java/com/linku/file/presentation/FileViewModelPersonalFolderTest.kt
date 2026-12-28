@@ -1,9 +1,11 @@
 package com.linku.file.presentation
 
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
-import com.linku.core.domain.error.ApiError
+import com.linku.core.domain.model.CategoryColorList
 import com.linku.core.domain.model.LinkItemInfo
 import com.linku.core.domain.model.link.LinkChange
+import com.linku.core.domain.result.AppResult
+import com.linku.file.domain.model.FolderNameError
 import com.linku.file.domain.model.ParentFolderSort
 import com.linku.file.domain.repository.FakeFolderContents
 import com.linku.file.domain.repository.FakeFolderRepository
@@ -19,7 +21,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.IOException
 
 /** [FileViewModel]이 나의 폴더를 조회하고 바꾸는 동작과 실패 처리를 확인합니다. */
 class FileViewModelPersonalFolderTest {
@@ -42,7 +43,7 @@ class FileViewModelPersonalFolderTest {
     fun `화면에 들어오면 저장된 정렬로 한 번만 불러오고 즐겨찾기를 앞에 둔다`() {
         repository.savedSort.value = ParentFolderSort.UPDATED_AT
         val bookmarked = music.copy(isBookmarked = true)
-        repository.onGetParentFolders = { listOf(travel, bookmarked) }
+        repository.onGetParentFolders = { AppResult.Success(listOf(travel, bookmarked)) }
 
         rule.send(FileAction.OnScreenShown)
 
@@ -55,7 +56,7 @@ class FileViewModelPersonalFolderTest {
     @Test
     fun `상위 폴더를 불러오는 동안만 로딩을 표시한다`() {
         val response = CompletableDeferred<Unit>()
-        repository.onGetParentFolders = { response.await(); listOf(travel) }
+        repository.onGetParentFolders = { response.await(); AppResult.Success(listOf(travel)) }
 
         rule.send(FileAction.OnScreenShown)
         assertTrue(personal.isLoading)
@@ -67,9 +68,9 @@ class FileViewModelPersonalFolderTest {
 
     @Test
     fun `상위 폴더를 다시 불러오지 못하면 이전 목록을 두고 한 번 알린다`() {
-        repository.onGetParentFolders = { listOf(travel) }
+        repository.onGetParentFolders = { AppResult.Success(listOf(travel)) }
         rule.send(FileAction.OnScreenShown)
-        repository.onGetParentFolders = { throw IOException() }
+        repository.onGetParentFolders = { offline }
 
         rule.send(FileAction.OnScreenShown)
 
@@ -80,7 +81,7 @@ class FileViewModelPersonalFolderTest {
 
     @Test
     fun `색상을 불러오지 못해도 알리지 않는다`() {
-        rule.categoryRepository.onGetCategoryColor = { throw IOException() }
+        rule.categoryRepository.onGetCategoryColor = { offline }
 
         rule.send(FileAction.OnScreenShown)
 
@@ -101,7 +102,7 @@ class FileViewModelPersonalFolderTest {
 
     @Test
     fun `탭을 다시 누르면 불러온 데이터는 두고 상위 폴더 목록으로 돌아간다`() {
-        repository.onGetParentFolders = { listOf(travel) }
+        repository.onGetParentFolders = { AppResult.Success(listOf(travel)) }
         rule.send(
             FileAction.OnScreenShown,
             FileAction.OnParentFolderClick(travel),
@@ -119,7 +120,7 @@ class FileViewModelPersonalFolderTest {
     @Test
     fun `정렬을 바꾸면 새 순서로 불러온 뒤 저장한다`() {
         rule.send(FileAction.OnScreenShown)
-        repository.onGetParentFolders = { listOf(music, travel) }
+        repository.onGetParentFolders = { AppResult.Success(listOf(music, travel)) }
 
         rule.send(FileAction.OnParentFolderSortSelect(ParentFolderSort.UPDATED_AT))
 
@@ -130,9 +131,9 @@ class FileViewModelPersonalFolderTest {
 
     @Test
     fun `정렬한 목록을 불러오지 못하면 이전 정렬과 목록을 두고 저장하지 않는다`() {
-        repository.onGetParentFolders = { listOf(travel) }
+        repository.onGetParentFolders = { AppResult.Success(listOf(travel)) }
         rule.send(FileAction.OnScreenShown)
-        repository.onGetParentFolders = { throw IOException() }
+        repository.onGetParentFolders = { offline }
 
         rule.send(FileAction.OnParentFolderSortSelect(ParentFolderSort.UPDATED_AT))
 
@@ -142,17 +143,17 @@ class FileViewModelPersonalFolderTest {
         assertEquals(listOf(FileEvent.RequestFailed), rule.events)
 
         // 실패한 정렬을 다시 고르면 새로 요청함
-        repository.onGetParentFolders = { listOf(music) }
+        repository.onGetParentFolders = { AppResult.Success(listOf(music)) }
         rule.send(FileAction.OnParentFolderSortSelect(ParentFolderSort.UPDATED_AT))
         assertEquals(listOf(music), personal.parentFolders)
     }
 
     @Test
     fun `정렬을 연달아 바꾸면 늦게 도착한 앞의 응답을 버린다`() {
-        repository.onGetParentFolders = { listOf(travel) }
+        repository.onGetParentFolders = { AppResult.Success(listOf(travel)) }
         rule.send(FileAction.OnScreenShown)
         val lateResponse = CompletableDeferred<Unit>()
-        repository.onGetParentFolders = { lateResponse.await(); listOf(music) }
+        repository.onGetParentFolders = { lateResponse.await(); AppResult.Success(listOf(music)) }
 
         rule.send(
             FileAction.OnParentFolderSortSelect(ParentFolderSort.UPDATED_AT),
@@ -169,15 +170,15 @@ class FileViewModelPersonalFolderTest {
 
     @Test
     fun `즐겨찾기는 요청이 성공해야 순서를 바꾼다`() {
-        repository.onGetParentFolders = { listOf(travel, music) }
+        repository.onGetParentFolders = { AppResult.Success(listOf(travel, music)) }
         rule.send(FileAction.OnScreenShown)
 
-        repository.onUpdateBookmark = { _, _ -> throw IOException() }
+        repository.onUpdateBookmark = { _, _ -> offline }
         rule.send(FileAction.OnBookmarkClick(music))
         assertEquals(listOf(travel, music), personal.parentFolders)
         assertEquals(listOf(FileEvent.RequestFailed), rule.events)
 
-        repository.onUpdateBookmark = { _, isBookmarked -> isBookmarked }
+        repository.onUpdateBookmark = { _, isBookmarked -> AppResult.Success(isBookmarked) }
         rule.send(FileAction.OnBookmarkClick(music))
         assertEquals(listOf(music.copy(isBookmarked = true), travel), personal.parentFolders)
     }
@@ -187,13 +188,15 @@ class FileViewModelPersonalFolderTest {
     @Test
     fun `다른 상위 폴더를 열면 이전 목록을 비우고 첫 항목부터 불러온다`() {
         repository.onGetFolderContents = {
-            FakeFolderContents(folders = listOf(jeju), links = listOf(link(1L)), nextCursor = "다음")
+            AppResult.Success(
+                FakeFolderContents(folders = listOf(jeju), links = listOf(link(1L)), nextCursor = "다음"),
+            )
         }
         rule.send(FileAction.OnParentFolderClick(travel), FileAction.OnBack)
         val response = CompletableDeferred<Unit>()
         repository.onGetFolderContents = {
             response.await()
-            FakeFolderContents(folders = listOf(jazz))
+            AppResult.Success(FakeFolderContents(folders = listOf(jazz)))
         }
 
         rule.send(FileAction.OnParentFolderClick(music))
@@ -216,9 +219,9 @@ class FileViewModelPersonalFolderTest {
         repository.onGetFolderContents = { folderId ->
             if (folderId == travel.folderId) {
                 travelResponse.await()
-                FakeFolderContents(folders = listOf(jeju))
+                AppResult.Success(FakeFolderContents(folders = listOf(jeju)))
             } else {
-                FakeFolderContents(folders = listOf(jazz))
+                AppResult.Success(FakeFolderContents(folders = listOf(jazz)))
             }
         }
 
@@ -238,7 +241,7 @@ class FileViewModelPersonalFolderTest {
     fun `하위 폴더를 불러오지 못하면 알리고 이전 폴더의 내용을 보여 주지 않는다`() {
         openTravel()
         rule.send(FileAction.OnBack)
-        repository.onGetFolderContents = { throw IOException() }
+        repository.onGetFolderContents = { offline }
 
         rule.send(FileAction.OnParentFolderClick(music))
 
@@ -250,7 +253,7 @@ class FileViewModelPersonalFolderTest {
     fun `같은 상위 폴더를 다시 열면 불러오는 동안 이전 목록을 유지한다`() {
         openTravel()
         rule.send(FileAction.OnBack)
-        repository.onGetFolderContents = { CompletableDeferred<FakeFolderContents>().await() }
+        repository.onGetFolderContents = { CompletableDeferred<Nothing>().await() }
 
         rule.send(FileAction.OnParentFolderClick(travel))
 
@@ -282,7 +285,7 @@ class FileViewModelPersonalFolderTest {
             createSubfolder(parentId, name)
         }
         rule.send(FileAction.OnNewFolderConfirm("강릉"), FileAction.OnBack)
-        repository.onGetFolderContents = { FakeFolderContents(folders = listOf(jazz)) }
+        repository.onGetFolderContents = { AppResult.Success(FakeFolderContents(folders = listOf(jazz))) }
 
         rule.send(FileAction.OnParentFolderClick(music))
         response.complete(Unit)
@@ -310,7 +313,7 @@ class FileViewModelPersonalFolderTest {
     @Test
     fun `추가할 때 서버가 중복을 알리면 토스트 없이 안내창을 연다`() {
         openTravel()
-        repository.onCreateSubfolder = { _, _ -> throw ApiError.Folder.NameConflict("서버 문구") }
+        repository.onCreateSubfolder = { _, _ -> AppResult.Failure(FolderNameError.Duplicated) }
 
         rule.send(FileAction.OnNewFolderConfirm("강릉"))
 
@@ -322,7 +325,7 @@ class FileViewModelPersonalFolderTest {
     @Test
     fun `이름을 바꿀 때 서버가 중복을 알리면 토스트 없이 안내창을 열고 모드를 끝낸다`() {
         openTravel()
-        repository.onUpdateSubfolder = { _, _ -> throw ApiError.Folder.NameConflict("서버 문구") }
+        repository.onUpdateSubfolder = { _, _ -> AppResult.Failure(FolderNameError.Duplicated) }
 
         rule.send(
             FileAction.OnModeSelect(FolderMode.Edit),
@@ -376,7 +379,7 @@ class FileViewModelPersonalFolderTest {
     @Test
     fun `폴더를 삭제하지 못하면 목록에 두고 모드를 끝내며 알린다`() {
         openTravel()
-        repository.onDeleteSubfolder = { throw IOException() }
+        repository.onDeleteSubfolder = { offline }
 
         rule.send(FileAction.OnModeSelect(FolderMode.Delete), FileAction.OnFolderDelete(jeju))
 
@@ -388,7 +391,7 @@ class FileViewModelPersonalFolderTest {
     @Test
     fun `비공개 전환은 공유 중인 폴더만 요청하고 모드를 끝낸다`() {
         val shared = jeju.copy(isSharing = "share")
-        repository.onGetFolderContents = { FakeFolderContents(folders = listOf(shared, busan)) }
+        repository.onGetFolderContents = { AppResult.Success(FakeFolderContents(folders = listOf(shared, busan))) }
         rule.send(FileAction.OnParentFolderClick(travel))
 
         rule.send(FileAction.OnModeSelect(FolderMode.Edit), FileAction.OnFolderToPrivate(busan))
@@ -404,15 +407,35 @@ class FileViewModelPersonalFolderTest {
     }
 
     @Test
-    fun `색상을 바꾸지 못해도 수정 모드를 끝내고 알린다`() {
-        rule.categoryRepository.onUpdateCategoryColor = { _, _ -> throw IOException() }
+    fun `색상을 바꾸면 고른 폴더의 색상만 바꾸고 수정 모드를 끝낸다`() {
+        loadColors()
+        val previousColors = personal.categoryColorMap
+
+        rule.send(
+            FileAction.OnModeSelect(FolderMode.Edit),
+            FileAction.OnCategoryEditClick(music),
+            FileAction.OnCategoryColorConfirm(3L, NEW_COLOR),
+        )
+
+        assertEquals("updateCategoryColor:2,3", rule.categoryRepository.calls.last())
+        assertEquals(previousColors + ("음악" to NEW_COLOR), personal.categoryColorMap)
+        assertEquals(FolderMode.None, rule.state.mode)
+        assertTrue(rule.events.isEmpty())
+    }
+
+    @Test
+    fun `색상을 바꾸지 못하면 이전 색상을 두고 수정 모드를 끝내며 알린다`() {
+        loadColors()
+        val previousColors = personal.categoryColorMap
+        rule.categoryRepository.onUpdateCategoryColor = { _, _ -> offline }
 
         rule.send(
             FileAction.OnModeSelect(FolderMode.Edit),
             FileAction.OnCategoryEditClick(travel),
-            FileAction.OnCategoryColorConfirm(3L, CategoryColorStyle.categoryStyleList[2]),
+            FileAction.OnCategoryColorConfirm(3L, NEW_COLOR),
         )
 
+        assertEquals(previousColors, personal.categoryColorMap)
         assertEquals(FolderMode.None, rule.state.mode)
         assertEquals(listOf(FileEvent.RequestFailed), rule.events)
     }
@@ -425,8 +448,7 @@ class FileViewModelPersonalFolderTest {
         val generation = personal.linksRequest!!.generation
         val updateLinkFolder = repository.onUpdateLinkFolder
         repository.onUpdateLinkFolder = { link, folderId ->
-            if (link.userLinkuId in setOf(1L, 3L)) throw IOException()
-            updateLinkFolder(link, folderId)
+            if (link.userLinkuId in setOf(1L, 3L)) offline else updateLinkFolder(link, folderId)
         }
 
         rule.send(FileAction.OnLinksCategorizeConfirm(personal.notCategorizationLinks))
@@ -446,7 +468,7 @@ class FileViewModelPersonalFolderTest {
         val firstResponse = CompletableDeferred<Unit>()
         repository.onUpdateLinkFolder = { link, folderId ->
             if (link.userLinkuId == 1L) firstResponse.await()
-            link.copy(parentFolderId = folderId)
+            AppResult.Success(link.copy(parentFolderId = folderId))
         }
 
         rule.send(
@@ -489,7 +511,7 @@ class FileViewModelPersonalFolderTest {
     @Test
     fun `링크를 삭제하지 못하면 목록에 두고 한 번 알린다`() {
         openJeju(listOf(link(1L)))
-        rule.linkuRepository.onDeleteLink = { throw IOException() }
+        rule.linkuRepository.onDeleteLink = { offline }
 
         rule.send(FileAction.OnLinkDelete(5L))
         assertTrue(personal.deletedLinkIds.isEmpty())
@@ -521,7 +543,7 @@ class FileViewModelPersonalFolderTest {
         val response = CompletableDeferred<Unit>()
         repository.onGetFolderContents = {
             response.await()
-            FakeFolderContents(folders = listOf(jeju), links = listOf(link(1L), link(2L)))
+            AppResult.Success(FakeFolderContents(folders = listOf(jeju), links = listOf(link(1L), link(2L))))
         }
         rule.send(FileAction.OnParentFolderClick(travel))
 
@@ -537,7 +559,7 @@ class FileViewModelPersonalFolderTest {
         val generation = personal.linksRequest!!.generation
         val edited = link(1L).copy(title = "바꾼 제목")
         repository.onGetFolderContents = {
-            FakeFolderContents(folders = listOf(jeju), links = listOf(edited))
+            AppResult.Success(FakeFolderContents(folders = listOf(jeju), links = listOf(edited)))
         }
 
         notifyChange(LinkChange.Updated(1L))
@@ -557,6 +579,25 @@ class FileViewModelPersonalFolderTest {
         assertTrue(repository.calls.isEmpty())
     }
 
+    /** 여행 폴더와 음악 폴더의 색상을 불러옵니다. */
+    private fun loadColors() {
+        rule.categoryRepository.onGetCategoryColor = {
+            AppResult.Success(listOf(categoryColor(1L, "여행"), categoryColor(2L, "음악")))
+        }
+        rule.send(FileAction.OnScreenShown)
+        assertEquals(setOf("여행", "음악"), personal.categoryColorMap.keys)
+    }
+
+    private fun categoryColor(categoryId: Long, categoryName: String) = CategoryColorList(
+        categoryId = categoryId,
+        categoryName = categoryName,
+        colorName = "빨강",
+        colorCode1 = "#FFEEEE",
+        colorCode2 = "#FFC2C2",
+        colorCode3 = "#FFA0A0",
+        colorCode4 = "#FF5353",
+    )
+
     /** 다른 화면에서 링크를 바꿨을 때처럼 저장소의 알림을 보냅니다. */
     private fun notifyChange(change: LinkChange) {
         assertTrue(rule.linkuRepository.linkChanges.tryEmit(change))
@@ -564,19 +605,24 @@ class FileViewModelPersonalFolderTest {
 
     /** 하위 폴더 두 개가 있는 여행 폴더를 엽니다. */
     private fun openTravel() {
-        repository.onGetFolderContents = { FakeFolderContents(folders = listOf(jeju, busan)) }
+        repository.onGetFolderContents = { AppResult.Success(FakeFolderContents(folders = listOf(jeju, busan))) }
         rule.send(FileAction.OnParentFolderClick(travel))
     }
 
     /** 여행 폴더의 하위 폴더 하나를 엽니다. */
     private fun openJeju(notCategorizationLinks: List<LinkItemInfo> = emptyList()) {
         repository.onGetFolderContents = {
-            FakeFolderContents(folders = listOf(jeju), links = notCategorizationLinks)
+            AppResult.Success(FakeFolderContents(folders = listOf(jeju), links = notCategorizationLinks))
         }
         rule.send(
             FileAction.OnParentFolderClick(travel),
             FileAction.OnSubFolderClick(jeju),
             FileAction.OnLocationShown,
         )
+    }
+
+    private companion object {
+        /** 색상 선택기의 세 번째 색상입니다. [categoryColor]의 색상과 다릅니다. */
+        val NEW_COLOR = CategoryColorStyle.categoryStyleList[2]
     }
 }

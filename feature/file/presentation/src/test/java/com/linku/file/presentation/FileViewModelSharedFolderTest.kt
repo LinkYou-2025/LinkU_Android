@@ -2,6 +2,7 @@ package com.linku.file.presentation
 
 import com.linku.core.domain.model.LinkItemInfo
 import com.linku.core.domain.model.link.LinkChange
+import com.linku.core.domain.result.AppResult
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.OwnedSharedFolderInfo
 import com.linku.file.domain.model.SharedFolderInfo
@@ -23,7 +24,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.IOException
 
 /** [FileViewModel]이 공유폴더를 조회하고 나가는 동작과 초대받은 폴더를 여는 동작을 확인합니다. */
 class FileViewModelSharedFolderTest {
@@ -46,8 +46,8 @@ class FileViewModelSharedFolderTest {
         val response = CompletableDeferred<Unit>()
         val owned = listOf(OwnedSharedFolderInfo(folderId = 3L, folderName = "요리", memberCount = 2))
         val received = listOf(sharedInfo(camping))
-        repository.onGetOwnedSharedFolders = { owned }
-        repository.onGetSharedFolders = { response.await(); received }
+        repository.onGetOwnedSharedFolders = { AppResult.Success(owned) }
+        repository.onGetSharedFolders = { response.await(); AppResult.Success(received) }
 
         rule.send(FileAction.OnSharedScopeClick, FileAction.OnLocationShown)
         assertEquals(SharedFolderLoadState.Loading, shared.groups)
@@ -67,7 +67,7 @@ class FileViewModelSharedFolderTest {
             shared.groups,
         )
 
-        repository.onGetOwnedSharedFolders = { throw IOException() }
+        repository.onGetOwnedSharedFolders = { offline }
         rule.send(FileAction.OnSharedRetryClick)
         assertTrue(shared.groups is SharedFolderLoadState.Error)
     }
@@ -77,11 +77,11 @@ class FileViewModelSharedFolderTest {
         openList()
         assertEquals(SharedFolderLoadState.Empty, shared.list)
 
-        repository.onGetSharedFolders = { throw IOException() }
+        repository.onGetSharedFolders = { offline }
         rule.send(FileAction.OnSharedRetryClick)
         assertTrue(shared.list is SharedFolderLoadState.Error)
 
-        repository.onGetSharedFolders = { listOf(sharedInfo(camping)) }
+        repository.onGetSharedFolders = { AppResult.Success(listOf(sharedInfo(camping))) }
         rule.send(FileAction.OnSharedRetryClick)
         assertEquals(SharedFolderLoadState.Content(listOf(camping)), shared.list)
 
@@ -95,11 +95,11 @@ class FileViewModelSharedFolderTest {
         assertEquals(SharedFolderLoadState.Content(listOf(link(1L))), shared.detail)
         assertEquals("getLinksFolders:7,null", rule.callsOf("getLinksFolders").single())
 
-        repository.onGetFolderContents = { FakeFolderContents() }
+        repository.onGetFolderContents = { AppResult.Success(FakeFolderContents()) }
         rule.send(FileAction.OnSharedRetryClick)
         assertEquals(SharedFolderLoadState.Empty, shared.detail)
 
-        repository.onGetFolderContents = { throw IOException() }
+        repository.onGetFolderContents = { offline }
         rule.send(FileAction.OnSharedRetryClick)
         assertTrue(shared.detail is SharedFolderLoadState.Error)
     }
@@ -110,7 +110,8 @@ class FileViewModelSharedFolderTest {
     fun `나가기에 성공하면 폴더를 빼고 확인창과 모드를 닫는다`() {
         openList(camping, hiking)
         repository.onLeaveSharedFolder = {
-            repository.onGetSharedFolders = { listOf(sharedInfo(hiking)) }
+            repository.onGetSharedFolders = { AppResult.Success(listOf(sharedInfo(hiking))) }
+            AppResult.Success(Unit)
         }
 
         leaveCamping()
@@ -126,7 +127,7 @@ class FileViewModelSharedFolderTest {
     @Test
     fun `내가 공유한 폴더는 소유자용 요청으로 나간다`() {
         repository.onGetOwnedSharedFolders = {
-            listOf(OwnedSharedFolderInfo(folderId = 7L, folderName = "캠핑", memberCount = 2))
+            AppResult.Success(listOf(OwnedSharedFolderInfo(folderId = 7L, folderName = "캠핑", memberCount = 2)))
         }
         rule.send(
             FileAction.OnSharedScopeClick,
@@ -143,7 +144,7 @@ class FileViewModelSharedFolderTest {
     @Test
     fun `나가지 못하면 확인창과 폴더를 두고 알린다`() {
         openList(camping, hiking)
-        repository.onLeaveSharedFolder = { throw IOException() }
+        repository.onLeaveSharedFolder = { offline }
 
         leaveCamping()
 
@@ -157,7 +158,7 @@ class FileViewModelSharedFolderTest {
     @Test
     fun `나간 뒤 목록을 갱신하지 못하면 나간 폴더만 빼고 알린다`() {
         openList(camping, hiking)
-        repository.onGetSharedFolders = { throw IOException() }
+        repository.onGetSharedFolders = { offline }
 
         leaveCamping()
 
@@ -179,7 +180,7 @@ class FileViewModelSharedFolderTest {
     @Test
     fun `나가는 중에는 다시 확인하거나 뒤로 가도 요청과 확인창을 그대로 둔다`() {
         openList(camping, hiking)
-        repository.onLeaveSharedFolder = { CompletableDeferred<Unit>().await() }
+        repository.onLeaveSharedFolder = { CompletableDeferred<Nothing>().await() }
 
         leaveCamping()
         rule.send(FileAction.OnLeaveConfirm, FileAction.OnBack)
@@ -194,7 +195,8 @@ class FileViewModelSharedFolderTest {
         openList(camping, hiking)
         openDetail()
         repository.onLeaveSharedFolder = {
-            repository.onGetSharedFolders = { listOf(sharedInfo(hiking)) }
+            repository.onGetSharedFolders = { AppResult.Success(listOf(sharedInfo(hiking))) }
+            AppResult.Success(Unit)
         }
 
         leaveCamping()
@@ -211,12 +213,12 @@ class FileViewModelSharedFolderTest {
 
     @Test
     fun `받아 둔 목록 없이 상세에서 나가면 폴더 목록을 불러온다`() {
-        repository.onGetSharedFolders = { listOf(sharedInfo(camping)) }
+        repository.onGetSharedFolders = { AppResult.Success(listOf(sharedInfo(camping))) }
         rule.send(openAcceptedCamping(), FileAction.OnLocationShown)
-        repository.onGetSharedFolders = { throw IOException() }
+        repository.onGetSharedFolders = { offline }
 
         leaveCamping()
-        repository.onGetSharedFolders = { listOf(sharedInfo(hiking)) }
+        repository.onGetSharedFolders = { AppResult.Success(listOf(sharedInfo(hiking))) }
         rule.send(FileAction.OnLocationShown)
 
         assertEquals(SharedFolderLoadState.Content(listOf(hiking)), shared.list)
@@ -232,7 +234,7 @@ class FileViewModelSharedFolderTest {
         assertEquals(SharedFolderLoadState.Content(listOf(link(2L))), shared.detail)
 
         val edited = link(2L).copy(title = "바꾼 제목")
-        repository.onGetFolderContents = { FakeFolderContents(links = listOf(link(1L), edited)) }
+        repository.onGetFolderContents = { AppResult.Success(FakeFolderContents(links = listOf(link(1L), edited))) }
         rule.linkuRepository.linkChanges.tryEmit(LinkChange.Updated(2L))
         assertEquals(SharedFolderLoadState.Content(listOf(edited)), shared.detail)
     }
@@ -259,7 +261,7 @@ class FileViewModelSharedFolderTest {
 
     /** 공유받은 폴더 목록을 엽니다. */
     private fun openList(vararg folders: FolderSimpleInfo) {
-        repository.onGetSharedFolders = { listOf(sharedInfo(*folders)) }
+        repository.onGetSharedFolders = { AppResult.Success(listOf(sharedInfo(*folders))) }
         rule.send(
             FileAction.OnSharedScopeClick,
             FileAction.OnSharedGroupClick(scope),
@@ -270,7 +272,7 @@ class FileViewModelSharedFolderTest {
     /** 폴더 목록에서 캠핑 폴더의 상세를 엽니다. 목록이 열려 있지 않으면 목록부터 엽니다. */
     private fun openDetail(links: List<LinkItemInfo> = emptyList()) {
         if (rule.state.location != listLocation) openList(camping)
-        repository.onGetFolderContents = { FakeFolderContents(links = links) }
+        repository.onGetFolderContents = { AppResult.Success(FakeFolderContents(links = links)) }
         rule.send(
             FileAction.OnSharedFolderClick(camping.toSharedFolderTarget()),
             FileAction.OnLocationShown,

@@ -4,7 +4,7 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linku.file.presentation.BuildConfig
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -40,7 +40,7 @@ class InvitationLinkTest {
             "https://example.com/invite",
             "https://example.com/invite?token=",
         ).forEach { tokenOrLink ->
-            assertThrows(IllegalArgumentException::class.java) { buildInvitationLink(tokenOrLink) }
+            assertNull(buildInvitationLink(tokenOrLink))
         }
     }
 

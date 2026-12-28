@@ -1,8 +1,8 @@
 package com.linku.file.presentation.deeplink
 
+import com.linku.file.domain.model.AcceptedInvitation
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.SharedFolderInfo
-import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
 import com.linku.file.presentation.navigation.FileInitialLocation
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -84,11 +84,19 @@ class AcceptedSharedFolderNavigationTest {
         assertEquals(FileInitialLocation.SharedFolderGroups, result.toFileInitialLocation())
     }
 
+    /** 수락한 뒤 목록을 불러오지 못했으면 공유폴더 그룹을 여는지 검증합니다. */
+    @Test
+    fun `missing shared folders resolves shared folder groups`() {
+        val result = acceptedResult(acceptedFolderId = 591L, sharedFolders = null)
+
+        assertEquals(FileInitialLocation.SharedFolderGroups, result.toFileInitialLocation())
+    }
+
     /** 테스트에 사용할 초대 수락 성공 결과를 생성합니다. */
     private fun acceptedResult(
         acceptedFolderId: Long,
-        sharedFolders: List<SharedFolderInfo>,
-    ) = AcceptSharedFolderInvitationResult.Accepted(
+        sharedFolders: List<SharedFolderInfo>?,
+    ) = AcceptedInvitation(
         folderId = acceptedFolderId,
         sharedFolders = sharedFolders,
     )

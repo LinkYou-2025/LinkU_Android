@@ -6,6 +6,8 @@ import com.linku.core.domain.analytics.RecordingAnalyticsLogger
 import com.linku.core.domain.model.LinkItemInfo
 import com.linku.core.domain.repository.FakeCategoryRepository
 import com.linku.core.domain.repository.FakeLinkuRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.usecase.FakeUserRepository
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.repository.FakeFolderRepository
@@ -91,6 +93,9 @@ internal class FileViewModelRule : TestWatcher() {
     fun callsOf(name: String): List<String> =
         folderRepository.calls.filter { it.substringBefore(':') == name }
 }
+
+/** 네트워크에 연결되지 않아 실패한 요청의 결과입니다. */
+internal val offline = AppResult.Failure(DataError.Network.NO_INTERNET)
 
 /** 테스트에 사용할 폴더를 만듭니다. */
 internal fun folder(

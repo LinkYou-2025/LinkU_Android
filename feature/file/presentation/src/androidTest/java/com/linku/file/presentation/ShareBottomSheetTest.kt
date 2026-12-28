@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.ShareMethod
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.file.presentation.deeplink.buildInvitationLink
 import com.linku.file.presentation.viewmodel.state.ShareLinkState
 import org.junit.Assert.assertEquals
@@ -29,9 +31,11 @@ class ShareBottomSheetTest {
     @Before
     fun setUp() {
         screen.folderRepository.onGetFolderTree = {
-            listOf(
-                testFolder(1L, "여행", children = listOf(testFolder(11L, "제주도", parentId = 1L))),
-                testFolder(2L, "맛집", children = listOf(testFolder(21L, "성수동", parentId = 2L))),
+            AppResult.Success(
+                listOf(
+                    testFolder(1L, "여행", children = listOf(testFolder(11L, "제주도", parentId = 1L))),
+                    testFolder(2L, "맛집", children = listOf(testFolder(21L, "성수동", parentId = 2L))),
+                )
             )
         }
     }
@@ -44,7 +48,7 @@ class ShareBottomSheetTest {
 
         clickGenerate()
 
-        screen.text(buildInvitationLink("token-11")).assertIsDisplayed()
+        screen.text(checkNotNull(buildInvitationLink("token-11"))).assertIsDisplayed()
         screen.text(screen.string(R.string.share_bottom_sheet_copy_link)).assertIsDisplayed()
         screen.text(screen.string(R.string.share_bottom_sheet_share_link)).assertIsDisplayed()
         assertEquals(listOf("makeInvitationLink:11"), screen.callsOf("makeInvitationLink"))
@@ -56,7 +60,7 @@ class ShareBottomSheetTest {
 
     @Test
     fun 링크를_만들지_못하면_안내가_닫힌_뒤_다시_만들_수_있다() {
-        screen.folderRepository.onMakeInvitationLink = { error("링크 생성 실패") }
+        screen.folderRepository.onMakeInvitationLink = { AppResult.Failure(DataError.Network.NO_INTERNET) }
         openShareSheet()
         selectFolder()
 
@@ -73,10 +77,10 @@ class ShareBottomSheetTest {
         compose.onAllNodesWithText(failureMessage).assertCountEquals(0)
         assertEquals(ShareLinkState.None, screen.state.shareSheet?.link)
 
-        screen.folderRepository.onMakeInvitationLink = { "retried" }
+        screen.folderRepository.onMakeInvitationLink = { AppResult.Success("retried") }
         clickGenerate()
 
-        screen.text(buildInvitationLink("retried")).assertIsDisplayed()
+        screen.text(checkNotNull(buildInvitationLink("retried"))).assertIsDisplayed()
         assertEquals(2, screen.callsOf("makeInvitationLink").size)
     }
 

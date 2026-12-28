@@ -1,5 +1,6 @@
 package com.linku.file.presentation
 
+import com.linku.core.domain.result.AppResult
 import com.linku.file.domain.model.ParentFolderSort
 import com.linku.file.domain.repository.FakeFolderContents
 import com.linku.file.presentation.viewmodel.state.FileAction
@@ -19,7 +20,7 @@ class FileViewModelLogoutTest {
     @Test
     fun `저장 중인 정렬은 로그아웃해도 끝까지 저장한다`() {
         val saveResponse = CompletableDeferred<Unit>()
-        repository.onSetParentFolderSort = { saveResponse.await() }
+        repository.onSetParentFolderSort = { AppResult.Success(saveResponse.await()) }
         rule.send(
             FileAction.OnScreenShown,
             FileAction.OnParentFolderSortSelect(ParentFolderSort.UPDATED_AT),
@@ -37,8 +38,8 @@ class FileViewModelLogoutTest {
         val jeju = folder(id = 11L, name = "제주도", parentId = 1L)
         val links = listOf(link(1L), link(2L))
         val firstResponse = CompletableDeferred<Unit>()
-        repository.onGetFolderContents = { FakeFolderContents(folders = listOf(jeju), links = links) }
-        repository.onUpdateLinkFolder = { link, _ -> firstResponse.await(); link }
+        repository.onGetFolderContents = { AppResult.Success(FakeFolderContents(folders = listOf(jeju), links = links)) }
+        repository.onUpdateLinkFolder = { link, _ -> firstResponse.await(); AppResult.Success(link) }
         rule.send(
             FileAction.OnParentFolderClick(travel),
             FileAction.OnSubFolderClick(jeju),
