@@ -5,8 +5,12 @@ import androidx.paging.PagingData
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListUpdateCallback
 import com.linku.core.domain.model.search.LinkuSearchInfo
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.unsupported
+import com.linku.core.presentation.text.toUiText
 import com.linku.search.domain.model.RecentQuery
 import com.linku.search.presentation.model.RecentSearchItem
 import com.linku.search.presentation.model.SearchAction
@@ -220,7 +224,7 @@ class SearchViewModelTest {
     @Test
     fun `opening search maps domain queries to state`() =
         runTest(mainDispatcherRule.testDispatcher) {
-            recentSearchRepository.getResult = Result.success(
+            recentSearchRepository.getResult = AppResult.Success(
                 listOf(
                     RecentQuery(searchHistoryId = 10L, keyword = "Compose"),
                     RecentQuery(searchHistoryId = 20L, keyword = "Kotlin"),
@@ -255,14 +259,14 @@ class SearchViewModelTest {
                         awaitCancellation()
                     } catch (_: CancellationException) {
                         firstCancelled = true
-                        Result.success(
+                        AppResult.Success(
                             listOf(
                                 RecentQuery(searchHistoryId = 10L, keyword = "Compose"),
                             )
                         )
                     }
                 } else {
-                    Result.success(
+                    AppResult.Success(
                         listOf(
                             RecentQuery(searchHistoryId = 20L, keyword = "Kotlin"),
                         )
@@ -288,7 +292,7 @@ class SearchViewModelTest {
     @Test
     fun `deleting a recent query removes matching id from state`() =
         runTest(mainDispatcherRule.testDispatcher) {
-            recentSearchRepository.getResult = Result.success(
+            recentSearchRepository.getResult = AppResult.Success(
                 listOf(
                     RecentQuery(searchHistoryId = 10L, keyword = "Compose"),
                     RecentQuery(searchHistoryId = 20L, keyword = "Kotlin"),
@@ -316,7 +320,7 @@ class SearchViewModelTest {
             val firstCompletion = CompletableDeferred<Unit>()
             val secondCompletion = CompletableDeferred<Unit>()
 
-            recentSearchRepository.getResult = Result.success(
+            recentSearchRepository.getResult = AppResult.Success(
                 listOf(
                     RecentQuery(searchHistoryId = 10L, keyword = "Compose"),
                     RecentQuery(searchHistoryId = 20L, keyword = "Kotlin"),
@@ -327,18 +331,16 @@ class SearchViewModelTest {
                     10L -> {
                         firstStarted.complete(Unit)
                         firstCompletion.await()
-                        Result.success(Unit)
+                        AppResult.Success(Unit)
                     }
 
                     20L -> {
                         secondStarted.complete(Unit)
                         secondCompletion.await()
-                        Result.success(Unit)
+                        AppResult.Success(Unit)
                     }
 
-                    else -> Result.failure(
-                        IllegalArgumentException("예상하지 못한 검색 기록 ID입니다.")
-                    )
+                    else -> error("예상하지 못한 검색 기록 ID입니다.")
                 }
             }
 
@@ -374,7 +376,7 @@ class SearchViewModelTest {
     @Test
     fun `clearing recent queries clears state`() =
         runTest(mainDispatcherRule.testDispatcher) {
-            recentSearchRepository.getResult = Result.success(
+            recentSearchRepository.getResult = AppResult.Success(
                 listOf(
                     RecentQuery(searchHistoryId = 10L, keyword = "Compose"),
                     RecentQuery(searchHistoryId = 20L, keyword = "Kotlin"),
@@ -393,9 +395,9 @@ class SearchViewModelTest {
     @Test
     fun `dismissal keeps pending deletion and the next load clears its error`() =
         runTest(mainDispatcherRule.testDispatcher) {
-            val deletion = CompletableDeferred<Result<Unit>>()
+            val deletion = CompletableDeferred<EmptyResult<DataError.Network>>()
             recentSearchRepository.removeHandler = { deletion.await() }
-            recentSearchRepository.getResult = Result.success(
+            recentSearchRepository.getResult = AppResult.Success(
                 listOf(RecentQuery(searchHistoryId = 10L, keyword = "검색"))
             )
             viewModel.onAction(SearchAction.OnOpen)
@@ -412,9 +414,9 @@ class SearchViewModelTest {
             val dismissed = loaded.copy(isVisible = false)
             assertEquals(dismissed.copy(isHistoryLoading = true), viewModel.state.value)
 
-            deletion.complete(Result.failure(IllegalStateException("삭제 실패")))
+            deletion.complete(AppResult.Failure(DataError.Network.NO_INTERNET))
             runCurrent()
-            assertEquals(dismissed.copy(errorMessage = "삭제 실패"), viewModel.state.value)
+            assertEquals(dismissed.copy(errorMessage = DataError.Network.NO_INTERNET.toUiText()), viewModel.state.value)
 
             viewModel.onAction(SearchAction.OnOpen)
             runCurrent()
@@ -467,21 +469,21 @@ class SearchViewModelTest {
 
 private class FakeRecentSearchRepository : RecentSearchRepository {
 
-    var getResult: Result<List<RecentQuery>> = Result.success(emptyList())
-    var removeResult: Result<Unit> = Result.success(Unit)
-    var clearResult: Result<Unit> = Result.success(Unit)
-    var getHandler: suspend () -> Result<List<RecentQuery>> = { getResult }
-    var removeHandler: suspend (Long) -> Result<Unit> = { removeResult }
+    var getResult: AppResult<List<RecentQuery>, DataError.Network> = AppResult.Success(emptyList())
+    var removeResult: EmptyResult<DataError.Network> = AppResult.Success(Unit)
+    var clearResult: EmptyResult<DataError.Network> = AppResult.Success(Unit)
+    var getHandler: suspend () -> AppResult<List<RecentQuery>, DataError.Network> = { getResult }
+    var removeHandler: suspend (Long) -> EmptyResult<DataError.Network> = { removeResult }
     val removedIds = mutableListOf<Long>()
 
-    override suspend fun getRecentQueries(): Result<List<RecentQuery>> = getHandler()
+    override suspend fun getRecentQueries(): AppResult<List<RecentQuery>, DataError.Network> = getHandler()
 
-    override suspend fun remove(searchHistoryId: Long): Result<Unit> {
+    override suspend fun remove(searchHistoryId: Long): EmptyResult<DataError.Network> {
         removedIds += searchHistoryId
         return removeHandler(searchHistoryId)
     }
 
-    override suspend fun clear(): Result<Unit> = clearResult
+    override suspend fun clear(): EmptyResult<DataError.Network> = clearResult
 }
 
 private class FakeLinkuRepository : LinkuRepository by unsupported() {

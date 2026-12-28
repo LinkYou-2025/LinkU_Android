@@ -1,9 +1,11 @@
 package com.linku.search.data.implementation.repository
 
-import com.linku.core.domain.error.ApiError
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.search.data.api.SearchHistoryApi
 import com.linku.core.data.api.dto.BaseResponse
 import com.linku.search.data.api.dto.SearchHistoryItemResponseDTO
+import com.linku.search.domain.model.RecentQuery
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,18 +37,17 @@ class RecentSearchRepositoryImplTest {
             )
         )
 
-        val result = repository.getRecentQueries().getOrThrow()
-
-        assertEquals(1, result.size)
-        assertEquals(1L, result.single().searchHistoryId)
-        assertEquals("Compose", result.single().keyword)
+        assertEquals(
+            AppResult.Success(listOf(RecentQuery(searchHistoryId = 1L, keyword = "Compose"))),
+            repository.getRecentQueries(),
+        )
     }
 
     @Test
     fun `검색 기록 ID로 단일 삭제를 요청한다`() = runTest {
         val result = repository.remove(searchHistoryId = 32L)
 
-        assertTrue(result.isSuccess)
+        assertEquals(AppResult.Success(Unit), result)
         assertEquals(32L, api.deletedSearchHistoryId)
     }
 
@@ -54,12 +55,12 @@ class RecentSearchRepositoryImplTest {
     fun `검색 기록 전체 삭제를 요청한다`() = runTest {
         val result = repository.clear()
 
-        assertTrue(result.isSuccess)
+        assertEquals(AppResult.Success(Unit), result)
         assertTrue(api.deleteAllCalled)
     }
 
     @Test
-    fun `검색 기록 없음 응답을 공통 에러로 변환한다`() = runTest {
+    fun `서버가 거절한 조회는 실패로 반환한다`() = runTest {
         api.recentKeywordsResponse = BaseResponse(
             isSuccess = false,
             code = "LINKU4043",
@@ -67,9 +68,10 @@ class RecentSearchRepositoryImplTest {
             result = emptyList()
         )
 
-        val error = repository.getRecentQueries().exceptionOrNull()
-
-        assertTrue(error is ApiError.Linku.SearchHistoryNotFound)
+        assertEquals(
+            AppResult.Failure(DataError.Network.UNKNOWN),
+            repository.getRecentQueries(),
+        )
     }
 
     private class FakeSearchHistoryApi : SearchHistoryApi {

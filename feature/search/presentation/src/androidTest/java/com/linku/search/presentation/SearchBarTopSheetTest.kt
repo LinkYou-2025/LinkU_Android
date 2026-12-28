@@ -27,6 +27,8 @@ import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.linku.core.domain.result.DataError
+import com.linku.core.presentation.text.toUiText
 import com.linku.search.presentation.model.RecentSearchItem
 import com.linku.search.presentation.model.SearchResultItem
 import com.linku.search.presentation.model.SearchState
@@ -100,9 +102,11 @@ class SearchBarTopSheetTest {
     fun historySelectionShowsExistingResultAndRetryThenClosingRestoresHostIcons() {
         val visible = mutableStateOf(true)
         val clicks = mutableListOf<Long>()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val historyError = DataError.Network.NO_INTERNET.toUiText()
         val history = SearchState(
             recentQueries = listOf(RecentSearchItem(searchHistoryId = 10L, keyword = "검색")),
-            errorMessage = "기록 삭제 실패",
+            errorMessage = historyError,
         )
         val notLoading = LoadState.NotLoading(endOfPaginationReached = false)
         val results = flowOf(
@@ -129,11 +133,10 @@ class SearchBarTopSheetTest {
         }
 
         compose.runOnIdle { assertTrue(darkIcons.value) }
-        compose.onNodeWithText("기록 삭제 실패").assertIsDisplayed()
+        compose.onNodeWithText(historyError.asString(context)).assertIsDisplayed()
         compose.onNodeWithText("검색").performClick()
-        compose.onNodeWithText("기록 삭제 실패").assertDoesNotExist()
-        val retry = InstrumentationRegistry.getInstrumentation().targetContext
-            .getString(R.string.search_results_append_error_retry)
+        compose.onNodeWithText(historyError.asString(context)).assertDoesNotExist()
+        val retry = context.getString(R.string.search_results_append_error_retry)
         compose.onNodeWithText(retry).assertIsDisplayed().assertHasClickAction()
         compose.onNodeWithText("검색 링크").performClick()
         compose.runOnIdle {
