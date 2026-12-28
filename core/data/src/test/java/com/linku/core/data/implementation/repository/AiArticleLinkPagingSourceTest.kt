@@ -1,13 +1,14 @@
 package com.linku.core.data.implementation.repository
 
 import androidx.paging.PagingSource
-import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.model.AiArticleLink
 import com.linku.core.domain.model.CategoryType
 import com.linku.core.data.api.AIArticleApi
 import com.linku.core.data.api.dto.BaseResponse
 import com.linku.core.data.api.dto.aiarticle.AiArticleLinkItemDTO
 import com.linku.core.data.api.dto.aiarticle.AiArticleLinkPageDTO
+import com.linku.core.domain.result.AppErrorException
+import com.linku.core.domain.result.DataError
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -155,13 +156,16 @@ class AiArticleLinkPagingSourceTest {
 
             assertTrue(result is PagingSource.LoadResult.Error<*, *>)
             val error = result as PagingSource.LoadResult.Error<Long, AiArticleLink>
-            assertTrue(error.throwable is IllegalStateException)
+            assertEquals(
+                DataError.Network.UNKNOWN,
+                (error.throwable as AppErrorException).error,
+            )
         }
     }
 
-    /** 공통 API 실패가 [ApiError]를 유지한 Paging 오류로 노출되는지 검증합니다. */
+    /** 서버가 거절한 실패가 공통 오류를 담은 Paging 오류로 노출되는지 검증합니다. */
     @Test
-    fun `USERS4041 response is exposed as user not found paging error`() = runTest {
+    fun `USERS4041 response is exposed as rejected paging error`() = runTest {
         val fakeApi = FakeAiArticleApi(
             response = BaseResponse(
                 isSuccess = false,
@@ -185,7 +189,7 @@ class AiArticleLinkPagingSourceTest {
 
         assertTrue(result is PagingSource.LoadResult.Error<*, *>)
         val error = result as PagingSource.LoadResult.Error<Long, AiArticleLink>
-        assertTrue(error.throwable is ApiError.User.NotFound)
+        assertEquals(DataError.Network.REJECTED, (error.throwable as AppErrorException).error)
     }
 
     /** Retrofit 프록시가 수집한 AI 요약 목록 요청입니다. */

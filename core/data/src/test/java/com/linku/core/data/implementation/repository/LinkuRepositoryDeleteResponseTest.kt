@@ -1,8 +1,9 @@
 package com.linku.core.data.implementation.repository
 
-import com.linku.core.domain.error.ApiError
 import com.linku.core.data.api.LinkuApi
 import com.linku.core.data.di.repository.MoshiModule
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -11,7 +12,6 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
@@ -33,23 +33,22 @@ class LinkuRepositoryDeleteResponseTest {
             onRequestCreated = { request -> capturedRequest = request },
         )
 
-        repository.deleteLink(userLinkuId = TEST_USER_LINKU_ID)
+        val result = repository.deleteLink(userLinkuId = TEST_USER_LINKU_ID)
 
+        assertEquals(AppResult.Success(Unit), result)
         val request = requireNotNull(capturedRequest)
         assertEquals("DELETE", request.method)
         assertEquals("/linku/$TEST_USER_LINKU_ID", request.url.encodedPath)
     }
 
-    /** HTTP 200이어도 공통 응답이 실패라면 서버 오류 코드가 도메인 오류로 변환되는지 검증합니다. */
+    /** HTTP 200이어도 공통 응답이 실패라면 공통 오류로 변환되는지 검증합니다. */
     @Test
-    fun `공통 실패 응답의 링크 없음 코드를 도메인 오류로 변환한다`() = runTest {
+    fun `공통 실패 응답의 링크 없음 코드를 공통 오류로 변환한다`() = runTest {
         val repository = createRepository(responseJson = FAILURE_RESPONSE_JSON)
 
-        val error = runCatching {
-            repository.deleteLink(userLinkuId = TEST_USER_LINKU_ID)
-        }.exceptionOrNull()
+        val result = repository.deleteLink(userLinkuId = TEST_USER_LINKU_ID)
 
-        assertTrue(error is ApiError.Linku.NotFound)
+        assertEquals(AppResult.Failure(DataError.Network.UNKNOWN), result)
     }
 
     /**

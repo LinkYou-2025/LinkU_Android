@@ -7,9 +7,14 @@ import com.linku.core.data.api.dto.user.DeleteUserResponseDTO
 import com.linku.core.data.api.dto.user.Gender
 import com.linku.core.data.api.dto.user.Job
 import com.linku.core.data.api.dto.user.NicknameResponseDTO
+import com.linku.core.data.api.dto.auth.login.RecoverUserRequestDTO
+import com.linku.core.data.api.dto.user.RecoverUserResponseDTO
 import com.linku.core.data.api.dto.user.UpdateUserProfileRequestDTO
 import com.linku.core.data.api.dto.user.UserInfoResponseDTO
 import com.linku.core.data.session.UserSessionCache
+import com.linku.core.domain.model.auth.NicknameError
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.unsupported
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.SessionRepository
@@ -125,13 +130,54 @@ class UserRepositoryImplTest {
         assertEquals("새 닉네임", repository.cachedUserInfo.first { it != null }?.nickname)
     }
 
+    // ===== 프로필 수정과 닉네임 =====
+
+    @Test
+    fun `이미 쓰는 닉네임이면 중복으로 알리고 닉네임을 바꾸지 않는다`() = runTest {
+        api.onUpdateUserInfo = { failure("USERS4091") }
+        val repository = repository()
+
+        val result = repository.updateUserInfo("중복", 1L, emptyList(), emptyList())
+
+        assertEquals(AppResult.Failure(NicknameError.Duplicated), result)
+        assertNull(repository.nickname.value)
+        assertNull(preference.nickname)
+    }
+
+    @Test
+    fun `닉네임을 기기에 보관하지 못해도 받은 닉네임을 돌려준다`() = runTest {
+        api.onCheckNickname = { success(NicknameResponseDTO("닉네임")) }
+        preference.saveError = IOException("disk")
+        val repository = repository()
+
+        assertEquals(AppResult.Success("닉네임"), repository.getNickname())
+        assertEquals("닉네임", repository.nickname.value)
+    }
+
+    @Test
+    fun `닉네임을 불러오지 못하고 기기에도 없으면 실패를 돌려준다`() = runTest {
+        api.onCheckNickname = { throw IOException("offline") }
+
+        assertEquals(AppResult.Failure(DataError.Network.NO_INTERNET), repository().getNickname())
+    }
+
+    // ===== 계정 복구 =====
+
+    @Test
+    fun `복구한 뒤 토큰을 저장하지 못하면 실패로 알린다`() = runTest {
+        api.onRecoverUser = { success(RECOVERED_USER) }
+        preference.updateTokenError = IOException("disk")
+
+        assertEquals(AppResult.Failure(DataError.Local.UNKNOWN), repository().recoverUser())
+    }
+
     // ===== 로그아웃과 탈퇴 =====
 
     @Test
     fun `로그아웃에 성공하면 로그아웃을 이유로 세션을 끝낸다`() = runTest {
         api.onLogout = { success(null) }
 
-        assertTrue(repository().logout().isSuccess)
+        assertEquals(AppResult.Success(Unit), repository().logout())
         assertEquals(listOf(SessionEndReason.LOGOUT), endedReasons)
     }
 
@@ -139,23 +185,35 @@ class UserRepositoryImplTest {
     fun `로그아웃 요청에 실패하면 세션을 유지한다`() = runTest {
         api.onLogout = { throw IOException("offline") }
 
-        assertTrue(repository().logout().isFailure)
+        assertEquals(AppResult.Failure(DataError.Network.NO_INTERNET), repository().logout())
         assertTrue(endedReasons.isEmpty())
     }
 
     @Test
     fun `서버가 이미 만료된 세션이라고 하면 로그아웃한 것으로 처리한다`() = runTest {
-        api.onLogout = { BaseResponse(isSuccess = false, code = "AUTH4002", message = "만료", result = null) }
+        // AUTH4011은 저장된 토큰을 서버가 모른다는 코드
+        listOf("AUTH4002", "AUTH4011").forEach { code ->
+            endedReasons.clear()
+            api.onLogout = { failure(code) }
 
-        assertTrue(repository().logout().isSuccess)
-        assertEquals(listOf(SessionEndReason.LOGOUT), endedReasons)
+            assertEquals(code, AppResult.Success(Unit), repository().logout())
+            assertEquals(code, listOf(SessionEndReason.LOGOUT), endedReasons)
+        }
+    }
+
+    @Test
+    fun `로그아웃한 뒤 세션을 끝내지 못하면 실패로 알린다`() = runTest {
+        api.onLogout = { success(null) }
+        endSessionError = IOException("disk")
+
+        assertEquals(AppResult.Failure(DataError.Local.UNKNOWN), repository().logout())
     }
 
     @Test
     fun `탈퇴에 성공하면 탈퇴를 이유로 세션을 끝낸다`() = runTest {
         api.onDeleteUser = { success(DELETED_USER) }
 
-        assertTrue(repository().deleteUser("이유").isSuccess)
+        assertEquals(AppResult.Success(Unit), repository().deleteUser("이유"))
         assertEquals(listOf(SessionEndReason.WITHDRAWAL), endedReasons)
     }
 
@@ -163,7 +221,7 @@ class UserRepositoryImplTest {
     fun `탈퇴 요청에 실패하면 세션을 유지한다`() = runTest {
         api.onDeleteUser = { throw IOException("offline") }
 
-        assertTrue(repository().deleteUser("이유").isFailure)
+        assertEquals(AppResult.Failure(DataError.Network.NO_INTERNET), repository().deleteUser("이유"))
         assertTrue(endedReasons.isEmpty())
     }
 
@@ -172,7 +230,7 @@ class UserRepositoryImplTest {
         api.onDeleteUser = { success(DELETED_USER) }
         endSessionError = IOException("disk")
 
-        assertTrue(repository().deleteUser("이유").isFailure)
+        assertEquals(AppResult.Failure(DataError.Local.UNKNOWN), repository().deleteUser("이유"))
     }
 
     @Test
@@ -202,6 +260,9 @@ class UserRepositoryImplTest {
         var onLogout: suspend () -> BaseResponse<Map<String, Any?>?> = { error("지정되지 않은 호출") }
         var onDeleteUser: suspend () -> BaseResponse<DeleteUserResponseDTO> = { error("지정되지 않은 호출") }
 
+        var onRecoverUser: suspend () -> BaseResponse<RecoverUserResponseDTO> = { error("지정되지 않은 호출") }
+
+        override suspend fun recoverUser(body: RecoverUserRequestDTO) = onRecoverUser()
         override suspend fun getUserInfo() = onGetUserInfo()
         override suspend fun checkNickname() = onCheckNickname()
         override suspend fun updateUserInfo(body: UpdateUserProfileRequestDTO) = onUpdateUserInfo()
@@ -209,13 +270,25 @@ class UserRepositoryImplTest {
         override suspend fun deleteUser(body: DeleteUserRequestDTO) = onDeleteUser()
     }
 
-    /** 닉네임만 기억하는 [AuthPreference]입니다. */
+    /** 닉네임만 기억하고, 저장 실패를 재현할 수 있는 [AuthPreference]입니다. */
     private class FakeAuthPreference : AuthPreference by unsupported() {
         var nickname: String? = null
 
+        /** 닉네임을 저장할 때 던질 예외입니다. `null`이면 저장에 성공합니다. */
+        var saveError: Exception? = null
+
+        /** 토큰을 바꿀 때 던질 예외입니다. `null`이면 저장에 성공합니다. */
+        var updateTokenError: Exception? = null
+
         override suspend fun getDeviceId(): String = "device"
+        override suspend fun getDeviceType(): String = "PHONE"
+        override suspend fun updateAccessToken(accessToken: String, refreshToken: String?) {
+            updateTokenError?.let { throw it }
+        }
+
         override suspend fun getCachedNickname(): String? = nickname
         override suspend fun saveNickname(nickname: String) {
+            saveError?.let { throw it }
             this.nickname = nickname
         }
     }
@@ -223,6 +296,10 @@ class UserRepositoryImplTest {
     private companion object {
         fun <T> success(result: T) =
             BaseResponse(isSuccess = true, code = "COMMON200", message = "OK", result = result)
+
+        /** 2xx 응답의 본문에서 실패를 알리는 응답을 만듭니다. */
+        fun failure(code: String): BaseResponse<Map<String, Any?>?> =
+            BaseResponse(isSuccess = false, code = code, message = "실패", result = null)
 
         fun userInfo(nickname: String) = UserInfoResponseDTO(
             nickName = nickname,
@@ -232,6 +309,15 @@ class UserRepositoryImplTest {
             myLinku = 0L,
             myFolder = 0L,
             myAiLinku = 0L,
+        )
+
+        val RECOVERED_USER = RecoverUserResponseDTO(
+            userId = 1L,
+            nickname = "닉네임",
+            createdAt = OffsetDateTime.MIN,
+            status = "ACTIVE",
+            accessToken = "access",
+            refreshToken = "refresh",
         )
 
         val DELETED_USER = DeleteUserResponseDTO(

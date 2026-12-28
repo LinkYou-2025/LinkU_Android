@@ -1,12 +1,13 @@
 package com.linku.core.data.implementation.repository
 
 import androidx.paging.PagingSource
-import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.model.search.LinkuSearchInfo
 import com.linku.core.data.api.LinkuApi
 import com.linku.core.data.api.dto.BaseResponse
 import com.linku.core.data.api.dto.search.LinkuSearchItemResponseDTO
 import com.linku.core.data.api.dto.search.LinkuSearchResponseDTO
+import com.linku.core.domain.result.AppErrorException
+import com.linku.core.domain.result.DataError
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -156,7 +157,7 @@ class LinkuSearchPagingSourceTest {
         assertTrue(result is PagingSource.LoadResult.Error<*, *>)
         val error =
             result as PagingSource.LoadResult.Error<Long, LinkuSearchInfo>
-        assertTrue(error.throwable is ApiError.Common.InternalServer)
+        assertEquals(DataError.Network.SERVER_ERROR, (error.throwable as AppErrorException).error)
     }
 
     private data class SearchRequest(

@@ -19,6 +19,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
 import java.io.IOException
+import com.squareup.moshi.JsonDataException
+import com.squareup.moshi.JsonEncodingException
+import java.net.SocketTimeoutException
 
 /**
  * [TokenAuthenticator]의 토큰 재발급 실패 분류를 검증합니다.
@@ -101,6 +104,43 @@ class TokenAuthenticatorTest {
     }
 
     @Test
+    fun `서버가 재발급을 거절하는 코드를 보내면 세션을 지운다`() {
+        listOf("COMMON401", "COMMON404", "AUTH4001", "AUTH4011", "OAUTH4001", "USERS4041").forEach { code ->
+            assertSessionEnded("2xx $code") { rejectedResponse(code) }
+            assertSessionEnded("HTTP 401 $code") { throw httpException(401, code) }
+        }
+    }
+
+    @Test
+    fun `서버 코드가 없는 400, 401, 403, 404이면 세션을 지운다`() {
+        listOf(400, 401, 403, 404).forEach { status ->
+            assertSessionEnded("HTTP $status") { throw httpException(status) }
+        }
+    }
+
+    @Test
+    fun `서버의 일시적인 문제를 알리는 코드이면 세션을 지우지 않는다`() {
+        listOf("OAUTH5001", "USERS5001", "COMMON500", "COMMON429").forEach { code ->
+            assertSessionKept("2xx $code") { rejectedResponse(code) }
+            assertSessionKept("HTTP 500 $code") { throw httpException(500, code) }
+        }
+    }
+
+    @Test
+    fun `응답을 기다리다 끝나면 세션을 지우지 않는다`() {
+        assertSessionKept("시간 초과") { throw SocketTimeoutException("timeout") }
+    }
+
+    @Test
+    fun `거절인지 알 수 없는 응답이면 세션을 지우지 않는다`() {
+        assertSessionKept("표에 없는 코드") { rejectedResponse("NEW_CODE") }
+        assertSessionKept("표에 없는 코드와 401") { throw httpException(401, "NEW_CODE") }
+        assertSessionKept("깨진 JSON") { throw JsonEncodingException("malformed") }
+        assertSessionKept("필드가 빠진 JSON") { throw JsonDataException("missing") }
+        assertSessionKept("코드가 없는 409") { throw httpException(409) }
+    }
+
+    @Test
     fun `재발급에 성공하면 새 토큰을 저장하고 새 Bearer 헤더로 재시도한다`() {
         val authenticator = authenticatorWith {
             BaseResponse(
@@ -135,6 +175,35 @@ class TokenAuthenticatorTest {
         assertTrue(sessionRepository.endedReasons.isEmpty())
     }
 
+    /** 재발급 결과가 [reissue]일 때 재시도하지 않고 세션을 만료로 끝내는지 확인합니다. */
+    private fun assertSessionEnded(case: String, reissue: suspend () -> BaseResponse<RefreshTokenResponseDTO>) {
+        assertEquals(case, listOf(SessionEndReason.EXPIRED), endedReasonsAfter(reissue))
+    }
+
+    /** 재발급 결과가 [reissue]일 때 재시도하지 않고 세션을 그대로 두는지 확인합니다. */
+    private fun assertSessionKept(case: String, reissue: suspend () -> BaseResponse<RefreshTokenResponseDTO>) {
+        assertEquals(case, emptyList<SessionEndReason>(), endedReasonsAfter(reissue))
+    }
+
+    /** 새 세션에서 재발급에 실패시키고 세션을 끝낸 이유를 모읍니다. */
+    private fun endedReasonsAfter(
+        reissue: suspend () -> BaseResponse<RefreshTokenResponseDTO>,
+    ): List<SessionEndReason> {
+        val session = FakeSessionRepository()
+        val authenticator = TokenAuthenticator(preference, FakeAuthApi(reissue), session)
+
+        assertNull(authenticator.authenticate(null, unauthorizedResponse(OLD_ACCESS)))
+        return session.endedReasons
+    }
+
+    /** 2xx 응답의 본문에서 재발급 실패를 알리는 응답을 만듭니다. */
+    private fun rejectedResponse(code: String) = BaseResponse(
+        isSuccess = false,
+        code = code,
+        message = "재발급 실패",
+        result = RefreshTokenResponseDTO(accessToken = "", refreshToken = ""),
+    )
+
     /** 저장된 토큰(OLD_ACCESS)과 같은 헤더로 401을 받은 상황을 만듭니다. */
     private fun unauthorizedResponse(headerToken: String): Response {
         val request = Request.Builder()
@@ -149,8 +218,11 @@ class TokenAuthenticatorTest {
             .build()
     }
 
-    private fun httpException(code: Int) =
-        HttpException(retrofit2.Response.error<Any>(code, "".toResponseBody()))
+    /** HTTP 실패를 만듭니다. [serverCode]가 `null`이면 본문이 비어 있습니다. */
+    private fun httpException(code: Int, serverCode: String? = null): HttpException {
+        val body = serverCode?.let { """{"isSuccess":false,"code":"$it"}""" }.orEmpty()
+        return HttpException(retrofit2.Response.error<Any>(code, body.toResponseBody()))
+    }
 
     /** reissue만 구현하고 나머지 호출은 실패시키는 가짜 [AuthApi]. */
     private class FakeAuthApi(

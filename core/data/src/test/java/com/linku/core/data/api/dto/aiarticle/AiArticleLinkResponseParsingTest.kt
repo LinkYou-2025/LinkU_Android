@@ -26,10 +26,11 @@ class AiArticleLinkResponseParsingTest {
                 .adapter(responseType)
 
         val response = requireNotNull(adapter.fromJson(RESPONSE_JSON))
-        val item = response.result.linkuList.single()
+        val page = requireNotNull(response.result)
+        val item = page.linkuList.single()
 
         assertTrue(response.isSuccess)
-        assertEquals(3_000_000_000L, response.result.nextCursor)
+        assertEquals(3_000_000_000L, page.nextCursor)
         assertEquals(4L, item.categoryId)
         assertEquals("IT·개발", item.categoryName)
         assertEquals(1L, item.emotionId)

@@ -111,22 +111,19 @@ class LinkuRepositoryUpdateRequestTest {
             capturedRequest = request
         }
 
-        // 요청 캡처 interceptor가 IOException으로 통신을 중단하므로 결과 예외는 의도적으로 무시합니다.
-        val failure = runCatching {
-            repository.updateLink(
-                userLinkuId = TEST_USER_LINKU_ID,
-                image = image,
-                memo = memo,
-                emotionId = emotionId,
-                situationId = situationId,
-                categoryId = categoryId,
-                title = title,
-            )
-        }.exceptionOrNull()
+        // 요청 캡처 interceptor가 IOException으로 통신을 중단하므로 실패한 결과는 확인하지 않습니다.
+        val result = repository.updateLink(
+            userLinkuId = TEST_USER_LINKU_ID,
+            image = image,
+            memo = memo,
+            emotionId = emotionId,
+            situationId = situationId,
+            categoryId = categoryId,
+            title = title,
+        )
 
         return capturedRequest ?: throw AssertionError(
-            "Retrofit이 링크 수정 요청을 생성하지 못했습니다.",
-            failure,
+            "Retrofit이 링크 수정 요청을 생성하지 못했습니다. 결과: $result",
         )
     }
 

@@ -3,6 +3,7 @@ package com.linku.core.data.implementation.repository
 import com.linku.core.data.api.LinkuApi
 import com.linku.core.data.di.repository.MoshiModule
 import com.linku.core.domain.model.link.LinkChange
+import com.linku.core.domain.result.AppResult
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -37,7 +38,7 @@ class LinkuRepositoryLinkChangesTest {
         val repository = repositoryReturning(FAILURE)
         val changes = collectChanges(repository)
 
-        assertTrue(runCatching { repository.deleteLink(LINK_ID) }.isFailure)
+        assertTrue(repository.deleteLink(LINK_ID) is AppResult.Failure)
         runCurrent()
 
         assertTrue(changes.isEmpty())
@@ -59,7 +60,7 @@ class LinkuRepositoryLinkChangesTest {
         val repository = repositoryReturning(FAILURE)
         val changes = collectChanges(repository)
 
-        assertTrue(runCatching { repository.updateTitle() }.isFailure)
+        assertTrue(repository.updateTitle() is AppResult.Failure)
         runCurrent()
 
         assertTrue(changes.isEmpty())
