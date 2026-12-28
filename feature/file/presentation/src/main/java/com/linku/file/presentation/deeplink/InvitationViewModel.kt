@@ -7,7 +7,6 @@ import com.linku.core.domain.result.DataError
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.file.domain.model.InvitationError
 import com.linku.file.domain.usecase.AcceptSharedFolderInvitationUseCase
-import com.linku.file.presentation.navigation.FileInitialLocation
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

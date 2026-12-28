@@ -40,11 +40,11 @@ flowchart TD
 | 화면, ViewModel, 화면 상태 | `:feature:<기능>:presentation`. 해당 기능에서만 쓰는 UI와 화면 상태 타입을 둔다. |
 | 한 기능의 모델, 저장소 계약, UseCase | `:feature:<기능>:domain`. 예를 들어 [CurationRepository](../feature/curation/domain/src/main/java/com/linku/curation/domain/repository/CurationRepository.kt)는 큐레이션만 쓴다. |
 | 한 기능의 API, DTO, 저장소 구현 | `:feature:<기능>:data`. 구현체를 연결하는 [Hilt 모듈](../feature/curation/data/src/main/java/com/linku/curation/data/di/repository/CurationRepositoryModule.kt)도 함께 둔다. |
-| 여러 기능이 쓰는 모델, 저장소 계약, UseCase, 오류, 분석 계약 | [`:core:domain`](../core/domain/build.gradle.kts)이 [LinkuRepository](../core/domain/src/main/java/com/linku/core/domain/repository/LinkuRepository.kt)처럼 함께 쓰는 계약을 제공한다. |
+| 여러 기능이 쓰는 모델, 저장소 계약, UseCase, [결과와 오류](#결과와-오류), 분석 계약 | [`:core:domain`](../core/domain/build.gradle.kts)이 [LinkuRepository](../core/domain/src/main/java/com/linku/core/domain/repository/LinkuRepository.kt)처럼 함께 쓰는 계약을 제공한다. |
 | 네트워크 구성, 공유 저장소와 환경설정 구현 | [`:core:data`](../core/data/build.gradle.kts)가 `:core:domain`의 계약을 구현한다. 인증이 필요한 Retrofit은 [ServerApiModule](../core/data/src/main/java/com/linku/core/data/di/api/ServerApiModule.kt)이 `@AuthClient`로 제공한다. |
 | Room DB, 엔티티, DAO | [`:core:database`](../core/database/build.gradle.kts). 스키마 파일도 이 모듈에 둔다. |
 | 테마, 스타일, 자산, 여러 기능이 쓰는 UI | [`:core:design-system`](../core/design-system/build.gradle.kts). [기본 버튼](../core/design-system/src/main/java/com/linku/core/designsystem/component/GradientButtonCore.kt)과 [링크 카드](../core/design-system/src/main/java/com/linku/core/designsystem/card/LinkCardItem.kt)도 여기에 있다. |
-| ViewModel의 기반 클래스, 화면 코드가 함께 쓰는 도구와 약관 문구 | [`:core:presentation`](../core/presentation/build.gradle.kts). [화면 상태와 이벤트](#화면-상태와-이벤트)의 공통 코드와 URL 검사, 이미지 주소 보정을 제공한다. |
+| ViewModel의 기반 클래스, 화면 코드가 함께 쓰는 도구와 약관 문구 | [`:core:presentation`](../core/presentation/build.gradle.kts). [화면 상태와 이벤트](#화면-상태와-이벤트)의 공통 코드, 문구를 담는 [`UiText`](#안내-문구), URL 검사, 이미지 주소 보정을 제공한다. |
 | 화면의 키, 화면 기록, 이동 규칙 | [`:core:navigation`](../core/navigation/build.gradle.kts). [화면 이동](#화면-이동)의 `NavigationState`와 `AppNavigator`, 초대 링크의 해석을 제공한다. |
 
 패키지와 네임스페이스는 모듈 경로를 따른다. `:app`은 `com.linku`, `:core:<이름>`은 `com.linku.core.<이름>`, `:feature:<기능>:<레이어>`는 `com.linku.<기능>.<레이어>`다. 디자인 시스템만 하이픈을 빼고 `com.linku.core.designsystem`을 쓴다.
@@ -74,7 +74,9 @@ flowchart TD
 
 ### 로그
 
-Android 모듈의 로그는 Timber로 남긴다. [MainApplication](../app/src/main/java/com/linku/MainApplication.kt)이 디버그 빌드에서만 `DebugTree`를 등록하므로 릴리스에는 출력되지 않는다. 예외는 메시지에 합치지 않고 첫 인자로 넘긴다. 빌드 종류와 관계없이 토큰, 비밀번호, 이메일, 인증 코드, 닉네임은 남기지 않는다. `domain`에서는 로그를 남기지 않고 결과에 원인을 담아 화면 쪽에서 기록한다.
+Android 모듈의 로그는 Timber로 남긴다. [MainApplication](../app/src/main/java/com/linku/MainApplication.kt)이 디버그 빌드에서만 `DebugTree`를 등록하므로 릴리스에는 출력되지 않는다. 예외는 메시지에 합치지 않고 첫 인자로 넘긴다. 빌드 종류와 관계없이 토큰, 비밀번호, 이메일, 인증 코드, 닉네임은 남기지 않는다.
+
+실패의 원인은 저장소에서 [`safeApiCall`과 `safeLocalCall`](#저장소에서-실패를-바꾸는-방법)이 한 번만 기록한다. 서버가 거절한 요청은 HTTP 상태와 서버 코드만 남긴다. 서버의 문구는 개인 정보를 담을 수 있어 남기지 않는다. ViewModel은 같은 실패를 다시 기록하지 않고, `domain`에서는 로그를 남기지 않는다.
 
 ### 조립할 때 확인할 의존성
 
@@ -132,6 +134,46 @@ ViewModel은 스택에 쌓인 화면 항목에 묶는다. 화면이 스택에서
 3. [`AppNavigator.endSession()`](../core/navigation/src/main/java/com/linku/core/navigation/AppNavigator.kt)이 탭 스택을 모두 비우고 로그인 화면을 연다. 화면의 상태는 이때 함께 사라진다. 탭의 첫 화면은 다시 로그인할 때 채운다. 첫 화면을 남겨 두면 이전 사용자의 ViewModel이 정리되지 않는다.
 
 기능은 로그아웃이나 탈퇴를 요청하고 실패만 화면에 알린다. 이동과 완료 안내는 `:app`이 맡는다. 새로 저장하는 사용자별 데이터가 있으면 `SessionRepository`의 구현에서 함께 지운다.
+
+## 결과와 오류
+
+실패할 수 있는 저장소와 UseCase의 함수는 예외를 던지지 않고 [`AppResult<D, E>`](../core/domain/src/main/java/com/linku/core/domain/result/AppResult.kt)를 반환한다. 돌려줄 값이 없으면 `EmptyResult<E>`를 쓴다. 호출한 쪽은 `onSuccess`와 `onFailure`로 처리하고 `try`/`catch`를 두지 않는다. 결과를 일부러 무시하면 이유를 주석으로 남긴다.
+
+| 타입 | 위치 | 쓰는 경우 |
+| --- | --- | --- |
+| [`DataError`](../core/domain/src/main/java/com/linku/core/domain/result/DataError.kt) | `:core:domain` | 네트워크 끊김, 시간 초과, 인증 만료, 기기 저장 실패처럼 모든 요청에서 날 수 있는 실패 |
+| 기능별 오류 | 계약이 있는 `domain` | 화면이 다르게 안내하거나 처리해야 하는 실패. 고유한 실패와 공통 오류를 담는 `Data(error: DataError)`로 만든다. [`SaveLinkError`](../core/domain/src/main/java/com/linku/core/domain/model/link/SaveLinkError.kt)와 [`FolderNameError`](../feature/file/domain/src/main/java/com/linku/file/domain/model/FolderNameError.kt)가 그 예다. |
+| [`AppErrorException`](../core/domain/src/main/java/com/linku/core/domain/result/AppErrorException.kt) | `:core:domain` | `PagingSource`가 `LoadResult.Error`에 오류를 담을 때만 쓴다. 화면은 `as?`로 꺼내고, 다른 예외이면 기본 문구를 쓴다. |
+
+화면이 구분하지 않는 실패를 위해 오류 타입이나 항목을 늘리지 않는다.
+
+### 저장소에서 실패를 바꾸는 방법
+
+서버 호출은 [`safeApiCall`](../core/data/src/main/java/com/linku/core/data/network/SafeCall.kt)로, 기기 저장은 `safeLocalCall`로 감싼다. 둘 다 코루틴의 취소만 다시 던지고 나머지 예외를 오류로 바꾼다.
+
+```kotlin
+override suspend fun checkLink(url: String): AppResult<LinkCheckResult, SaveLinkError> =
+    safeApiCall(toError = { it.toSaveLinkError() }) {
+        linkuApi.checkLink(url).requireResult().toDomain()
+    }
+```
+
+- **DTO 변환은 `safeApiCall` 안에서 한다.** 필수 값이 빠진 응답도 그 요청의 실패가 되어 앱이 종료되지 않는다.
+- **기기 저장은 `safeApiCall` 밖에서 한다.** 기기 저장의 실패가 네트워크 끊김으로 분류되지 않게 한다.
+- **기기 저장의 실패는 요청의 성패를 바꿀 때만 반환한다.** 로그인 세션의 저장은 실패로 반환하고, 서버에서 받은 값을 보관하지 못한 것은 기록만 한다.
+- **서버 코드는 `toError`에서만 쓴다.** 코드를 기능별 오류로 바꾸는 함수는 `data`의 `mapper` 패키지에 둔다.
+
+### 안내 문구
+
+서버의 오류 문구와 예외 메시지는 화면에 보여 주지 않는다. 앱이 정한 문구를 문자열 리소스에 두고, 문구를 정하는 곳에 따라 둘 중 하나를 쓴다.
+
+| 경우 | 방법 |
+| --- | --- |
+| ViewModel이 여러 문구 가운데 하나를 고르거나 문구에 값을 넣는다. | 상태와 이벤트에 [`UiText`](../core/presentation/src/main/java/com/linku/core/presentation/text/UiText.kt)를 담고 화면이 `asString()`으로 바꾼다. |
+| 이벤트의 종류가 곧 문구다. | 이벤트에 문구를 담지 않고 화면의 `messageRes`가 고른다. [FileScreen](../feature/file/presentation/src/main/java/com/linku/file/presentation/FileScreen.kt)이 그 예다. |
+
+- 공통 오류의 문구는 `:core:presentation`의 `DataError.toUiText()`가 정한다. 기능별 오류의 `toUiText()`는 그 기능의 `presentation`에 두고 `else` 없는 `when`으로 쓴다.
+- `UiText.DynamicString`은 서버가 화면에 보여 주려고 내려준 콘텐츠에만 쓴다. 코드에 직접 적은 문구를 넣지 않는다.
 
 ## 화면 이동
 
