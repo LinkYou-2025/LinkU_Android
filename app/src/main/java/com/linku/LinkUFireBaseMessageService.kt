@@ -34,6 +34,7 @@ class LinkUFireBaseMessageService : FirebaseMessagingService() {
         super.onNewToken(token)
 
         externalScope.launch {
+            // 화면 없이 실행되어 알릴 곳이 없으므로 실패를 버림
             alarmRepository.registerFCMToken(token)
         }
     }

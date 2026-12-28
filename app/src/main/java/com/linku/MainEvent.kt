@@ -2,6 +2,7 @@ package com.linku
 
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.domain.session.SessionEndReason
+import com.linku.core.presentation.text.UiText
 
 /** 앱의 틀이 한 번만 처리하는 전역 이벤트입니다. */
 sealed interface MainEvent {
@@ -21,7 +22,7 @@ sealed interface MainEvent {
      *
      * @property message 표시할 문구
      */
-    data class ShowToast(val message: String) : MainEvent
+    data class ShowToast(val message: UiText) : MainEvent
 
     /**
      * 외부 공유 본문을 링크 저장에 사용할 수 없습니다.

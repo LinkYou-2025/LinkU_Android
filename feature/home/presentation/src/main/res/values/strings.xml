@@ -8,4 +8,6 @@
     <string name="link_delete_success">링크를 삭제했어요.</string>
     <string name="link_delete_failure">링크를 삭제하지 못했어요. 다시 시도해 주세요.</string>
     <string name="retry">다시 시도하기</string>
+    <string name="alarm_load_error_network">네트워크 연결이 불안정해요.</string>
+    <string name="alarm_load_error_network_description">인터넷 연결 상태를 확인한 후 다시 시도해주세요.</string>
 </resources>

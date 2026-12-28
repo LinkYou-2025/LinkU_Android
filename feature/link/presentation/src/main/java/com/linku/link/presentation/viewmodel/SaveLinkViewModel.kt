@@ -9,6 +9,7 @@ import com.linku.core.domain.model.LinkSimpleInfo
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.LinkuRepository
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.core.presentation.util.UrlValidationResult
 import com.linku.core.presentation.util.validateUrlInput
@@ -73,15 +74,9 @@ internal class SaveLinkViewModel @Inject constructor(
     /** 사용자의 최신 직업을 조회합니다. 실패하면 보관된 직업을 그대로 사용합니다. */
     private fun loadUserJob() {
         viewModelScope.launch {
-            try {
-                val userId = authPreference.getUserId()?.takeIf { it > 0L } ?: return@launch
-                val userInfo = userRepository.getUserInfo(userId).getOrThrow()
-                updateState { copy(jobId = userInfo.jobId) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("SaveLinkViewModel").e(error, "loadUserJob failed")
-            }
+            val userId = authPreference.getUserId()?.takeIf { it > 0L } ?: return@launch
+            userRepository.getUserInfo(userId)
+                .onSuccess { userInfo -> updateState { copy(jobId = userInfo.jobId) } }
         }
     }
 

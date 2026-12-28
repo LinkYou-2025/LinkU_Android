@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,19 +31,21 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.linku.core.domain.error.AppError
-import com.linku.core.domain.error.NetworkError
 import com.linku.core.domain.model.alarm.AlarmSummary
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.util.scaler
+import com.linku.core.domain.result.AppErrorException
+import com.linku.core.domain.result.DataError
+import com.linku.core.presentation.text.toUiText
+import com.linku.home.presentation.R as HomeR
 import kotlinx.coroutines.flow.flowOf
 
 /**
  * 알람 페이징 새로고침 에러를 처리하는 컴포저블입니다.
  *
- * [alarmPagingItems]의 refresh 상태에서 [AppError]를 추출하여
+ * [alarmPagingItems]의 refresh 상태에서 실패의 원인을 꺼내
  * 에러 메시지와 재시도 버튼을 표시합니다.
  *
  * @param alarmPagingItems 에러가 발생한 페이징 데이터
@@ -55,10 +58,17 @@ fun AlarmErrorLayout(
     errorState: LoadState.Error,
     modifier: Modifier = Modifier
 ) {
+    // 저장소가 담지 않은 예외이면 알 수 없는 오류로 안내
+    val error = (errorState.error as? AppErrorException)?.error as? DataError
+        ?: DataError.Network.UNKNOWN
+
     // 에러 유형에 따라 출력 메세지 분기처리.
-    val (title, subtitle) = when (val error = errorState.error as AppError) {
-        is NetworkError -> "네트워크 연결이 불안정해요." to "인터넷 연결 상태를 확인한 후 다시 시도해주세요."
-        else -> error.displayMessage to null
+    val (title, subtitle) = when (error) {
+        DataError.Network.NO_INTERNET, DataError.Network.TIMEOUT ->
+            stringResource(HomeR.string.alarm_load_error_network) to
+                stringResource(HomeR.string.alarm_load_error_network_description)
+
+        else -> error.toUiText().asString() to null
     }
 
     AlarmErrorLayoutContent(
@@ -166,7 +176,7 @@ private fun AlarmErrorLayoutPreview() {
     LinkuPreview {
         AlarmErrorLayout(
             alarmPagingItems = alarmPagingItems,
-            errorState = LoadState.Error(NetworkError.NoConnection())
+            errorState = LoadState.Error(AppErrorException(DataError.Network.NO_INTERNET))
         )
     }
 }

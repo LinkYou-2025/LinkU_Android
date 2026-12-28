@@ -160,7 +160,7 @@ internal fun MainEventEffect(
             }
 
             is MainEvent.ShowToast ->
-                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT).show()
 
             MainEvent.ShowPushAlarmDialog -> onShowPushAlarmDialog()
 

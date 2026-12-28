@@ -6,12 +6,15 @@ import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.domain.repository.AlarmRepository
 import com.linku.core.domain.repository.SessionRepository
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.domain.usecase.FirstPushAlarmAllowedUseCase
 import com.linku.core.domain.usecase.ReRegisterFcmTokenUseCase
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.preference.NotificationPreference
 import com.linku.core.domain.session.SessionEndReason
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
 import com.linku.file.presentation.navigation.FileInitialLocation
 import com.linku.network.NetworkMonitor
 import com.linku.share.SharedUrlParseResult
@@ -179,6 +182,7 @@ class MainViewModel @Inject constructor(
 
     private fun syncAlarmSetting() {
         viewModelScope.launch {
+            // 로그인 직후 기기의 설정만 맞추는 작업이라 실패를 알리지 않음. 알림 설정 화면이 다시 조회함
             alarmRepository.getAlarmSetting()
         }
     }
@@ -194,14 +198,8 @@ class MainViewModel @Inject constructor(
             reRegisterFcmTokenUseCase()
                 //로그인 직후 백그라운드에서 조용히 실행되는 작업이므로
                 //UI 개입을 최소화
-                .fold(
-                    onSuccess ={
-                        Timber.tag("FCM").d("FCM 토큰 재등록 성공")
-                    },
-                    onFailure = {
-                        Timber.tag("FCM").w("FCM 토큰 재등록 실패(다음 로그인 때 재시도)")
-                    }
-                )
+                .onSuccess { Timber.tag("FCM").d("FCM 토큰 재등록 성공") }
+                .onFailure { Timber.tag("FCM").w("FCM 토큰 재등록 실패(다음 로그인 때 재시도)") }
         }
     }
 
@@ -289,6 +287,7 @@ class MainViewModel @Inject constructor(
     fun consumePendingNotification(): PendingNotification? {
         val pending = pendingNotification.also { pendingNotification = null }
         pending?.alarmId?.let { id ->
+            // 읽음 표시에 실패해도 누른 알림의 화면은 열어야 하므로 결과를 확인하지 않음
             viewModelScope.launch { alarmRepository.readAlarm(id) }
         }
         return pending
@@ -314,6 +313,7 @@ class MainViewModel @Inject constructor(
     private fun denyPushAlarm() {
         viewModelScope.launch {
             if (notificationPreference.isMasterNotificationEnabled()) {
+                // 안내창을 이미 닫은 뒤라 실패를 알리지 않음
                 alarmRepository.updateAlarmSetting(AlarmType.ALL)
             }
         }
@@ -322,17 +322,13 @@ class MainViewModel @Inject constructor(
     private fun allowPushAlarm() {
         viewModelScope.launch {
             firstPushAlarmAllowedUseCase()
-                .fold(
-                    onSuccess = { sendEvent(MainEvent.ShowToast("푸시 알림이 설정되었어요.")) },
-                    onFailure = { e ->
-                        notificationPreference.setPushPermissionRequested(false)
-                        sendEvent(
-                            MainEvent.ShowToast(
-                                e.message ?: "푸시 알림 설정에 실패했어요. 알림 설정 창에서 다시 시도할 수 있어요."
-                            )
-                        )
-                    }
-                )
+                .onSuccess {
+                    sendEvent(MainEvent.ShowToast(UiText.StringResource(R.string.push_alarm_enabled)))
+                }
+                .onFailure {
+                    notificationPreference.setPushPermissionRequested(false)
+                    sendEvent(MainEvent.ShowToast(UiText.StringResource(R.string.push_alarm_failed)))
+                }
         }
     }
 

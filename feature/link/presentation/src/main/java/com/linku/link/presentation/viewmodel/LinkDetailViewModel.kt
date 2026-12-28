@@ -5,6 +5,7 @@ import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.CategoryRepository
 import com.linku.core.domain.repository.LinkuRepository
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -80,15 +81,9 @@ internal class LinkDetailViewModel @AssistedInject constructor(
      */
     private fun loadUserJob() {
         viewModelScope.launch {
-            try {
-                val userId = authPreference.getUserId()?.takeIf { it > 0L } ?: return@launch
-                val userInfo = userRepository.getUserInfo(userId).getOrThrow()
-                updateState { copy(jobId = userInfo.jobId) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("LinkDetailViewModel").e(error, "loadUserJob failed")
-            }
+            val userId = authPreference.getUserId()?.takeIf { it > 0L } ?: return@launch
+            userRepository.getUserInfo(userId)
+                .onSuccess { userInfo -> updateState { copy(jobId = userInfo.jobId) } }
         }
     }
 

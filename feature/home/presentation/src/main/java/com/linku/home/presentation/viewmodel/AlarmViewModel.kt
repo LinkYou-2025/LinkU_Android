@@ -7,6 +7,7 @@ import com.linku.core.domain.model.alarm.AlarmSummary
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.domain.preference.NotificationPreference
 import com.linku.core.domain.repository.AlarmRepository
+import com.linku.core.domain.result.onFailure
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.home.presentation.model.AlarmAction
 import com.linku.home.presentation.model.AlarmEvent
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import timber.log.Timber
 
 /**
  * 알림함의 목록과 읽음 표시, 알림을 눌렀을 때의 이동을 관리하는 ViewModel입니다.
@@ -100,7 +100,6 @@ internal class AlarmViewModel @Inject constructor(
                 .onFailure {
                     // 서버에는 읽지 않은 상태로 남아 있으므로 표시를 되돌림
                     updateState { copy(readAlarmIds = readAlarmIds - alarm.id) }
-                    Timber.tag("AlarmList").e(it, "알람 읽음 처리 실패")
                 }
         }
 

@@ -2,6 +2,8 @@ package com.linku.home.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.repository.AlarmRepository
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.home.presentation.model.NoticeState
 import dagger.assisted.Assisted
@@ -34,14 +36,8 @@ internal class NoticeViewModel @AssistedInject constructor(
             updateState { copy(isLoading = true) }
 
             repository.getAlarmDetail(alarmId)
-                .fold(
-                    onSuccess = { detail ->
-                        updateState { copy(isLoading = false, detail = detail) }
-                    },
-                    onFailure = { e ->
-                        updateState { copy(isLoading = false, error = e.message) }
-                    }
-                )
+                .onSuccess { detail -> updateState { copy(isLoading = false, detail = detail) } }
+                .onFailure { updateState { copy(isLoading = false) } }
         }
 
     }

@@ -15,6 +15,7 @@ import com.linku.core.domain.analytics.toAnalyticsType
 import com.linku.core.domain.model.EmotionType
 import com.linku.core.domain.model.LinkSimpleInfo
 import com.linku.core.domain.model.link.LinkChange
+import com.linku.core.domain.result.onSuccess
 import com.linku.home.presentation.model.RecommendationRequest
 import com.linku.core.presentation.util.UrlValidationResult
 import com.linku.core.presentation.util.validateUrlInput
@@ -200,9 +201,6 @@ internal class HomeViewModel @Inject constructor(
                             needMoreForRecommendation = userInfo.myLinku < MIN_RECOMMENDATION_LINK_COUNT,
                         )
                     }
-                }
-                .onFailure { e ->
-                    Timber.tag("HomeVM").e(e, "loadUserBasics failed")
                 }
         }
     }
