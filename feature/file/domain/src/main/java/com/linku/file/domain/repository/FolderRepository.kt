@@ -118,10 +118,6 @@ interface FolderRepository {
         folderId: Long
     ): LinkItemInfo
 
-    suspend fun deleteLink(
-        userLinkuId: Long
-    )
-
     // 폴더 트리 조회
     suspend fun getMyFolderTree(): List<FolderSimpleInfo>
 

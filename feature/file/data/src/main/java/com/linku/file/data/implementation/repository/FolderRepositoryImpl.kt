@@ -505,19 +505,6 @@ class FolderRepositoryImpl @Inject constructor(
         return linku //TODO: 지민님께 왜 result를 안 던지고 이걸 던진 이유 물어보기!
     }
 
-    /**
-     * 링크 삭제 응답의 공통 성공 여부와 서버 오류 코드를 검사합니다.
-     *
-     * @param userLinkuId 삭제할 사용자 저장 링크 ID
-     */
-    override suspend fun deleteLink(userLinkuId: Long) {
-        Timber.tag("FolderRepositoryImpl").d("deleteLink userLinkuId: $userLinkuId")
-
-        safeApiCallUnit {
-            linkuApi.deleteLink(userLinkuId = userLinkuId)
-        }.getOrThrow()
-    }
-
     private fun folderTreeConverter(
         response: List<FolderTreeResponseDTO>?
     ): List<FolderSimpleInfo> = if (response.isNullOrEmpty()) emptyList() else response.map {

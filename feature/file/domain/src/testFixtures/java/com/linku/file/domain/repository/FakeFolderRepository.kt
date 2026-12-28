@@ -53,7 +53,6 @@ class FakeFolderRepository : FolderRepository {
     var onSetFolderPrivate: suspend (folderId: Long) -> Unit = {}
     var onUpdateLinkFolder: suspend (link: LinkItemInfo, folderId: Long) -> LinkItemInfo =
         { link, folderId -> link.copy(parentFolderId = folderId) }
-    var onDeleteLink: suspend (userLinkuId: Long) -> Unit = {}
     var onGetSharedFolders: suspend () -> List<SharedFolderInfo> = { emptyList() }
     var onGetOwnedSharedFolders: suspend () -> List<OwnedSharedFolderInfo> = { emptyList() }
     var onLeaveSharedFolder: suspend (folderId: Long) -> Unit = {}
@@ -127,11 +126,6 @@ class FakeFolderRepository : FolderRepository {
     override suspend fun updateLinkFolder(linku: LinkItemInfo, folderId: Long): LinkItemInfo {
         calls += "updateLinkFolder:${linku.userLinkuId},$folderId"
         return onUpdateLinkFolder(linku, folderId)
-    }
-
-    override suspend fun deleteLink(userLinkuId: Long) {
-        calls += "deleteLink:$userLinkuId"
-        onDeleteLink(userLinkuId)
     }
 
     override suspend fun getSharedFolders(): List<SharedFolderInfo> {

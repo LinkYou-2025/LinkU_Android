@@ -337,8 +337,6 @@ class AcceptSharedFolderInvitationUseCaseTest {
             folderId: Long,
         ): LinkItemInfo = unused()
 
-        override suspend fun deleteLink(userLinkuId: Long) = unused()
-
         override suspend fun getMyFolderTree(): List<FolderSimpleInfo> = unused()
 
         override suspend fun makeInvitationLink(folderId: Long): String = unused()
