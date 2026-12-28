@@ -8,6 +8,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:domain"))
+
     implementation(libs.androidx.core.ktx)
 
     // BaseViewModel과 생명주기에 맞춘 이벤트 수집
