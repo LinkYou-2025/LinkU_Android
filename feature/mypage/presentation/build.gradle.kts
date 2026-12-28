@@ -14,6 +14,8 @@ android {
 dependencies {
     implementation(project(":feature:mypage:domain"))
     testImplementation(testFixtures(project(":core:domain")))
+    androidTestImplementation(testFixtures(project(":core:domain")))
+    androidTestImplementation(libs.androidx.navigation.testing)
 
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
