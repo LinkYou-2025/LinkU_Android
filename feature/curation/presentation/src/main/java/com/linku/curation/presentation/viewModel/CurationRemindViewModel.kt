@@ -1,8 +1,12 @@
 package com.linku.curation.presentation.viewModel
 
 import androidx.lifecycle.viewModelScope
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
 import com.linku.curation.domain.repository.CurationRepository
+import com.linku.curation.presentation.R
 import com.linku.curation.presentation.viewModel.event.CurationRemindEvent
 import com.linku.curation.presentation.viewModel.state.CurationRemindState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,15 +34,15 @@ internal class CurationRemindViewModel @Inject constructor(
         viewModelScope.launch {
             updateState { copy(isLoading = true) }
             curationRepository.getUnreadLink()
-                .fold(
-                    onSuccess = { links ->
-                        updateState { copy(links = links, isLoading = false, isError = false) }
-                    },
-                    onFailure = {
-                        updateState { copy(isLoading = false, isError = true) }
-                        sendEvent(CurationRemindEvent.ShowToast("미열람 링크를 불러오지 못했어요."))
-                    }
-                )
+                .onSuccess { links ->
+                    updateState { copy(links = links, isLoading = false, isError = false) }
+                }
+                .onFailure {
+                    updateState { copy(isLoading = false, isError = true) }
+                    sendEvent(
+                        CurationRemindEvent.ShowToast(UiText.StringResource(R.string.curation_unread_links_load_failed))
+                    )
+                }
         }
     }
 

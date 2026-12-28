@@ -1,10 +1,13 @@
 package com.linku.curation.domain.usecase
 
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.getOrElse
 import com.linku.curation.domain.model.KeyWord
 import com.linku.curation.domain.repository.CurationRepository
 import com.linku.core.domain.repository.UserRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import javax.inject.Inject
 
@@ -21,21 +24,27 @@ class CurationKeywordUseCase @Inject constructor(
     private val curationRepository: CurationRepository,
     private val userRepository: UserRepository,
 ) {
-    suspend operator fun invoke(month: String): Result<KeywordModel> = runCatching {
-        coroutineScope {
-            val userInfoDeferred = async { userRepository.getUserInfo(0L) }
-            val keywordsDeferred = async { curationRepository.getJobTopKeywords(month) }
+    suspend operator fun invoke(month: String): AppResult<KeywordModel, DataError.Network> = coroutineScope {
+        val userInfoDeferred = async { userRepository.getUserInfo(0L) }
+        val keywordsDeferred = async { curationRepository.getJobTopKeywords(month) }
 
-            val userInfo = userInfoDeferred.await().getOrThrow()
+        // 하나라도 실패하면 남은 요청을 취소하고 바로 알림
+        val userInfo = userInfoDeferred.await().getOrElse {
+            coroutineContext.cancelChildren()
+            return@coroutineScope AppResult.Failure(it)
+        }
+        val keywords = keywordsDeferred.await().getOrElse {
+            coroutineContext.cancelChildren()
+            return@coroutineScope AppResult.Failure(it)
+        }
 
+        AppResult.Success(
             KeywordModel(
                 nickname = userInfo.nickname,
                 jobName = userInfo.jobName,
-                keywords = keywordsDeferred.await().getOrThrow(),
+                keywords = keywords,
             )
-        }
-    }.onFailure {
-        if (it is CancellationException) throw it
+        )
     }
 }
 

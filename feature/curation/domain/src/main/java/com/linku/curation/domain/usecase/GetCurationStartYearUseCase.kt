@@ -1,6 +1,8 @@
 package com.linku.curation.domain.usecase
 
 import com.linku.core.domain.preference.AuthPreference
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.getOrElse
 import com.linku.curation.domain.repository.CurationRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -46,9 +48,9 @@ class GetCurationStartYearUseCase @Inject constructor(
         // indexOfFirst: 조건에 맞는 첫 번째 칸의 번호를 반환 (없으면 -1)
         // { (_, result) -> }: 한 쌍 (연도, 결과)을 풀어서 받음. 연도는 쓰지 않으므로 _ 로 버림
         // any: 12개월 중 큐레이션이 있는 달(curationId != null)이 "하나라도" 있으면 true
-        // getOrNull(): 조회가 실패했으면 null, 그래서 `== true`로 실패한 해는 "없음"으로 취급
+        // getOrElse { null }: 조회가 실패했으면 null, 그래서 `== true`로 실패한 해는 "없음"으로 취급
         val foundIndex = results.indexOfFirst { (_, result) ->
-            result.getOrNull()?.any { it.curationId != null } == true
+            result.getOrElse { null }?.any { it.curationId != null } == true
         }
         // 어느 해에도 큐레이션이 없으면 올해를 반환 (믿을 만한 추정이 아니므로 저장하지 않음)
         if (foundIndex == -1) return currentYear
@@ -57,9 +59,9 @@ class GetCurationStartYearUseCase @Inject constructor(
         val (foundYear, _) = results[foundIndex]
 
         // take(foundIndex): 찾은 해보다 "앞에 있는" 칸들만 가져옴
-        // all: 그 칸들이 "전부" 성공(isSuccess)이어야 true. 한 해라도 실패했으면 false
+        // all: 그 칸들이 "전부" 성공(Success)이어야 true. 한 해라도 실패했으면 false
         // 앞선 해가 실패했다면 더 이른 해가 있었을지도 모르므로, 그 경우엔 추정값을 저장하지 않음
-        val isReliable = results.take(foundIndex).all { (_, result) -> result.isSuccess }
+        val isReliable = results.take(foundIndex).all { (_, result) -> result is AppResult.Success }
         if (isReliable) authPreference.saveJoinedYear(foundYear)
         return foundYear
     }

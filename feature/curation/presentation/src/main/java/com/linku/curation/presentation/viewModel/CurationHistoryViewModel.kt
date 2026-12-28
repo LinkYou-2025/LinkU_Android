@@ -1,9 +1,13 @@
 package com.linku.curation.presentation.viewModel
 
 import androidx.lifecycle.viewModelScope
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
 import com.linku.curation.domain.repository.CurationRepository
 import com.linku.curation.domain.usecase.GetCurationStartYearUseCase
+import com.linku.curation.presentation.R
 import com.linku.curation.presentation.viewModel.action.CurationHistoryAction
 import com.linku.curation.presentation.viewModel.event.CurationHistoryEvent
 import com.linku.curation.presentation.viewModel.state.CurationHistoryState
@@ -95,7 +99,9 @@ internal class CurationHistoryViewModel @AssistedInject constructor(
                 }
                 .onFailure {
                     updateState { copy(isLoading = false) }
-                    sendEvent(CurationHistoryEvent.ShowToast("월간 큐레이션을 불러오지 못했어요."))
+                    sendEvent(
+                        CurationHistoryEvent.ShowToast(UiText.StringResource(R.string.curation_history_load_failed))
+                    )
                 }
         }
     }

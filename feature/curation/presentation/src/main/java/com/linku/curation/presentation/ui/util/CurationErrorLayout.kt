@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.linku.core.designsystem.R
@@ -36,6 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.util.scaler
+import com.linku.curation.presentation.R as CurationR
 
 @Composable
 fun CurationErrorLayout(
@@ -110,7 +112,7 @@ fun CurationErrorLayout(
 fun CurationErrorLayoutPreview() {
     LinkuPreview {
         CurationErrorLayout(
-            errorMessage = "월간 큐레이션을 불러오지 못했어요",
+            errorMessage = stringResource(CurationR.string.curation_detail_load_failed),
         )
     }
 }

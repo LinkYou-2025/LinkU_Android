@@ -1,9 +1,12 @@
 package com.linku.curation.domain.usecase
 
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.getOrElse
 import com.linku.curation.domain.model.SectionItem
 import com.linku.curation.domain.repository.CurationRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import javax.inject.Inject
 
@@ -18,22 +21,27 @@ import javax.inject.Inject
 class CurationMainUseCase @Inject constructor(
     private val curationRepository: CurationRepository
 ) {
-    suspend operator fun invoke(): Result<CurationMain> = runCatching {
-        coroutineScope {
-            val sectionsDeferred = async { curationRepository.getSections() }
-            val latestCurationDeferred = async { curationRepository.getLatestCuration() }
+    suspend operator fun invoke(): AppResult<CurationMain, DataError.Network> = coroutineScope {
+        val sectionsDeferred = async { curationRepository.getSections() }
+        val latestCurationDeferred = async { curationRepository.getLatestCuration() }
 
-            val sections = sectionsDeferred.await().getOrThrow()
-            val latestCuration = latestCurationDeferred.await().getOrThrow()
+        // 하나라도 실패하면 남은 요청을 취소하고 바로 알림
+        val sections = sectionsDeferred.await().getOrElse {
+            coroutineContext.cancelChildren()
+            return@coroutineScope AppResult.Failure(it)
+        }
+        val latestCuration = latestCurationDeferred.await().getOrElse {
+            coroutineContext.cancelChildren()
+            return@coroutineScope AppResult.Failure(it)
+        }
 
+        AppResult.Success(
             CurationMain(
                 sections = sections,
                 latestCurationId = latestCuration.curationId,
                 latestCurationMonth = latestCuration.month
             )
-        }
-    }.onFailure {
-        if (it is CancellationException) throw it
+        )
     }
 }
 

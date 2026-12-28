@@ -77,9 +77,10 @@ internal fun CurationMonthlyDetailScreen(
         }
     }
 
-    if (state.errorMessage.isNotEmpty()) {
+    val errorMessage = state.errorMessage
+    if (errorMessage != null) {
         CurationErrorLayout(
-            errorMessage = state.errorMessage,
+            errorMessage = errorMessage.asString(),
             onRetry = { viewModel.onAction(CurationDetailAction.Retry) }
         )
     } else {

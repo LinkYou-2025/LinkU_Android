@@ -1,5 +1,12 @@
 package com.linku.curation.data.implementation.repository
 
+import com.linku.core.data.network.requireResult
+import com.linku.core.data.network.safeApiCall
+import com.linku.core.data.network.safeLocalCall
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.getOrElse
+import com.linku.core.domain.result.onSuccess
 import com.linku.curation.domain.model.CurationDetail
 import com.linku.curation.domain.model.History
 import com.linku.curation.domain.model.KeyWord
@@ -10,7 +17,6 @@ import com.linku.curation.domain.model.SectionItem
 import com.linku.curation.domain.model.UnreadLink
 import com.linku.curation.domain.repository.CurationRepository
 import com.linku.curation.data.api.CurationApi
-import com.linku.core.data.api.safeApiCall
 import com.linku.curation.data.mapper.CurationMapper.toDomain
 import com.linku.curation.domain.model.LinkByKeyWord
 import com.linku.core.domain.preference.AuthPreference
@@ -26,7 +32,6 @@ import com.squareup.moshi.Types
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
-import timber.log.Timber
 
 
 class CurationRepositoryImpl @Inject constructor(
@@ -38,36 +43,20 @@ class CurationRepositoryImpl @Inject constructor(
     private val moshi: Moshi,
 ) : CurationRepository {
 
-    override suspend fun getSections(month: String?): Result<List<SectionItem>> {
-        return safeApiCall {
-            curationApi.getSections(month)
-        }.onSuccess { dtos ->
-            Timber.tag("CurationRepositoryImpl").d("getSections dto: $dtos")
-        }.map { dtos ->
-            dtos.map { it.toDomain() }
-        }
-    }
+    override suspend fun getSections(month: String?): AppResult<List<SectionItem>, DataError.Network> =
+        safeApiCall { curationApi.getSections(month).requireResult().map { it.toDomain() } }
 
-    override suspend fun getRecommendLinks(curationId: Long): Result<List<RecommendLink>> {
-        return cachedCall(
-            key = "links:$curationId",
-            type = Types.newParameterizedType(List::class.java, RecommendLinkDTO::class.java),
-        ) {
-            safeApiCall { curationApi.getRecommendLinks(curationId) }
-        }.map { dtos ->
-            dtos.map { it.toDomain() }
-        }
-    }
+    override suspend fun getRecommendLinks(
+        curationId: Long,
+    ): AppResult<List<RecommendLink>, DataError.Network> = cachedCall<List<RecommendLinkDTO>, _>(
+        key = "links:$curationId",
+        type = Types.newParameterizedType(List::class.java, RecommendLinkDTO::class.java),
+        request = { curationApi.getRecommendLinks(curationId).requireResult() },
+        toDomain = { dtos -> dtos.map { it.toDomain() } },
+    )
 
-    override suspend fun getLatestCuration(): Result<MyLatestCuration> {
-        return safeApiCall {
-            curationApi.getLatestCuration()
-        }.onSuccess { dto ->
-            Timber.tag("CurationRepositoryImpl").d("getLatestCuration dto: $dto")
-        }.onFailure { e ->
-            Timber.tag("CurationRepositoryImpl").e(e, "getLatestCuration 실패")  // 추가
-        }.map { it.toDomain() }
-    }
+    override suspend fun getLatestCuration(): AppResult<MyLatestCuration, DataError.Network> =
+        safeApiCall { curationApi.getLatestCuration().requireResult().toDomain() }
 
     /**
      * 월별 큐레이션 히스토리를 조회합니다. 캐시 정책:
@@ -77,26 +66,30 @@ class CurationRepositoryImpl @Inject constructor(
      *   서버 호출이 실패했는데 캐시가 있으면 오프라인 대비로 캐시를 반환합니다.
      *
      * 큐레이션이 생성되기 전의 빈 달이 영구 저장되지 않도록, 해가 지난 뒤에 받아온 데이터만 확정으로 봅니다.
+     * 캐시를 읽거나 쓰지 못한 것은 캐시가 없는 것과 같게 다룹니다.
      *
      * @param year 조회할 연도. null이면 서버 기본값을 쓰며 캐시하지 않습니다. ex) 2025
      */
-    override suspend fun getHistory(year: Int?): Result<List<History>> {
-        val userId = authPreference.getUserId()
+    override suspend fun getHistory(year: Int?): AppResult<List<History>, DataError.Network> {
+        val userId = cacheUserId()
         if (year == null || userId == null) return fetchHistory(year)
 
         val prefix = "$year-"
-        val cached = historyDao.getByYear(userId, prefix)
+        val cached = safeLocalCall { historyDao.getByYear(userId, prefix) }.getOrElse { emptyList() }
         if (cached.isNotEmpty() && cached.all { it.fetchedYear > year }) {
-            return Result.success(cached.map { it.toDomain() })
+            return AppResult.Success(cached.map { it.toDomain() })
         }
 
         val fetched = fetchHistory(year)
         fetched.onSuccess { histories ->
-            val thisYear = LocalDate.now(clock).year
-            historyDao.replaceYear(userId, prefix, histories.map { it.toEntity(userId, thisYear) })
+            // 저장하지 못해도 조회한 결과는 그대로 보여 줌
+            safeLocalCall {
+                val thisYear = LocalDate.now(clock).year
+                historyDao.replaceYear(userId, prefix, histories.map { it.toEntity(userId, thisYear) })
+            }
         }
-        if (fetched.isFailure && cached.isNotEmpty()) {
-            return Result.success(cached.map { it.toDomain() })
+        if (fetched is AppResult.Failure && cached.isNotEmpty()) {
+            return AppResult.Success(cached.map { it.toDomain() })
         }
         return fetched
     }
@@ -109,72 +102,83 @@ class CurationRepositoryImpl @Inject constructor(
      *
      * @param key 응답 종류와 파라미터. ex) "detail:98"
      * @param type 응답 DTO의 타입. JSON 변환에 사용합니다.
-     * @param call 서버 호출
+     * @param request 서버 호출
+     * @param toDomain 받은 DTO나 캐시한 DTO를 도메인 모델로 바꾸는 동작
      */
-    private suspend fun <T : Any> cachedCall(
+    private suspend fun <T : Any, R : Any> cachedCall(
         key: String,
         type: java.lang.reflect.Type,
-        call: suspend () -> Result<T>,
-    ): Result<T> {
-        val userId = authPreference.getUserId() ?: return call()
+        request: suspend () -> T,
+        toDomain: (T) -> R,
+    ): AppResult<R, DataError.Network> {
+        val userId = cacheUserId() ?: return safeApiCall { toDomain(request()) }
         val adapter = moshi.adapter<T>(type)
 
-        val fetched = call()
-        fetched.onSuccess { apiCacheDao.put(ApiCacheEntity(userId, key, adapter.toJson(it))) }
-        if (fetched.isSuccess) return fetched
+        // 변환할 수 없는 응답은 실패로 다루어 캐시를 덮어쓰지 않음
+        val fetched = safeApiCall {
+            val dto = request()
+            dto to toDomain(dto)
+        }
 
-        val cached = runCatching {
-            apiCacheDao.get(userId, key)?.let { adapter.fromJson(it) }
-        }.getOrNull()
-        return if (cached != null) Result.success(cached) else fetched
+        return when (fetched) {
+            is AppResult.Success -> {
+                val (dto, value) = fetched.data
+                // 저장하지 못해도 조회한 결과는 그대로 보여 줌
+                safeLocalCall { apiCacheDao.put(ApiCacheEntity(userId, key, adapter.toJson(dto))) }
+                AppResult.Success(value)
+            }
+
+            is AppResult.Failure -> {
+                val cached = safeLocalCall {
+                    apiCacheDao.get(userId, key)?.let { adapter.fromJson(it) }?.let(toDomain)
+                }.getOrElse { null }
+                if (cached != null) AppResult.Success(cached) else fetched
+            }
+        }
     }
 
-    private suspend fun fetchHistory(year: Int?): Result<List<History>> =
-        safeApiCall { curationApi.getHistory(year) }.map { dtos -> dtos.map { it.toDomain() } }
+    /** 캐시를 구분할 사용자 ID입니다. 로그인 정보를 읽지 못하면 `null`이며 캐시 없이 조회합니다. */
+    private suspend fun cacheUserId(): Long? =
+        safeLocalCall { authPreference.getUserId() }.getOrElse { null }
+
+    private suspend fun fetchHistory(year: Int?): AppResult<List<History>, DataError.Network> =
+        safeApiCall { curationApi.getHistory(year).requireResult().map { it.toDomain() } }
 
     private fun CurationHistoryEntity.toDomain() = History(curationId, month, thumbnailUrl)
 
     private fun History.toEntity(userId: Long, fetchedYear: Int) =
         CurationHistoryEntity(userId, month, curationId, thumbnailUrl, fetchedYear)
 
-    override suspend fun getCurationDetail(curationId: Long): Result<CurationDetail> {
-        return cachedCall(key = "detail:$curationId", type = CurationDetailDTO::class.java) {
-            safeApiCall { curationApi.getCurationDetail(curationId) }
-        }.map { it.toDomain() }
-    }
+    override suspend fun getCurationDetail(
+        curationId: Long,
+    ): AppResult<CurationDetail, DataError.Network> = cachedCall<CurationDetailDTO, _>(
+        key = "detail:$curationId",
+        type = CurationDetailDTO::class.java,
+        request = { curationApi.getCurationDetail(curationId).requireResult() },
+        toDomain = { it.toDomain() },
+    )
 
-    override suspend fun getUnreadLink(): Result<List<UnreadLink>> {
-        return safeApiCall {
-            curationApi.getUnreadLink()
-        }.map { dtos ->
-            dtos.map { it.toDomain() }
-        }
-    }
+    override suspend fun getUnreadLink(): AppResult<List<UnreadLink>, DataError.Network> =
+        safeApiCall { curationApi.getUnreadLink().requireResult().map { it.toDomain() } }
 
-    override suspend fun getMyTopTags(month: String, limit: Int): Result<List<MyTopTag>> {
-        return cachedCall(
-            key = "tags:$month:$limit",
-            type = Types.newParameterizedType(List::class.java, MyTopTagDTO::class.java),
-        ) {
-            safeApiCall { curationApi.getMyTopTags(month, limit) }
-        }.map { dtos ->
-            dtos.map { it.toDomain() }
-        }
-    }
+    override suspend fun getMyTopTags(
+        month: String,
+        limit: Int,
+    ): AppResult<List<MyTopTag>, DataError.Network> = cachedCall<List<MyTopTagDTO>, _>(
+        key = "tags:$month:$limit",
+        type = Types.newParameterizedType(List::class.java, MyTopTagDTO::class.java),
+        request = { curationApi.getMyTopTags(month, limit).requireResult() },
+        toDomain = { dtos -> dtos.map { it.toDomain() } },
+    )
 
-    override suspend fun getJobTopKeywords(month: String, limit: Int): Result<List<KeyWord>> {
-        return safeApiCall {
-            curationApi.getJobTopKeywords(month, limit)
-        }.map { dtos ->
-            dtos.map { it.toDomain() }
-        }
-    }
+    override suspend fun getJobTopKeywords(
+        month: String,
+        limit: Int,
+    ): AppResult<List<KeyWord>, DataError.Network> =
+        safeApiCall { curationApi.getJobTopKeywords(month, limit).requireResult().map { it.toDomain() } }
 
-    override suspend fun getLinksByKeyword(keyword: String): Result<List<LinkByKeyWord>> {
-        return safeApiCall {
-            curationApi.getLinksByKeyword(keyword)
-        }.map { dtos ->
-            dtos.map { it.toDomain() }
-        }
-    }
+    override suspend fun getLinksByKeyword(
+        keyword: String,
+    ): AppResult<List<LinkByKeyWord>, DataError.Network> =
+        safeApiCall { curationApi.getLinksByKeyword(keyword).requireResult().map { it.toDomain() } }
 }

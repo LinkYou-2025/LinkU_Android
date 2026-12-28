@@ -1,16 +1,20 @@
 package com.linku.curation.domain.usecase
 
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.getOrElse
 import com.linku.curation.domain.model.CurationDetail
 import com.linku.curation.domain.model.MyTopTag
 import com.linku.curation.domain.model.RecommendLink
 import com.linku.curation.domain.model.SectionItem
 import com.linku.curation.domain.repository.CurationRepository
 import com.linku.core.domain.repository.UserRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import javax.inject.Inject
 
 /**
@@ -24,8 +28,8 @@ import javax.inject.Inject
  * - 월별 상위 태그
  *
  * 각 API는 `coroutineScope`와 `async`를 사용하여 동시에 호출되며,
- * 모든 요청이 성공한 경우에만 [MonthlyCurationDetail]을 반환합니다.
- * 하나라도 실패하면 해당 예외를 전파하여 [Result.failure]를 반환합니다.
+ * 닉네임을 뺀 요청이 모두 성공한 경우에만 [MonthlyCurationDetail]을 반환합니다.
+ * 하나라도 실패하면 남은 요청을 취소하고 그 실패를 반환합니다.
  *
  * @property curationRepository 월간 큐레이션 관련 데이터를 조회하는 저장소입니다.
  * @property userRepository 사용자 정보를 조회하는 저장소입니다.
@@ -35,44 +39,67 @@ class MonthlyCurationDetailedUseCase @Inject constructor(
     private val curationRepository: CurationRepository,
     private val userRepository: UserRepository
 ) {
+    /**
+     * 지정한 월간 큐레이션의 상세 화면에 필요한 데이터를 조회합니다.
+     *
+     * @param curationId 조회할 월간 큐레이션의 식별자입니다.
+     * @param month 상위 태그 조회에 사용할 월(`yyyy-MM`)입니다.
+     * @return 조회 결과를 담은 [MonthlyCurationDetail]. [month]의 형식이 다르거나 요청이 실패하면 실패
+     */
     suspend operator fun invoke(
         curationId: Long,
         month: String
-    ): Result<MonthlyCurationDetail> = runCatching {
+    ): AppResult<MonthlyCurationDetail, DataError.Network> {
+        // 태그 조회는 이전 달로 사용
+        val previousMonth = previousMonthOf(month)
+            ?: return AppResult.Failure(DataError.Network.UNKNOWN)
 
-        /**
-         * 지정한 월간 큐레이션의 상세 화면에 필요한 데이터를 조회합니다.
-         *
-         * [curationId]와 [month]를 기준으로 필요한 API를 병렬 호출한 뒤,
-         * 조회된 결과를 하나의 [MonthlyCurationDetail]로 조합하여 반환합니다.
-         *
-         * @param curationId 조회할 월간 큐레이션의 식별자입니다.
-         * @param month 상위 태그 조회에 사용할 월(`yyyy-MM`)입니다.
-         * @return 조회 결과를 담은 [MonthlyCurationDetail] 또는 실패 정보를 포함한 [Result]입니다.
-         */
-
-        // 태그 조회는 이정달로 사용
-        val previousMonth = YearMonth.parse(month, DateTimeFormatter.ofPattern("yyyy-MM"))
-            .minusMonths(1)
-            .format(DateTimeFormatter.ofPattern("yyyy-MM"))
-
-        coroutineScope {
+        return coroutineScope {
             val detailDeferred = async { curationRepository.getCurationDetail(curationId) }
             val nicknameDeferred = async { userRepository.getNickname() }
             val recommendLinksDeferred = async { curationRepository.getRecommendLinks(curationId) }
             val topTagsDeferred = async { curationRepository.getMyTopTags(previousMonth) }
 
-            MonthlyCurationDetail(
-                detail = detailDeferred.await().getOrThrow(),
-                nickname = nicknameDeferred.await().getOrNull() ?: "",
-                recommendLink = recommendLinksDeferred.await().getOrThrow(),
-                topTags = topTagsDeferred.await().getOrThrow()
+            // 하나라도 실패하면 남은 요청을 취소하고 바로 알림
+            val detail = detailDeferred.await().getOrElse {
+                coroutineContext.cancelChildren()
+                return@coroutineScope AppResult.Failure(it)
+            }
+            // 닉네임은 없어도 화면을 보여 줄 수 있음
+            val nickname = nicknameDeferred.await().getOrElse { "" }
+            val recommendLinks = recommendLinksDeferred.await().getOrElse {
+                coroutineContext.cancelChildren()
+                return@coroutineScope AppResult.Failure(it)
+            }
+            val topTags = topTagsDeferred.await().getOrElse {
+                coroutineContext.cancelChildren()
+                return@coroutineScope AppResult.Failure(it)
+            }
+
+            AppResult.Success(
+                MonthlyCurationDetail(
+                    detail = detail,
+                    nickname = nickname,
+                    recommendLink = recommendLinks,
+                    topTags = topTags
+                )
             )
         }
-    }.onFailure{
-        // 사용자가 화면을 나가는 등의 이유로 발생하는 CancellationException는
-        // 정상 흐름이므로 Result로 감싸지 않고 그대로 전파
-        if (it is CancellationException) throw it
+    }
+
+    /**
+     * 이전 달을 구합니다.
+     *
+     * @param month 기준 월(`yyyy-MM`). 화면 이동 인자로 받으므로 형식이 다를 수 있음
+     * @return `yyyy-MM` 형식의 이전 달. [month]의 형식이 다르면 `null`
+     */
+    private fun previousMonthOf(month: String): String? {
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM")
+        return try {
+            YearMonth.parse(month, formatter).minusMonths(1).format(formatter)
+        } catch (_: DateTimeParseException) {
+            null
+        }
     }
 }
 

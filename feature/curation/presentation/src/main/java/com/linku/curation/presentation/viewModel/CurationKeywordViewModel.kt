@@ -1,8 +1,12 @@
 package com.linku.curation.presentation.viewModel
 
 import androidx.lifecycle.viewModelScope
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
 import com.linku.curation.domain.usecase.CurationKeywordUseCase
+import com.linku.curation.presentation.R
 import com.linku.curation.presentation.viewModel.event.CurationKeywordEvent
 import com.linku.curation.presentation.viewModel.state.CurationKeywordState
 import dagger.assisted.Assisted
@@ -36,22 +40,22 @@ internal class CurationKeywordViewModel @AssistedInject constructor(
         viewModelScope.launch {
             updateState { copy(isLoading = true) }
             curationKeywordUseCase(month)
-                .fold(
-                    onSuccess = { result ->
-                        updateState {
-                            copy(
-                                nickname = result.nickname,
-                                jobName = result.jobName,
-                                keywords = result.keywords,
-                                isLoading = false
-                            )
-                        }
-                    },
-                    onFailure = {
-                        updateState { copy(isLoading = false, isError = true) }
-                        sendEvent(CurationKeywordEvent.ShowToast("큐레이션 키워드를 불러오지 못했어요."))
+                .onSuccess { result ->
+                    updateState {
+                        copy(
+                            nickname = result.nickname,
+                            jobName = result.jobName,
+                            keywords = result.keywords,
+                            isLoading = false
+                        )
                     }
-                )
+                }
+                .onFailure {
+                    updateState { copy(isLoading = false, isError = true) }
+                    sendEvent(
+                        CurationKeywordEvent.ShowToast(UiText.StringResource(R.string.curation_keyword_load_failed))
+                    )
+                }
         }
     }
 

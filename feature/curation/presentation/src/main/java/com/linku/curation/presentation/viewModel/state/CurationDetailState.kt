@@ -1,5 +1,6 @@
 package com.linku.curation.presentation.viewModel.state
 
+import com.linku.core.presentation.text.UiText
 import com.linku.curation.domain.usecase.MonthlyCurationDetail
 
 /**
@@ -9,12 +10,12 @@ import com.linku.curation.domain.usecase.MonthlyCurationDetail
  * @property monthlyCurationDetail 서버에서 받은 상세 내용. 아직 받지 못했으면 `null`
  * @property nickname 큐레이션이 생성되지 않아 상세를 조회하지 않을 때 쓰는 사용자 닉네임
  * @property isLoading 조회 중 여부
- * @property errorMessage 조회 실패 문구. 비어 있지 않으면 오류 화면을 표시
+ * @property errorMessage 조회 실패 문구. `null`이 아니면 오류 화면을 표시
  */
 data class CurationDetailState(
     val month: String = "",
     val monthlyCurationDetail: MonthlyCurationDetail? = null,
     val nickname: String = "",
     val isLoading: Boolean = false,
-    val errorMessage: String = ""
+    val errorMessage: UiText? = null
 )

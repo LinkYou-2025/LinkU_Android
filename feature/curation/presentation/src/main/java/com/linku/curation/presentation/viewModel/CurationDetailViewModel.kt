@@ -1,11 +1,15 @@
 package com.linku.curation.presentation.viewModel
 
 import androidx.lifecycle.viewModelScope
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
+import com.linku.core.presentation.text.UiText
 import com.linku.curation.domain.model.LinkType
 import com.linku.curation.domain.model.RecommendLink
 import com.linku.core.domain.repository.UserRepository
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.curation.domain.usecase.MonthlyCurationDetailedUseCase
+import com.linku.curation.presentation.R
 import com.linku.curation.presentation.viewModel.action.CurationDetailAction
 import com.linku.curation.presentation.viewModel.event.CurationDetailEvent
 import com.linku.curation.presentation.viewModel.state.CurationDetailState
@@ -84,27 +88,25 @@ internal class CurationDetailViewModel @AssistedInject constructor(
         }
 
         viewModelScope.launch {
-            updateState { copy(isLoading = true, errorMessage = "") }
+            updateState { copy(isLoading = true, errorMessage = null) }
 
             monthlyCurationDetailedUseCase(curationId, month)
-                .fold(
-                    onSuccess = { detail ->
-                        updateState {
-                            copy(
-                                monthlyCurationDetail = detail,
-                                isLoading = false
-                            )
-                        }
-                    },
-                    onFailure = {
-                        updateState {
-                            copy(
-                                isLoading = false,
-                                errorMessage = "월간 큐레이션을 불러오지 못했어요"
-                            )
-                        }
+                .onSuccess { detail ->
+                    updateState {
+                        copy(
+                            monthlyCurationDetail = detail,
+                            isLoading = false
+                        )
                     }
-                )
+                }
+                .onFailure {
+                    updateState {
+                        copy(
+                            isLoading = false,
+                            errorMessage = UiText.StringResource(R.string.curation_detail_load_failed)
+                        )
+                    }
+                }
         }
     }
 

@@ -1,7 +1,9 @@
 package com.linku.curation.presentation.viewModel.event
 
+import com.linku.core.presentation.text.UiText
+
 /** 미열람 링크 목록 화면에서 한 번만 처리할 이벤트입니다. */
 sealed interface CurationRemindEvent {
     /** 조회 실패를 토스트로 알림 */
-    data class ShowToast(val message: String) : CurationRemindEvent
+    data class ShowToast(val message: UiText) : CurationRemindEvent
 }

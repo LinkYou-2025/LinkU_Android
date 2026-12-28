@@ -1,8 +1,12 @@
 package com.linku.curation.presentation.viewModel
 
 import androidx.lifecycle.viewModelScope
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
 import com.linku.curation.domain.usecase.GetKeywordLinksUseCase
+import com.linku.curation.presentation.R
 import com.linku.curation.presentation.viewModel.event.CurationKeywordLinksEvent
 import com.linku.curation.presentation.viewModel.state.CurationKeywordLinksState
 import dagger.assisted.Assisted
@@ -36,22 +40,22 @@ internal class CurationKeywordLinksViewModel @AssistedInject constructor(
         viewModelScope.launch {
             updateState { copy(isLoading = true) }
             getKeywordLinksUseCase(keyword)
-                .fold(
-                    onSuccess = { result ->
-                        updateState {
-                            copy(
-                                nickname = result.nickname,
-                                links = result.links,
-                                isLoading = false,
-                                isError = false,
-                            )
-                        }
-                    },
-                    onFailure = {
-                        updateState { copy(isLoading = false, isError = true) }
-                        sendEvent(CurationKeywordLinksEvent.ShowToast("관련 링크를 불러오지 못했어요"))
+                .onSuccess { result ->
+                    updateState {
+                        copy(
+                            nickname = result.nickname,
+                            links = result.links,
+                            isLoading = false,
+                            isError = false,
+                        )
                     }
-                )
+                }
+                .onFailure {
+                    updateState { copy(isLoading = false, isError = true) }
+                    sendEvent(
+                        CurationKeywordLinksEvent.ShowToast(UiText.StringResource(R.string.curation_keyword_links_load_failed))
+                    )
+                }
         }
     }
 

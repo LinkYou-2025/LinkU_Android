@@ -1,10 +1,13 @@
 package com.linku.curation.domain.usecase
 
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.getOrElse
 import com.linku.curation.domain.model.LinkByKeyWord
 import com.linku.curation.domain.repository.CurationRepository
 import com.linku.core.domain.repository.UserRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import javax.inject.Inject
 
@@ -18,18 +21,23 @@ class GetKeywordLinksUseCase @Inject constructor(
     private val curationRepository: CurationRepository,
     private val userRepository: UserRepository,
 ) {
-    suspend operator fun invoke(keyword: String): Result<KeywordLinksModel> = runCatching {
-        coroutineScope {
-            val nicknameDeferred = async { userRepository.getNickname() }
-            val linksDeferred = async { curationRepository.getLinksByKeyword(keyword) }
+    suspend operator fun invoke(
+        keyword: String,
+    ): AppResult<KeywordLinksModel, DataError.Network> = coroutineScope {
+        val nicknameDeferred = async { userRepository.getNickname() }
+        val linksDeferred = async { curationRepository.getLinksByKeyword(keyword) }
 
-            KeywordLinksModel(
-                nickname = nicknameDeferred.await().getOrThrow(),
-                links = linksDeferred.await().getOrThrow(),
-            )
+        // 하나라도 실패하면 남은 요청을 취소하고 바로 알림
+        val nickname = nicknameDeferred.await().getOrElse {
+            coroutineContext.cancelChildren()
+            return@coroutineScope AppResult.Failure(it)
         }
-    }.onFailure {
-        if (it is CancellationException) throw it
+        val links = linksDeferred.await().getOrElse {
+            coroutineContext.cancelChildren()
+            return@coroutineScope AppResult.Failure(it)
+        }
+
+        AppResult.Success(KeywordLinksModel(nickname = nickname, links = links))
     }
 }
 

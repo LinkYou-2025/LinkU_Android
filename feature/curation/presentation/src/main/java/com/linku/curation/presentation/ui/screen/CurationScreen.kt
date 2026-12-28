@@ -76,10 +76,11 @@ internal fun CurationScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             CurationTopBar()
 
-            if (state.errorMessage.isNotEmpty()) {
+            val errorMessage = state.errorMessage
+            if (errorMessage != null) {
                 CurationErrorLayout(
                     modifier = Modifier.weight(1f),
-                    errorMessage = state.errorMessage,
+                    errorMessage = errorMessage.asString(),
                     onRetry = { viewModel.onAction(CurationAction.Retry) }
                 )
             } else {
