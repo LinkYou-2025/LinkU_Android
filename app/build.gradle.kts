@@ -159,8 +159,10 @@ dependencies {
     // 파일·큐레이션 이미지 요청이 다른 기능의 Coil 3 로더에 의존하지 않도록 합니다.
     runtimeOnly(libs.coil.network.okhttp)
 
+    testImplementation(testFixtures(project(":core:domain")))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.androidx.navigation.testing)
 
     // FCM
     // Import the Firebase BoM
