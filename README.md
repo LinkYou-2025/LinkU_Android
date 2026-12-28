@@ -38,83 +38,26 @@
 
 다음은 프로젝트의 구현을 위해 사용하는 기술 스택을 정리한 표입니다.
 
-<div align=center>
-    <table>
-        <thead>
-            <tr>
-                <th>이름</th>
-                <th>설명</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>Kotlin</td>
-                <td>프로그래밍 언어</td>
-            </tr>
-            <tr>
-                <td>Jetpack Compose</td>
-                <td>인-코드 선언형 앱 설계</td>
-            </tr>
-            <tr>
-                <td>Git</td>
-                <td>체계적인 코드 관리 및 협업</td>
-            </tr>
-        </tbody>
-    </table>
-</div>
+| 이름 | 설명 |
+| --- | --- |
+| Kotlin | 프로그래밍 언어 |
+| Jetpack Compose | 인-코드 선언형 앱 설계 |
+| Git | 체계적인 코드 관리 및 협업 |
 
 다음과 같은 라이브러리 의존성을 가지고 있습니다.
 
-<div align=center>
-    <table>
-        <thead>
-            <tr>
-                <th>이름</th>
-                <th>버전</th>
-                <th>설명</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>Jetpack Navigation 3</td>
-                <td>1.2.2</td>
-                <td>화면 전환 관리를 위한 라이브러리</td>
-            </tr>
-            <tr>
-                <td>Hilt</td>
-                <td>2.60.1</td>
-                <td>의존성 주입을 위한 라이브러리</td>
-            </tr>
-            <tr>
-                <td>Retrofit2</td>
-                <td>3.0.0</td>
-                <td>HTTP 통신을 위한 라이브러리</td>
-            </tr>
-            <tr>
-                <td>DataStore</td>
-                <td>1.2.1</td>
-                <td>로컬 데이터 저장 라이브러리</td>
-            </tr>
-            <tr>
-                <td>Room</td>
-                <td>2.8.5</td>
-                <td>로컬 데이터베이스 라이브러리</td>
-            </tr>
-            <tr>
-                <td>Timber</td>
-                <td>5.0.1</td>
-                <td>디버그 빌드 전용 로그 라이브러리</td>
-            </tr>
-            <tr>
-                <td>Android JUnit</td>
-                <td>1.3.0</td>
-                <td>단위 테스트를 위한 라이브러리</td>
-            </tr>
-        </tbody>
-    </table>
-</div>
+| 이름 | 버전 | 설명 |
+| --- | --- | --- |
+| Jetpack Navigation 3 | 1.2.2 | 화면 전환 관리를 위한 라이브러리 |
+| Hilt | 2.60.1 | 의존성 주입을 위한 라이브러리 |
+| Retrofit2 | 3.0.0 | HTTP 통신을 위한 라이브러리 |
+| DataStore | 1.2.1 | 로컬 데이터 저장 라이브러리 |
+| Room | 2.8.5 | 로컬 데이터베이스 라이브러리 |
+| Timber | 5.0.1 | 디버그 빌드 전용 로그 라이브러리 |
+| JUnit | 4.13.2 | 단위 테스트를 위한 라이브러리 |
+| AndroidX Test JUnit | 1.3.0 | 계측 테스트를 위한 라이브러리 |
 
-본 프로젝트는 멀티 모듈 아키텍쳐를 기반으로, 뷰모델을 사용한 MVVM 디자인 패턴으로 구성합니다.
+본 프로젝트는 멀티 모듈 아키텍처를 기반으로, 뷰모델을 사용한 MVVM 패턴에 MVI의 단방향 데이터 흐름을 적용해 구성합니다. 화면은 사용자 입력을 액션으로 전달하고, 뷰모델은 화면 상태와 일회성 이벤트로 결과를 알립니다. 자세한 규칙은 [화면 상태와 이벤트](docs/architecture.md#화면-상태와-이벤트)를 참고합니다.
 
 # Modules
 
