@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.domain.model.auth.NicknameCheckState
 import com.linku.core.designsystem.theme.LinkuPreview
 import com.linku.core.designsystem.util.scaler
+import com.linku.core.presentation.text.toUiText
 import com.linku.login.presentation.ui.item.LoginTextField
 import com.linku.login.presentation.ui.item.PasswordRuleItem
 import com.linku.login.presentation.ui.item.WrongRuleItem
@@ -67,7 +68,7 @@ internal fun SignUpNicknameScreen(
                 modifier = Modifier.padding(start = 12.scaler)
             )
             is NicknameCheckState.Error -> WrongRuleItem(
-                text = checkState.message,
+                text = checkState.error.toUiText().asString(),
                 modifier = Modifier.padding(start = 12.scaler)
             )
             else -> PasswordRuleItem(

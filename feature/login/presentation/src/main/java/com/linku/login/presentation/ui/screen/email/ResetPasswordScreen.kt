@@ -84,9 +84,6 @@ internal fun ResetPasswordScreen(
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
-            is ResetPasswordEvent.ShowError -> { /* TODO: 토스트 - 아직 미정 */
-            }
-
             is ResetPasswordEvent.NavigateToLogin -> onNavigateToLogin()
         }
     }
@@ -162,7 +159,7 @@ internal fun ResetPasswordScreen(
             ui.error?.let { error ->
                 Spacer(Modifier.height(8.scaler))
                 WrongRuleItem(
-                    text = error,
+                    text = error.asString(),
                     modifier = Modifier.offset(x = 12.scaler),
                 )
             }

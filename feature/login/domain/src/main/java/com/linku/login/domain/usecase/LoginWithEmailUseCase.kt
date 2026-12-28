@@ -1,8 +1,10 @@
 package com.linku.login.domain.usecase
 
 import com.linku.core.domain.model.LoginResult
-import com.linku.core.domain.preference.AuthPreference
+import com.linku.core.domain.model.auth.LoginError
 import com.linku.core.domain.repository.AuthRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.map
 import javax.inject.Inject
 
 /**
@@ -32,14 +34,10 @@ sealed interface EmailLoginOutcome {
  * (`LOGGED_IN`)을 저장하지 않고 복구 API 호출용 토큰만 임시 저장합니다. `LOGGED_IN`을 저장하면 다음 실행 시
  * 자동 로그인이 서버 상태를 다시 확인하지 않고 로컬 플래그만 보고 바로 홈으로 보내 버리기 때문입니다.
  *
- * 실패하면 예외를 그대로 던집니다. 호출한 쪽이 취소 예외는 다시 던지고, 나머지는 화면용 오류로 변환합니다.
- *
  * @property authRepository 로그인 API를 호출하는 레포지토리
- * @property authPreference 로그인 요청에 담을 기기 정보를 제공하는 저장소
  */
 class LoginWithEmailUseCase @Inject constructor(
     private val authRepository: AuthRepository,
-    private val authPreference: AuthPreference,
 ) {
 
     /**
@@ -47,25 +45,19 @@ class LoginWithEmailUseCase @Inject constructor(
      *
      * @param email 로그인할 이메일
      * @param password 로그인할 비밀번호
-     * @return 정상 로그인 또는 복구가 필요한 계정을 나타내는 [EmailLoginOutcome]
+     * @return 정상 로그인 또는 복구가 필요한 계정을 나타내는 [EmailLoginOutcome], 로그인하지 못했으면 그 이유
      */
-    suspend operator fun invoke(email: String, password: String): EmailLoginOutcome {
-        val deviceId = authPreference.getDeviceId()
-        val deviceType = authPreference.getDeviceType()
-
-        val loginResult = authRepository.login(
-            email = email,
-            password = password,
-            deviceId = deviceId,
-            deviceType = deviceType
-        ).getOrThrow()
-
-        return if (loginResult.status == INACTIVE_STATUS) {
-            EmailLoginOutcome.RecoveryRequired(loginResult)
-        } else {
-            EmailLoginOutcome.Authenticated(loginResult)
+    suspend operator fun invoke(
+        email: String,
+        password: String,
+    ): AppResult<EmailLoginOutcome, LoginError> =
+        authRepository.login(email = email, password = password).map { loginResult ->
+            if (loginResult.status == INACTIVE_STATUS) {
+                EmailLoginOutcome.RecoveryRequired(loginResult)
+            } else {
+                EmailLoginOutcome.Authenticated(loginResult)
+            }
         }
-    }
 
     private companion object {
         /** 탈퇴 유예기간 계정을 나타내는 로그인 응답 상태 값입니다. */

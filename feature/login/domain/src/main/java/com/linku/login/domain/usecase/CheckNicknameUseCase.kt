@@ -1,6 +1,8 @@
 package com.linku.login.domain.usecase
 
+import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.repository.AuthRepository
+import com.linku.core.domain.result.EmptyResult
 import javax.inject.Inject
 
 /**
@@ -18,6 +20,6 @@ class CheckNicknameUseCase @Inject constructor(
      * @param nickname 확인할 닉네임
      * @return 사용할 수 있으면 성공, 중복이거나 확인에 실패하면 실패 결과
      */
-    suspend operator fun invoke(nickname: String): Result<Unit> =
+    suspend operator fun invoke(nickname: String): EmptyResult<NicknameError> =
         authRepository.checkNickname(nickname)
 }

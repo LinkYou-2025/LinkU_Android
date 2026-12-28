@@ -165,7 +165,7 @@ internal fun LoginScreen(
                 }
 
                 is SocialAuthEvent.ShowToast -> {
-                    toastMessage = event.message
+                    toastMessage = event.message.asString(context)
                     isToastVisible = true
                 }
 

@@ -2,6 +2,8 @@ package com.linku.login.domain.usecase
 
 import com.linku.core.domain.model.LoginResult
 import com.linku.core.domain.repository.AuthRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import javax.inject.Inject
 
 /**
@@ -21,6 +23,6 @@ class LoginWithGoogleUseCase @Inject constructor(
      * @param token 구글 인증 완료 후 받은 토큰
      * @return 로그인 응답
      */
-    suspend operator fun invoke(token: String): Result<LoginResult> =
+    suspend operator fun invoke(token: String): AppResult<LoginResult, DataError> =
         authRepository.loginWithGoogle(token)
 }

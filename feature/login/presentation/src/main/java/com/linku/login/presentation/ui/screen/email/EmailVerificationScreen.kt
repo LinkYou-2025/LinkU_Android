@@ -62,6 +62,8 @@ import com.linku.core.designsystem.util.scaler
 import com.linku.core.designsystem.component.BottomGradientButton
 import com.linku.core.designsystem.component.ModalWindow
 import com.linku.core.presentation.mvi.ObserveAsEvents
+import com.linku.core.presentation.text.UiText
+import com.linku.login.presentation.R
 import com.linku.login.presentation.ui.item.LoginTextField
 import com.linku.login.presentation.ui.item.StepIndicator
 import com.linku.login.presentation.ui.item.WrongRuleItem
@@ -92,7 +94,7 @@ internal fun EmailVerificationScreen(
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is EmailAuthEvent.ShowToast -> {
-                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT).show()
             }
 
             is EmailAuthEvent.NavigateToPassword -> {
@@ -178,7 +180,7 @@ internal fun EmailVerificationScreenContent(
                 emailUiState.emailError?.let {
                     Spacer(modifier = Modifier.height(6.scaler))
                     Text(
-                        text = it,
+                        text = it.asString(),
                         color = colorTheme.negative,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
@@ -273,7 +275,7 @@ internal fun EmailVerificationScreenContent(
                 emailUiState.codeError?.let {
                     Spacer(modifier = Modifier.height(12.scaler))
                     WrongRuleItem(
-                        text = it,
+                        text = it.asString(),
                         modifier = Modifier.padding(start = 22.scaler)
                     )
                 }
@@ -442,7 +444,7 @@ fun EmailVerificationScreen_CodeErrorPreview() {
                 code = "230800",
                 isCodeSent = true,
                 timer = 179,
-                codeError = "인증번호가 올바르지 않습니다! 다시 시도해주세요."
+                codeError = UiText.StringResource(R.string.login_email_code_mismatch)
             ),
             timerProvider = { 179 },
             onAction = {}
@@ -460,7 +462,7 @@ fun EmailVerificationScreen_TimeExpiredPreview() {
                 code = "230800",
                 isCodeSent = true,
                 timer = 0,
-                codeError = "인증 시간이 만료되었어요. 인증번호를 다시 요청해주세요.",
+                codeError = UiText.StringResource(R.string.login_email_code_expired),
                 isCodeExpired = true
             ),
             timerProvider = { 0 },

@@ -4,7 +4,9 @@ import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.domain.model.auth.SignUpEmailResult
+import com.linku.core.domain.model.auth.SignUpError
 import com.linku.core.domain.repository.AuthRepository
+import com.linku.core.domain.result.AppResult
 import javax.inject.Inject
 
 /**
@@ -40,7 +42,7 @@ class SignUpWithEmailUseCase @Inject constructor(
         purposeList: List<Purpose>,
         interestList: List<Interest>,
         termsMap: Map<String, Boolean>,
-    ): Result<SignUpEmailResult> = authRepository.signUpWithEmail(
+    ): AppResult<SignUpEmailResult, SignUpError> = authRepository.signUpWithEmail(
         nickname = nickname,
         email = email,
         password = password,

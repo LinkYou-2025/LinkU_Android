@@ -2,6 +2,7 @@ package com.linku.login.presentation.viewmodel.state
 
 import com.linku.core.domain.model.LoginResult
 import com.linku.core.domain.model.auth.LoginType
+import com.linku.core.presentation.text.UiText
 
 /**
  * 소셜 가입 온보딩 및 로그인 단계에서 발생하는 일회성 이벤트를 정의하는 인터페이스입니다.
@@ -36,5 +37,5 @@ sealed interface SocialAuthEvent {
      * @property message 토스트 팝업 등으로 화면에 띄울 안내 텍스트 내용입니다.
      * TODO : 해당 내용은 pm과 회의 이후 달라질 수 있습니다.
      */
-    data class ShowToast(val message: String) : SocialAuthEvent
+    data class ShowToast(val message: UiText) : SocialAuthEvent
 }

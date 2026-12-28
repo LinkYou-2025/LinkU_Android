@@ -39,7 +39,7 @@ internal fun SocialInterestScreen(
             }
 
             is SocialAuthEvent.ShowToast -> {
-                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT).show()
             }
 
             else -> { /* 로그인 화면의 별도 ViewModel 인스턴스에서만 보내는 이벤트 */

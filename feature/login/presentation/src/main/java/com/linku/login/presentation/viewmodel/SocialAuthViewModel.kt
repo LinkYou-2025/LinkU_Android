@@ -1,17 +1,20 @@
 package com.linku.login.presentation.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.SignUpMethod
-import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.model.LoginResult
 import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.NicknameCheckState
+import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.Purpose
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
+import com.linku.core.presentation.text.toUiText
 import com.linku.login.domain.usecase.CheckNicknameUseCase
 import com.linku.login.domain.usecase.ClearAuthSessionUseCase
 import com.linku.login.domain.usecase.CompleteSocialProfileUseCase
@@ -22,12 +25,12 @@ import com.linku.login.domain.usecase.RecoverAccountOutcome
 import com.linku.login.domain.usecase.RecoverAccountUseCase
 import com.linku.core.domain.analytics.AnalyticsLogger
 import com.linku.login.presentation.R
+import com.linku.login.presentation.error.toUiText
 import com.linku.login.presentation.viewmodel.state.SocialAuthAction
 import com.linku.login.presentation.viewmodel.state.SocialAuthEvent
 import com.linku.login.presentation.viewmodel.state.SocialAuthState
 import com.linku.login.presentation.viewmodel.state.SocialLoginForm
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -60,7 +63,6 @@ internal class SocialAuthViewModel @Inject constructor(
     private val clearAuthSessionUseCase: ClearAuthSessionUseCase,
     private val getRecentLoginTypeUseCase: GetRecentLoginTypeUseCase,
     private val analyticsLogger: AnalyticsLogger,
-    @param:ApplicationContext private val context: Context
 ) : BaseViewModel<SocialAuthState, SocialAuthAction, SocialAuthEvent>(SocialAuthState()) {
 
     companion object {
@@ -131,21 +133,19 @@ internal class SocialAuthViewModel @Inject constructor(
      */
     private fun loginWithKakao(token: String) {
         viewModelScope.launch {
-            updateState { copy(isLoading = true, error = null) }
+            updateState { copy(isLoading = true) }
             Timber.tag(TAG).d("[카카오 로그인 트랜잭션 수립]")
 
-            loginWithKakaoUseCase(token).foldApp(
-                onSuccess = { result ->
+            loginWithKakaoUseCase(token)
+                .onSuccess { result ->
                     currentSocialProvider = LoginType.KAKAO
                     updateState { copy(isLoading = false) }
                     handleLoginRoute(result)
-                },
-                onFailure = { error ->
-                    Timber.tag(TAG).e(error, "카카오 로그인 실패: ${error.displayMessage}")
-                    updateState { copy(isLoading = false, error = error.displayMessage) }
-                    sendEvent(SocialAuthEvent.ShowToast(error.displayMessage))
                 }
-            )
+                .onFailure { error ->
+                    updateState { copy(isLoading = false) }
+                    sendEvent(SocialAuthEvent.ShowToast(error.toUiText()))
+                }
         }
     }
 
@@ -154,21 +154,19 @@ internal class SocialAuthViewModel @Inject constructor(
      */
     private fun loginWithGoogle(token: String) {
         viewModelScope.launch {
-            updateState { copy(isLoading = true, error = null) }
+            updateState { copy(isLoading = true) }
             Timber.tag(TAG).d("[구글 로그인 트랜잭션 수립]")
 
-            loginWithGoogleUseCase(token).foldApp(
-                onSuccess = { result ->
+            loginWithGoogleUseCase(token)
+                .onSuccess { result ->
                     currentSocialProvider = LoginType.GOOGLE
                     updateState { copy(isLoading = false) }
                     handleLoginRoute(result)
-                },
-                onFailure = { error ->
-                    Timber.tag(TAG).e(error, "구글 로그인 실패: ${error.displayMessage}")
-                    updateState { copy(isLoading = false, error = error.displayMessage) }
-                    sendEvent(SocialAuthEvent.ShowToast(error.displayMessage))
                 }
-            )
+                .onFailure { error ->
+                    updateState { copy(isLoading = false) }
+                    sendEvent(SocialAuthEvent.ShowToast(error.toUiText()))
+                }
         }
     }
 
@@ -209,27 +207,26 @@ internal class SocialAuthViewModel @Inject constructor(
     private fun recoverAccount() {
         viewModelScope.launch {
             val pendingResult = state.value.pendingLoginResult
-            val outcome = recoverAccountUseCase(
+            recoverAccountUseCase(
                 loginType = currentSocialProvider,
                 consumePendingUserId = {
                     // 복구 응답이 도착하면 모달을 닫고 보류 중이던 로그인 응답을 해제함.
                     updateState { copy(showRecoverModal = false, pendingLoginResult = null) }
                     pendingResult?.userId
                 }
-            )
+            ).onSuccess { outcome ->
+                when (outcome) {
+                    RecoverAccountOutcome.Recovered -> {
+                        Timber.tag(TAG).d("계정 복구 성공")
+                        pendingResult?.let { sendEvent(SocialAuthEvent.NavigateToHome(it)) }
+                    }
 
-            when (outcome) {
-                RecoverAccountOutcome.Recovered -> {
-                    Timber.tag(TAG).d("계정 복구 성공")
-                    pendingResult?.let { sendEvent(SocialAuthEvent.NavigateToHome(it)) }
+                    RecoverAccountOutcome.Ignored -> Unit
                 }
-
-                RecoverAccountOutcome.Ignored -> Unit
-
-                is RecoverAccountOutcome.Failed -> {
-                    Timber.tag(TAG).e(outcome.error, "계정 복구 실패 (유예기간 만료 등)")
-                    sendEvent(SocialAuthEvent.ShowToast("계정 복구에 실패했습니다. 다시 시도해주세요."))
-                }
+            }.onFailure {
+                sendEvent(
+                    SocialAuthEvent.ShowToast(UiText.StringResource(R.string.login_social_recover_failed))
+                )
             }
         }
     }
@@ -253,10 +250,12 @@ internal class SocialAuthViewModel @Inject constructor(
     /**
      * 카카오/구글 SDK 인증 절차 자체가 실패했을 때(취소가 아닌 진짜 실패) UI에서 호출하는 공통 알림입니다.
      * 서버 API 실패([loginWithKakao]/[loginWithGoogle]의 onFailure)와 달리, 이 경우는 서버 응답 자체가
-     * 없으므로 [ApiError]의 표시 메시지 대신 고정 문구를 사용합니다.
+     * 없으므로 원인을 구분하지 않고 고정 문구를 사용합니다.
      */
     private fun notifySocialLoginFailed() {
-        sendEvent(SocialAuthEvent.ShowToast(context.getString(R.string.error_social_login_failed)))
+        sendEvent(
+            SocialAuthEvent.ShowToast(UiText.StringResource(R.string.error_social_login_failed))
+        )
     }
 
     /**
@@ -306,20 +305,17 @@ internal class SocialAuthViewModel @Inject constructor(
     private suspend fun checkNicknameInternal(nickname: String) {
         updateState { copy(nicknameCheckState = NicknameCheckState.Checking) }
 
-        checkNicknameUseCase(nickname).foldApp(
-            onSuccess = {
+        checkNicknameUseCase(nickname)
+            .onSuccess {
                 updateState { copy(nicknameCheckState = NicknameCheckState.Available) }
-            },
-            onFailure = { error ->
+            }
+            .onFailure { error ->
                 val nextCheckState = when (error) {
-                    is ApiError.User.DuplicateNickname -> NicknameCheckState.Duplicated
-                    else -> NicknameCheckState.Error(error.displayMessage)
+                    NicknameError.Duplicated -> NicknameCheckState.Duplicated
+                    is NicknameError.Data -> NicknameCheckState.Error(error.error)
                 }
                 updateState { copy(nicknameCheckState = nextCheckState) }
-                Timber.tag(TAG).e(error, "닉네임 중복 체크 실패")
             }
-        )
-
     }
 
     /**
@@ -362,7 +358,7 @@ internal class SocialAuthViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            updateState { copy(isLoading = true, error = null) }
+            updateState { copy(isLoading = true) }
             Timber.tag(TAG).d("[소셜 온보딩 프로필 폼 주머니 기반 서버 동기화 트랜잭션 개시]")
 
             val termsMap = mapOf(
@@ -380,28 +376,19 @@ internal class SocialAuthViewModel @Inject constructor(
                 interests = form.interests,
                 termsMap = termsMap,
                 loginType = loginType
-            ).foldApp(
-                onSuccess = { isSuccess ->
-                    updateState { copy(isLoading = false) }
-                    if (isSuccess) {
-                        // 응답 토큰으로 로그인 세션 저장(자동 로그인)까지 리포지토리에서 이미 끝난 상태.
-                        Timber.tag(TAG).d("소셜 프로필 동기화 전면 성공 - 자동 로그인 완료")
-                        SignUpMethod.from(loginType)?.let { method ->
-                            analyticsLogger.log(AnalyticsEvent.SignUp(method))
-                        }
-                        sendEvent(SocialAuthEvent.CompleteProfileSuccess)
-                    } else {
-                        val message = "프로필 저장 처리에 실패하였습니다."
-                        updateState { copy(error = message) }
-                        sendEvent(SocialAuthEvent.ShowToast(message))
-                    }
-                },
-                onFailure = { error ->
-                    Timber.tag(TAG).e(error, "온보딩 프로필 전송 중 원격 예외 발생")
-                    updateState { copy(isLoading = false, error = error.displayMessage) }
-                    sendEvent(SocialAuthEvent.ShowToast(error.displayMessage))
+            ).onSuccess {
+                updateState { copy(isLoading = false) }
+                // 응답 토큰으로 로그인 세션 저장(자동 로그인)까지 리포지토리에서 이미 끝난 상태.
+                Timber.tag(TAG).d("소셜 프로필 동기화 전면 성공 - 자동 로그인 완료")
+                SignUpMethod.from(loginType)?.let { method ->
+                    analyticsLogger.log(AnalyticsEvent.SignUp(method))
                 }
-            )
+                sendEvent(SocialAuthEvent.CompleteProfileSuccess)
+            }.onFailure { error ->
+                // 이메일이나 닉네임이 중복되면 원인을 알리고 같은 단계에 머무름
+                updateState { copy(isLoading = false) }
+                sendEvent(SocialAuthEvent.ShowToast(error.toUiText()))
+            }
         }
     }
 

@@ -2,9 +2,15 @@ package com.linku.login.presentation.viewmodel
 
 import android.util.Patterns
 import androidx.lifecycle.viewModelScope
-import com.linku.core.domain.error.ApiError
+import com.linku.core.domain.model.auth.PasswordResetError
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
+import com.linku.core.presentation.text.toUiText
 import com.linku.login.domain.usecase.SendPasswordResetEmailUseCase
+import com.linku.login.presentation.R
 import com.linku.login.presentation.viewmodel.state.ResetPasswordAction
 import com.linku.login.presentation.viewmodel.state.ResetPasswordEvent
 import com.linku.login.presentation.viewmodel.state.ResetPasswordState
@@ -63,26 +69,30 @@ internal class ResetPasswordViewModel @Inject constructor(
                 .onSuccess {
                     updateState { copy(isLoading = false, showSuccessDialog = true) }
                 }
-                .onFailure { e ->
-                    // 이미 소셜 로그인으로 가입된 이메일은 발송 실패 문구 대신 별도의
-                    // alert로 소셜 로그인을 안내해야 하므로 먼저 분기함.
-                    if (e is ApiError.User.SocialAlreadyRegistered) {
-                        updateState { copy(isLoading = false, socialAlertProviders = e.providers) }
-                        return@onFailure
-                    }
-                    // 아예 가입되지 않은 이메일(404)도 발송 실패 문구 대신 회원가입 안내 alert로 분기함.
-                    if (e is ApiError.User.NotFound) {
-                        updateState { copy(isLoading = false, showNotRegisteredAlert = true) }
-                        return@onFailure
-                    }
-                    updateState {
-                        copy(
-                            isLoading = false,
-                            error = e.message ?: "전송에 실패했어요. 이메일을 확인하고 다시 시도해 주세요."
-                        )
+                .onFailure { error ->
+                    when (error) {
+                        // 이미 소셜 로그인으로 가입된 이메일은 발송 실패 문구 대신 별도의
+                        // alert로 소셜 로그인을 안내함.
+                        is PasswordResetError.SocialAccount ->
+                            updateState { copy(isLoading = false, socialAlertProviders = error.providers) }
+
+                        // 아예 가입되지 않은 이메일도 발송 실패 문구 대신 회원가입 안내 alert로 분기함.
+                        PasswordResetError.NotRegistered ->
+                            updateState { copy(isLoading = false, showNotRegisteredAlert = true) }
+
+                        is PasswordResetError.Data ->
+                            updateState { copy(isLoading = false, error = error.error.toResetMailText()) }
                     }
                 }
         }
+    }
+
+    /** 원인을 구분할 수 없는 실패는 이메일을 다시 확인하도록 안내합니다. */
+    private fun DataError.toResetMailText(): UiText = when (this) {
+        DataError.Network.REJECTED, DataError.Network.UNKNOWN ->
+            UiText.StringResource(R.string.login_reset_mail_send_failed)
+
+        else -> toUiText()
     }
 
     /**

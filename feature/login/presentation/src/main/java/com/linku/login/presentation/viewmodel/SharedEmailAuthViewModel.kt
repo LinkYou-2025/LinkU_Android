@@ -2,11 +2,17 @@ package com.linku.login.presentation.viewmodel
 
 import android.util.Patterns
 import androidx.lifecycle.viewModelScope
-import com.linku.core.domain.error.ApiError
-import com.linku.core.domain.error.NetworkError
+import com.linku.core.domain.model.auth.EmailCodeError
+import com.linku.core.domain.model.auth.EmailVerifyError
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
+import com.linku.core.presentation.text.toUiText
 import com.linku.login.domain.usecase.SendEmailCodeUseCase
 import com.linku.login.domain.usecase.VerifyEmailCodeUseCase
+import com.linku.login.presentation.R
 import com.linku.login.presentation.viewmodel.state.EmailAuthAction
 import com.linku.login.presentation.viewmodel.state.EmailAuthEvent
 import com.linku.login.presentation.viewmodel.state.EmailAuthState
@@ -15,7 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import timber.log.Timber
+import androidx.annotation.StringRes
 
 /**
  * 회원가입에 쓸 이메일의 인증 코드를 보내고 확인하는 ViewModel입니다.
@@ -86,7 +92,7 @@ internal class SharedEmailAuthViewModel @Inject constructor(
             }
             updateState {
                 copy(
-                    codeError = "인증 시간이 만료되었어요. 인증번호를 다시 요청해주세요.",
+                    codeError = UiText.StringResource(R.string.login_email_code_expired),
                     isCodeExpired = true
                 )
             }
@@ -106,11 +112,11 @@ internal class SharedEmailAuthViewModel @Inject constructor(
 
         // 버튼에서 막고 있기는 한데 그래도 혹시 모르는 방어 코드
         if (email.isBlank()) {
-            updateState { copy(emailError = "이메일을 입력해주세요.") }
+            updateState { copy(emailError = UiText.StringResource(R.string.login_email_required)) }
             return
         }
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            updateState { copy(emailError = "이메일 양식이 올바르지 않습니다!") }
+            updateState { copy(emailError = UiText.StringResource(R.string.login_email_invalid_format)) }
             return
         }
 
@@ -126,25 +132,25 @@ internal class SharedEmailAuthViewModel @Inject constructor(
                 )
             }
 
-            sendEmailCodeUseCase(email).foldApp(
-                onSuccess = {
+            sendEmailCodeUseCase(email)
+                .onSuccess {
                     updateState { copy(isLoading = false) }
                     startTimer()
-                },
-                onFailure = { error ->
-                    Timber.tag("EmailAuthVM").e(error, "sendEmailCode 실패")
-
-                    // 소셜 로그인으로 이미 가입된 이메일은 인증 코드 발송 실패 문구 대신
-                    // 별도의 alert로 소셜 로그인을 안내해야 하므로 여기서 먼저 분기함.
-                    if (error is ApiError.User.SocialAlreadyRegistered) {
-                        updateState { copy(isLoading = false, socialAlertProviders = error.providers) }
-                        return@foldApp
-                    }
-
+                }
+                .onFailure { error ->
                     val uiMessage = when (error) {
-                        is ApiError.User.DuplicateEmail -> "이미 가입된 이메일입니다."
-                        is NetworkError -> "네트워크 연결을 확인해주세요."
-                        else -> "인증 코드 발송에 실패했습니다. 다시 시도해주세요." // 그 외 에러는 마스킹(로그에서만 찍을거예용)
+                        // 소셜 로그인으로 이미 가입된 이메일은 인증 코드 발송 실패 문구 대신
+                        // 별도의 alert로 소셜 로그인을 안내해야 하므로 여기서 끝냄.
+                        is EmailCodeError.SocialAccount -> {
+                            updateState { copy(isLoading = false, socialAlertProviders = error.providers) }
+                            return@onFailure
+                        }
+
+                        EmailCodeError.AlreadyRegistered ->
+                            UiText.StringResource(R.string.login_email_already_registered)
+
+                        is EmailCodeError.Data ->
+                            error.error.toConnectionText(R.string.login_email_code_send_failed)
                     }
 
                     // 재발송(isResend=true)은 코드 입력 화면이라 emailError 텍스트가 화면에 렌더링되지 않으므로
@@ -156,7 +162,6 @@ internal class SharedEmailAuthViewModel @Inject constructor(
                         updateState { copy(isLoading = false, emailError = uiMessage) }
                     }
                 }
-            )
         }
     }
 
@@ -174,7 +179,7 @@ internal class SharedEmailAuthViewModel @Inject constructor(
 
         // 인증 코드 누락 방어
         if (code.isBlank()) {
-            updateState { copy(codeError = "코드를 입력해주세요.", isCodeExpired = false) }
+            updateState { copy(codeError = UiText.StringResource(R.string.login_email_code_required), isCodeExpired = false) }
             return
         }
 
@@ -182,7 +187,7 @@ internal class SharedEmailAuthViewModel @Inject constructor(
         if (state.value.timer <= 0) {
             updateState {
                 copy(
-                    codeError = "인증 시간이 만료되었어요. 인증번호를 다시 요청해주세요.",
+                    codeError = UiText.StringResource(R.string.login_email_code_expired),
                     isCodeExpired = true
                 )
             }
@@ -192,56 +197,57 @@ internal class SharedEmailAuthViewModel @Inject constructor(
         viewModelScope.launch {
             updateState { copy(isLoading = true, codeError = null, isCodeExpired = false) }
 
-            verifyEmailCodeUseCase(email, code).foldApp(
-                onSuccess = {
+            verifyEmailCodeUseCase(email, code)
+                .onSuccess {
                     stopTimer()
                     updateState { copy(isLoading = false, isVerifySuccess = true) }
                     sendEvent(EmailAuthEvent.NavigateToPassword(email))
-                },
-                onFailure = { error ->
-                    Timber.tag("EmailAuthVM").e(error, "verifyEmailCode 실패")
-
-                    if (error is ApiError.User.ExpiredVerificationCode) {
+                }
+                .onFailure { error ->
+                    if (error is EmailVerifyError.Expired) {
                         // 로컬 타이머보다 서버가 먼저 만료를 감지한 경우. 로컬 타이머 만료(startTimer())와
                         // 동일한 문구/상태로 처리함 - 틀린 코드로 인한 실패가 아니므로 실패 횟수는 안 늘리고
                         // 토스트도 안 띄움(로컬 타이머 만료 때도 토스트 없이 인라인+재요청 버튼 상태 전환만 함).
                         updateState {
                             copy(
                                 isLoading = false,
-                                codeError = "인증 시간이 만료되었어요. 인증번호를 다시 요청해주세요.",
+                                codeError = UiText.StringResource(R.string.login_email_code_expired),
                                 isCodeExpired = true
                             )
                         }
-                        return@foldApp
+                        return@onFailure
                     }
 
+                    // 코드가 틀렸으면 토스트에 누적 횟수를 함께 안내하고, 그 외에는 요청이 실패한 원인을 알림
                     val emailFailCount = state.value.verificationFailCount + 1
-                    val inlineMessage = when (error) {
-                        // Figma 지정 문구를 그대로 씀 - 서버 원본 메시지에 의존하면 문구가 어긋날 수 있음.
-                        is ApiError.User.VerificationFailed -> "인증번호가 올바르지 않습니다! 다시 시도해주세요."
-                        else -> error.displayMessage
-                    }
+                    val dataError = (error as? EmailVerifyError.Data)?.error
                     updateState {
                         copy(
                             isLoading = false,
-                            codeError = inlineMessage,
+                            codeError = dataError?.toUiText()
+                                ?: UiText.StringResource(R.string.login_email_code_mismatch),
                             isCodeExpired = false,
                             verificationFailCount = emailFailCount
                         )
                     }
-                    val toastMessage = when (error) {
-                        is ApiError.User.VerificationFailed -> {
-                            "인증번호가 올바르지 않습니다. (인증 실패 횟수: 총 ${emailFailCount}/5번)"
-                        }
-
-                        is NetworkError -> "네트워크 연결을 확인해주세요."
-
-                        else -> "오류가 발생했습니다. 다시 시도해주세요." // 이건 뭐 서버 오류라 내가 해줄 수 있는게 없음..
-                    }
+                    val toastMessage = dataError?.toConnectionText(R.string.login_email_code_verify_failed)
+                        ?: UiText.StringResource(
+                            R.string.login_email_code_mismatch_count,
+                            listOf(emailFailCount)
+                        )
                     sendEvent(EmailAuthEvent.ShowToast(toastMessage))
                 }
-            )
         }
+    }
+
+    /**
+     * 연결 문제는 그 원인을 알리고, 나머지는 요청별 문구로 안내합니다.
+     *
+     * @param fallbackRes 연결과 관계없는 실패에 쓸 문자열 리소스
+     */
+    private fun DataError.toConnectionText(@StringRes fallbackRes: Int): UiText = when (this) {
+        DataError.Network.NO_INTERNET, DataError.Network.TIMEOUT -> toUiText()
+        else -> UiText.StringResource(fallbackRes)
     }
 
     private fun resetAll() {

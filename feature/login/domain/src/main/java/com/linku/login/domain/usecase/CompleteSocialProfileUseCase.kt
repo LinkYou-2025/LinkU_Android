@@ -5,7 +5,9 @@ import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.Job
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.Purpose
+import com.linku.core.domain.model.auth.SignUpError
 import com.linku.core.domain.repository.AuthRepository
+import com.linku.core.domain.result.EmptyResult
 import javax.inject.Inject
 
 /**
@@ -30,7 +32,7 @@ class CompleteSocialProfileUseCase @Inject constructor(
      * @param interests 관심사 목록
      * @param termsMap 약관 동의 여부. 키는 약관 종류입니다.
      * @param loginType 인증에 사용한 소셜 공급자
-     * @return 프로필 완료에 성공했으면 `true`를 담은 결과
+     * @return 프로필을 완료했으면 성공, 아니면 가입하지 못한 이유
      */
     suspend operator fun invoke(
         socialToken: String,
@@ -41,7 +43,7 @@ class CompleteSocialProfileUseCase @Inject constructor(
         interests: List<Interest>,
         termsMap: Map<String, Boolean>,
         loginType: LoginType,
-    ): Result<Boolean> = authRepository.completeSocialProfile(
+    ): EmptyResult<SignUpError> = authRepository.completeSocialProfile(
         socialToken = socialToken,
         nickName = nickName,
         gender = gender,

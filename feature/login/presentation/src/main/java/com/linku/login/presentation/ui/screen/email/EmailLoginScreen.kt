@@ -162,7 +162,7 @@ internal fun EmailLoginScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = loginStatus.errorType.message,
+                            text = loginStatus.message.asString(),
                             fontSize = 13.sp,
                             lineHeight = 15.sp,
                             fontWeight = FontWeight(400),

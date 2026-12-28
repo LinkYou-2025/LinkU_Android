@@ -1,6 +1,8 @@
 package com.linku.login.domain.usecase
 
+import com.linku.core.domain.model.auth.EmailCodeError
 import com.linku.core.domain.repository.AuthRepository
+import com.linku.core.domain.result.EmptyResult
 import javax.inject.Inject
 
 /**
@@ -18,6 +20,6 @@ class SendEmailCodeUseCase @Inject constructor(
      * @param email 인증 코드를 받을 이메일
      * @return 전송 결과
      */
-    suspend operator fun invoke(email: String): Result<Unit> =
+    suspend operator fun invoke(email: String): EmptyResult<EmailCodeError> =
         authRepository.sendEmailCode(email)
 }

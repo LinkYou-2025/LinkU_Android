@@ -3,10 +3,13 @@ package com.linku.login.domain.usecase
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.getOrElse
 import javax.inject.Inject
 
 /**
- * 탈퇴 유예기간 계정 복구 처리 결과입니다.
+ * 탈퇴 유예기간 계정의 복구 API가 성공한 뒤의 처리 결과입니다.
  */
 sealed interface RecoverAccountOutcome {
 
@@ -15,13 +18,6 @@ sealed interface RecoverAccountOutcome {
 
     /** 복구 API는 성공했지만, 그 사이 복구 모달이 닫혀 이어서 처리할 로그인 정보가 없어 아무것도 저장하지 않았습니다. */
     data object Ignored : RecoverAccountOutcome
-
-    /**
-     * 복구에 실패했습니다. 계정은 여전히 비활성 상태이므로 임시 저장된 토큰을 정리했습니다.
-     *
-     * @property error 실패 원인
-     */
-    data class Failed(val error: Throwable) : RecoverAccountOutcome
 }
 
 /**
@@ -47,23 +43,21 @@ class RecoverAccountUseCase @Inject constructor(
      * @param loginType 정식 세션으로 저장할 로그인 수단. 이메일 로그인이 기본값입니다.
      * @param consumePendingUserId 이어서 처리할 로그인 응답의 사용자 ID를 꺼내고 보류 상태를 해제하는 함수.
      * 없으면 `null`을 돌려줍니다.
-     * @return 복구 결과를 나타내는 [RecoverAccountOutcome]
+     * @return 복구 결과를 나타내는 [RecoverAccountOutcome]. 복구하지 못했으면 임시 저장된 토큰을 정리하고 실패를 반환
      */
     suspend operator fun invoke(
         loginType: LoginType = LoginType.EMAIL,
         consumePendingUserId: () -> Long?,
-    ): RecoverAccountOutcome {
+    ): AppResult<RecoverAccountOutcome, DataError> {
         val recoverResult = userRepository.recoverUser()
         val pendingUserId = consumePendingUserId()
 
-        recoverResult.exceptionOrNull()?.let { error ->
+        val recovered = recoverResult.getOrElse { error ->
             // 복구 실패 시 계정은 여전히 비활성 상태이므로 임시 저장된 토큰을 정리함.
             authPreference.clear()
-            return RecoverAccountOutcome.Failed(error)
+            return AppResult.Failure(error)
         }
-
-        val recovered = recoverResult.getOrThrow()
-        if (pendingUserId == null) return RecoverAccountOutcome.Ignored
+        if (pendingUserId == null) return AppResult.Success(RecoverAccountOutcome.Ignored)
 
         // 복구가 확정된 시점에만 정식 세션(LOGGED_IN=true)으로 저장함.
         // recover API가 새로 내려준 정식 토큰을 씀 (로그인 때 받은 복구 전용 토큰이 아님).
@@ -73,6 +67,6 @@ class RecoverAccountUseCase @Inject constructor(
             userId = pendingUserId,
             loginType = loginType
         )
-        return RecoverAccountOutcome.Recovered
+        return AppResult.Success(RecoverAccountOutcome.Recovered)
     }
 }

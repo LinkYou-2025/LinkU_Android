@@ -1,6 +1,7 @@
 package com.linku.login.presentation.viewmodel.state
 
 import com.linku.core.domain.model.auth.LoginType
+import com.linku.core.presentation.text.UiText
 
 /**
  * 이메일 인증 화면의 UI 상태를 통제하는 데이터 가방입니다.
@@ -24,8 +25,8 @@ internal data class EmailAuthState(
     val isCodeSent: Boolean = false,
     val timer: Int = 0,
     val isLoading: Boolean = false,
-    val emailError: String? = null,
-    val codeError: String? = null,
+    val emailError: UiText? = null,
+    val codeError: UiText? = null,
     val isCodeExpired: Boolean = false,
     val isVerifySuccess: Boolean = false,
     val failureToastMessage: String? = null,
@@ -57,6 +58,6 @@ internal sealed interface EmailAuthAction {
 /** 이메일 인증 요청의 결과로 한 번만 처리할 이벤트입니다. */
 internal sealed interface EmailAuthEvent {
     data class NavigateToPassword(val verifiedEmail: String) : EmailAuthEvent
-    data class ShowToast(val message: String) : EmailAuthEvent
+    data class ShowToast(val message: UiText) : EmailAuthEvent
     object NavigateToLogin : EmailAuthEvent
 }

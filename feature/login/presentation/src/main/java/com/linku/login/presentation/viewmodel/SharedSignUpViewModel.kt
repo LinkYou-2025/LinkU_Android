@@ -3,13 +3,17 @@ package com.linku.login.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.SignUpMethod
-import com.linku.core.domain.error.ApiError
-import com.linku.core.domain.error.AppError
 import com.linku.core.domain.model.auth.Gender
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.NicknameCheckState
+import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.Purpose
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
+import com.linku.login.presentation.R
+import com.linku.login.presentation.error.toUiText
 import com.linku.login.presentation.model.SignUpForm
 import com.linku.login.presentation.model.SignUpStatus
 import com.linku.login.domain.usecase.CheckNicknameUseCase
@@ -168,23 +172,21 @@ internal class SharedSignUpViewModel @Inject constructor(
             updateState {
                 copy(nicknameStep = nicknameStep.copy(nicknameCheckState = NicknameCheckState.Checking))
             }
-            checkNicknameUseCase(nickname).foldApp(
-                onSuccess = {
+            checkNicknameUseCase(nickname)
+                .onSuccess {
                     updateState {
                         copy(nicknameStep = nicknameStep.copy(nicknameCheckState = NicknameCheckState.Available))
                     }
-                },
-                onFailure = { error ->
+                }
+                .onFailure { error ->
                     val nextCheckState = when (error) {
-                        is ApiError.User.DuplicateNickname -> NicknameCheckState.Duplicated
-                        else -> NicknameCheckState.Error(error.displayMessage)
+                        NicknameError.Duplicated -> NicknameCheckState.Duplicated
+                        is NicknameError.Data -> NicknameCheckState.Error(error.error)
                     }
                     updateState {
                         copy(nicknameStep = nicknameStep.copy(nicknameCheckState = nextCheckState))
                     }
-                    Timber.tag("SharedSignUpViewModel").e(error, "닉네임 중복 체크 실패")
                 }
-            )
         }
     }
 
@@ -215,22 +217,23 @@ internal class SharedSignUpViewModel @Inject constructor(
     }
 
     // 회원가입 폼 유효성 검사
-    private fun validateSignUpForm(): String? {
+    private fun validateSignUpForm(): UiText? {
         val form = state.value.signUpForm
         val nicknameCheck = state.value.nicknameStep.nicknameCheckState
 
-        return when {
-            form.email.isBlank() -> "이메일을 입력해주세요."
-            form.password.isBlank() -> "비밀번호를 입력해주세요."
-            form.nickname.isBlank() -> "닉네임을 입력해주세요."
-            nicknameCheck != NicknameCheckState.Available -> "닉네임 중복 확인이 필요합니다."
-            form.gender == Gender.NONE -> "성별을 선택해주세요."
-            form.jobId == 0 -> "직업을 선택해주세요."
-            form.purposeList.isEmpty() -> "목적을 선택해주세요."
-            form.interestList.isEmpty() -> "관심사를 선택해주세요."
-            !form.agreeTerms || !form.agreePrivacy -> "필수 약관에 동의해주세요."
+        val messageRes = when {
+            form.email.isBlank() -> R.string.login_email_required
+            form.password.isBlank() -> R.string.login_sign_up_password_required
+            form.nickname.isBlank() -> R.string.login_sign_up_nickname_required
+            nicknameCheck != NicknameCheckState.Available -> R.string.login_sign_up_nickname_check_required
+            form.gender == Gender.NONE -> R.string.login_sign_up_gender_required
+            form.jobId == 0 -> R.string.login_sign_up_job_required
+            form.purposeList.isEmpty() -> R.string.login_sign_up_purpose_required
+            form.interestList.isEmpty() -> R.string.login_sign_up_interest_required
+            !form.agreeTerms || !form.agreePrivacy -> R.string.login_sign_up_terms_required
             else -> null
         }
+        return messageRes?.let { UiText.StringResource(it) }
     }
 
     // 최종 회원가입 로직
@@ -264,40 +267,21 @@ internal class SharedSignUpViewModel @Inject constructor(
                     purposeList = form.purposeList,
                     interestList = form.interestList,
                     termsMap = termsMap
-                ).foldApp(
-                    onSuccess = { result ->
-                        Timber.tag("SharedSignUpViewModel").d("[회원가입 성공] userId=${result.userId}")
-                        // 회원가입 응답 토큰으로 자동 로그인 세션 저장까지 리포지토리에서 이미 끝난 상태.
-                        analyticsLogger.log(AnalyticsEvent.SignUp(SignUpMethod.EMAIL))
-                        updateState { copy(signUpStatus = SignUpStatus.Success) }
-                        sendEvent(SignUpEvent.NavigateToHome)
-                    },
-                    onFailure = { error ->
-                        updateState { copy(signUpStatus = SignUpStatus.Error(error.displayMessage)) }
-                        sendEvent(SignUpEvent.ShowToast(error.displayMessage))
-                        Timber.tag("SharedSignUpViewModel").e("회원가입 실패: ${error.displayMessage}")
-                    }
-                )
+                ).onSuccess { result ->
+                    Timber.tag("SharedSignUpViewModel").d("[회원가입 성공] userId=${result.userId}")
+                    // 회원가입 응답 토큰으로 자동 로그인 세션 저장까지 리포지토리에서 이미 끝난 상태.
+                    analyticsLogger.log(AnalyticsEvent.SignUp(SignUpMethod.EMAIL))
+                    updateState { copy(signUpStatus = SignUpStatus.Success) }
+                    sendEvent(SignUpEvent.NavigateToHome)
+                }.onFailure { error ->
+                    // 이메일이나 닉네임이 중복되면 원인을 알리고 같은 단계에 머무름
+                    val message = error.toUiText()
+                    updateState { copy(signUpStatus = SignUpStatus.Error(message)) }
+                    sendEvent(SignUpEvent.ShowToast(message))
+                }
             } finally {
                 isSignUpInProgress.value = false
             }
         }
     }
-}
-
-// 타입 캐스팅이 싫어서 만들었는데 마음에 안들면 원래대로 하겠습니당
-inline fun <T> Result<T>.foldApp(
-    onSuccess: (T) -> Unit,
-    onFailure: (error: AppError) -> Unit
-) {
-    fold(
-        onSuccess = { onSuccess(it) },
-        onFailure = { exception ->
-            val appError = when (exception) {
-                is AppError -> exception
-                else -> ApiError.Unknown(exception.message ?: "알 수 없는 오류가 발생했습니다.")
-            }
-            onFailure(appError)
-        }
-    )
 }
