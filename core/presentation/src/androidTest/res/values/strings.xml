@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="test_text_with_args">%1$s 폴더의 링크 %2$d개</string>
+</resources>
