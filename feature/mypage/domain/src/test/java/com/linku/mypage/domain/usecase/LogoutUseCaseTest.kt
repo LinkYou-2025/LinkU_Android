@@ -1,6 +1,8 @@
 package com.linku.mypage.domain.usecase
 
 import com.linku.core.domain.repository.FakeAlarmRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.usecase.FakeUserRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,27 +27,27 @@ class LogoutUseCaseTest {
 
     @Test
     fun `FCM 토큰을 서버에서 지우고 로그아웃한다`() = runTest {
-        userRepository.onLogout = { Result.success(Unit) }
+        userRepository.onLogout = { AppResult.Success(Unit) }
 
-        assertTrue(logoutUseCase()().isSuccess)
+        assertEquals(AppResult.Success(Unit), logoutUseCase()())
         assertEquals(listOf("fcm-token"), alarmRepository.deletedTokens)
     }
 
     @Test
     fun `FCM 토큰을 읽지 못해도 로그아웃한다`() = runTest {
-        alarmRepository.fcmTokenResult = Result.failure(IllegalStateException())
-        userRepository.onLogout = { Result.success(Unit) }
+        alarmRepository.fcmTokenResult = AppResult.Failure(DataError.Network.UNKNOWN)
+        userRepository.onLogout = { AppResult.Success(Unit) }
 
-        assertTrue(logoutUseCase()().isSuccess)
+        assertEquals(AppResult.Success(Unit), logoutUseCase()())
         assertTrue(alarmRepository.deletedTokens.isEmpty())
     }
 
     @Test
     fun `로그아웃 요청에 실패하면 원인을 돌려준다`() = runTest {
-        val cause = IllegalStateException("offline")
-        userRepository.onLogout = { Result.failure(cause) }
+        val failure = AppResult.Failure(DataError.Network.NO_INTERNET)
+        userRepository.onLogout = { failure }
 
-        assertEquals(cause, logoutUseCase()().exceptionOrNull())
+        assertEquals(failure, logoutUseCase()())
     }
 
     @Test
@@ -55,7 +57,7 @@ class LogoutUseCaseTest {
         userRepository.onLogout = {
             gate.await()
             isFinished = true
-            Result.success(Unit)
+            AppResult.Success(Unit)
         }
         val logout = logoutUseCase()
 

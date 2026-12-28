@@ -3,6 +3,8 @@ package com.linku.mypage.presentation
 import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.UserSession
 import com.linku.core.domain.preference.AuthPreference
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.unsupported
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -42,3 +44,6 @@ internal class MyPageAuthPreference(
     override suspend fun getUserId(): Long? = userId
     override suspend fun getCachedNickname(): String? = cachedNickname
 }
+
+/** 네트워크에 연결하지 못한 실패 */
+internal val offline = AppResult.Failure(DataError.Network.NO_INTERNET)

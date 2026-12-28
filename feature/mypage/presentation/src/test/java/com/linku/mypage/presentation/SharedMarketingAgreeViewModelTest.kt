@@ -1,8 +1,11 @@
 package com.linku.mypage.presentation
 
-import com.linku.core.domain.error.NetworkError
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
 import com.linku.core.domain.usecase.FakeUserRepository
+import com.linku.core.presentation.text.UiText
 import com.linku.mypage.presentation.action.MarketingAgreeAction
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -52,19 +55,19 @@ class SharedMarketingAgreeViewModelTest {
         assertEquals(1, repository.updates.size)
         assertTrue(viewModel.state.value.isAgreed)
 
-        repository.updates[0].complete(Result.success(Unit))
+        repository.updates[0].complete(AppResult.Success(Unit))
         runCurrent()
         assertEquals(2, repository.updates.size)
         assertFalse(viewModel.state.value.isAgreed)
 
-        repository.updates[1].complete(Result.success(Unit))
+        repository.updates[1].complete(AppResult.Success(Unit))
         runCurrent()
         assertEquals(2, repository.updates.size)
         assertFalse(viewModel.state.value.isAgreed)
         assertEquals(
             listOf(
-                MarketingAgreeEvent.ShowToast("마케팅 동의가 선택되었습니다."),
-                MarketingAgreeEvent.ShowToast("마케팅 동의가 해지되었습니다."),
+                MarketingAgreeEvent.ShowToast(UiText.StringResource(R.string.mypage_marketing_agreed)),
+                MarketingAgreeEvent.ShowToast(UiText.StringResource(R.string.mypage_marketing_revoked)),
             ),
             events,
         )
@@ -79,19 +82,23 @@ class SharedMarketingAgreeViewModelTest {
         runCurrent()
         assertTrue(viewModel.state.value.isAgreed)
 
-        repository.updates.single().complete(Result.failure(NetworkError.Timeout()))
+        repository.updates.single().complete(AppResult.Failure(DataError.Network.TIMEOUT))
         runCurrent()
 
         assertFalse(viewModel.state.value.isAgreed)
         assertEquals(
-            listOf(MarketingAgreeEvent.ShowToast("마케팅 동의 처리에 실패했어요. 잠시 후에 다시 시도해주세요.")),
+            listOf(
+                MarketingAgreeEvent.ShowToast(
+                    UiText.StringResource(R.string.mypage_marketing_update_failed),
+                ),
+            ),
             events,
         )
     }
 
     @Test
     fun `동의 상태를 불러오지 못하면 변경을 요청하지 않는다`() = runTest(testDispatcher) {
-        repository.agreedResult = Result.failure(NetworkError.NoConnection())
+        repository.agreedResult = offline
         val viewModel = SharedMarketingAgreeViewModel(repository)
 
         viewModel.onAction(MarketingAgreeAction.ToggleMarketingAgree)
@@ -137,14 +144,14 @@ class SharedMarketingAgreeViewModelTest {
 
     @Test
     fun `실패한 뒤의 InitialLoad는 다시 요청한다`() = runTest(testDispatcher) {
-        repository.agreedResult = Result.failure(NetworkError.NoConnection())
+        repository.agreedResult = offline
         val viewModel = SharedMarketingAgreeViewModel(repository)
         viewModel.onAction(MarketingAgreeAction.InitialLoad)
         runCurrent()
         assertFalse(viewModel.state.value.isLoaded)
         assertFalse(viewModel.state.value.isLoading)
 
-        repository.agreedResult = Result.success(true)
+        repository.agreedResult = AppResult.Success(true)
         viewModel.onAction(MarketingAgreeAction.InitialLoad)
         runCurrent()
 
@@ -170,10 +177,8 @@ class SharedMarketingAgreeViewModelTest {
     }
 
     /** 변경 요청의 응답 시점을 테스트가 정하는 [UserRepository]입니다. */
-    private class GatedUserRepository : UserRepository by FakeUserRepository(
-        recoverResponse = Result.failure(IllegalStateException("사용하지 않음")),
-    ) {
-        var agreedResult: Result<Boolean> = Result.success(false)
+    private class GatedUserRepository : UserRepository by FakeUserRepository() {
+        var agreedResult: AppResult<Boolean, DataError.Network> = AppResult.Success(false)
 
         /** 동의 상태 조회의 응답을 늦출 때 지정. 완료하면 [agreedResult]가 돌아감 */
         var loadGate: CompletableDeferred<Unit>? = null
@@ -183,15 +188,15 @@ class SharedMarketingAgreeViewModelTest {
             private set
 
         /** 받은 순서대로 쌓인 변경 요청. 완료하면 응답이 돌아감 */
-        val updates = mutableListOf<CompletableDeferred<Result<Unit>>>()
+        val updates = mutableListOf<CompletableDeferred<EmptyResult<DataError.Network>>>()
 
-        override suspend fun checkMarketingTermsAgreed(): Result<Boolean> {
+        override suspend fun checkMarketingTermsAgreed(): AppResult<Boolean, DataError.Network> {
             loadCount++
             loadGate?.await()
             return agreedResult
         }
 
-        override suspend fun updateMarketingTerms(): Result<Unit> =
-            CompletableDeferred<Result<Unit>>().also { updates += it }.await()
+        override suspend fun updateMarketingTerms(): EmptyResult<DataError.Network> =
+            CompletableDeferred<EmptyResult<DataError.Network>>().also { updates += it }.await()
     }
 }

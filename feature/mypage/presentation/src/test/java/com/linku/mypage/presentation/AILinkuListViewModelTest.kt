@@ -5,11 +5,13 @@ import androidx.paging.PagingData
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListUpdateCallback
 import com.linku.core.domain.model.AiArticle
+import com.linku.core.domain.model.AiArticleError
 import com.linku.core.domain.model.AiArticleLink
 import com.linku.core.domain.model.CategoryType
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.repository.AIArticleRepository
 import com.linku.core.domain.repository.FakeLinkuRepository
+import com.linku.core.domain.result.AppResult
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.collectValues
 import com.linku.mypage.domain.usecase.GetAiArticleLinksUseCase
@@ -197,7 +199,7 @@ class AILinkuListViewModelTest {
     @Test
     fun `링크를 삭제하는 동안 다른 삭제를 받지 않고 끝나면 목록에서 빼고 알린다`() = runTest {
         val response = CompletableDeferred<Unit>()
-        linkuRepository.onDeleteLink = { response.await() }
+        linkuRepository.onDeleteLink = { response.await(); AppResult.Success(Unit) }
         repository.linksByCategory = mapOf(
             null to listOf(aiArticleLink(11L, CategoryType.NEWS), aiArticleLink(12L, CategoryType.NEWS)),
         )
@@ -220,7 +222,7 @@ class AILinkuListViewModelTest {
 
     @Test
     fun `링크를 삭제하지 못하면 목록에 두고 알린다`() = runTest {
-        linkuRepository.onDeleteLink = { throw IllegalStateException("삭제 실패") }
+        linkuRepository.onDeleteLink = { offline }
         repository.linksByCategory = mapOf(null to listOf(aiArticleLink(11L, CategoryType.NEWS)))
         val differ = aiArticleLinkDiffer()
         backgroundScope.launch { viewModel.aiArticleLinks.collectLatest(differ::submitData) }
@@ -298,7 +300,7 @@ private class RecordingAIArticleRepository : AIArticleRepository {
     var linksByCategory: Map<CategoryType?, List<AiArticleLink>> = emptyMap()
 
     /** 목록 ViewModel 테스트에서는 상세 조회를 사용하지 않습니다. */
-    override suspend fun getAiArticle(userLinkuId: Long): AiArticle =
+    override suspend fun getAiArticle(userLinkuId: Long): AppResult<AiArticle, AiArticleError> =
         error("AI article detail is not used by this ViewModel test.")
 
     /** 요청 조건을 기록하고 해당 카테고리에 구성된 Paging 데이터를 반환합니다. */

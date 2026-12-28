@@ -1,12 +1,15 @@
 package com.linku.mypage.presentation
 
-import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.model.auth.NicknameCheckState
+import com.linku.core.domain.model.auth.NicknameError
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.collectValues
 import com.linku.core.domain.usecase.FakeAuthRepository
 import com.linku.core.domain.usecase.FakeUserRepository
 import com.linku.core.domain.usecase.UpdateUserRequest
+import com.linku.core.presentation.text.toUiText
 import com.linku.mypage.presentation.action.EditProfileAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -28,10 +31,10 @@ class EditProfileViewModelTest {
     private val original = userInfo(nickname = "링큐", jobId = 1L, purposes = listOf("목적"), interests = listOf("관심사"))
     private val saveRequests = mutableListOf<UpdateUserRequest>()
     private val authRepository = FakeAuthRepository()
-    private val userRepository = FakeUserRepository(onGetUserInfo = { Result.success(original) }).apply {
+    private val userRepository = FakeUserRepository(onGetUserInfo = { AppResult.Success(original) }).apply {
         onUpdateUserInfo = { request ->
             saveRequests += request
-            Result.success(Unit)
+            AppResult.Success(Unit)
         }
     }
 
@@ -66,13 +69,16 @@ class EditProfileViewModelTest {
     fun `중복된 닉네임과 확인하지 못한 경우를 구분한다`() = runTest {
         val viewModel = createViewModel()
 
-        authRepository.checkNicknameResult = Result.failure(ApiError.User.DuplicateNickname("중복"))
+        authRepository.checkNicknameResult = AppResult.Failure(NicknameError.Duplicated)
         enterNickname(viewModel, "중복 이름")
         assertEquals(NicknameCheckState.Duplicated, viewModel.state.value.nicknameCheckState)
 
-        authRepository.checkNicknameResult = Result.failure(IllegalStateException("확인 실패"))
+        authRepository.checkNicknameResult = AppResult.Failure(NicknameError.Data(DataError.Network.NO_INTERNET))
         enterNickname(viewModel, "다른 이름")
-        assertEquals(NicknameCheckState.Error("확인 실패"), viewModel.state.value.nicknameCheckState)
+        assertEquals(
+            NicknameCheckState.Error(DataError.Network.NO_INTERNET),
+            viewModel.state.value.nicknameCheckState,
+        )
     }
 
     @Test
@@ -117,13 +123,20 @@ class EditProfileViewModelTest {
 
     @Test
     fun `저장하지 못하면 이유를 알린다`() = runTest {
-        userRepository.onUpdateUserInfo = { Result.failure(IllegalStateException("저장 실패")) }
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
 
-        viewModel.onAction(EditProfileAction.OnSubmit("새 이름", jobId = 1L))
-        runCurrent()
+        // 확인한 뒤 다른 사용자가 먼저 쓴 닉네임이면 중복을, 그 밖에는 실패의 원인을 알림
+        val errors = listOf(
+            NicknameError.Duplicated,
+            NicknameError.Data(DataError.Network.NO_INTERNET),
+        )
+        errors.forEach { error ->
+            userRepository.onUpdateUserInfo = { AppResult.Failure(error) }
+            viewModel.onAction(EditProfileAction.OnSubmit("새 이름", jobId = 1L))
+            runCurrent()
+        }
 
-        assertEquals(listOf<EditProfileEvent>(EditProfileEvent.SaveFailed("저장 실패")), events)
+        assertEquals(errors.map { EditProfileEvent.SaveFailed(it.toUiText()) }, events)
     }
 }

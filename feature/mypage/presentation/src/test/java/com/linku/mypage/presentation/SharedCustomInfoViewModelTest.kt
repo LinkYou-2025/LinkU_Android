@@ -2,11 +2,16 @@ package com.linku.mypage.presentation
 
 import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.Interest
+import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.Purpose
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.collectValues
 import com.linku.core.domain.usecase.FakeUserRepository
 import com.linku.core.domain.usecase.UpdateUserRequest
+import com.linku.core.presentation.text.UiText
+import com.linku.core.presentation.text.toUiText
 import com.linku.mypage.presentation.action.CustomInfoAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -31,11 +36,11 @@ class SharedCustomInfoViewModelTest {
     private val saveRequests = mutableListOf<UpdateUserRequest>()
 
     /** 사용자 정보 조회가 돌려줄 결과 */
-    private var userInfoResult: Result<UserInfo> = Result.success(savedInfo)
+    private var userInfoResult: AppResult<UserInfo, DataError.Network> = AppResult.Success(savedInfo)
     private val userRepository = FakeUserRepository(onGetUserInfo = { userInfoResult }).apply {
         onUpdateUserInfo = { request ->
             saveRequests += request
-            Result.success(Unit)
+            AppResult.Success(Unit)
         }
     }
 
@@ -84,20 +89,20 @@ class SharedCustomInfoViewModelTest {
 
     @Test
     fun `저장하지 못하면 이유를 알리고 이전 값을 유지한다`() = runTest {
-        userRepository.onUpdateUserInfo = { Result.failure(IllegalStateException("저장 실패")) }
+        userRepository.onUpdateUserInfo = { AppResult.Failure(NicknameError.Data(offline.error)) }
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
 
         viewModel.onAction(CustomInfoAction.OnPurposesSubmit(setOf(Purpose.WORK)))
         runCurrent()
 
-        assertEquals(listOf<CustomInfoEvent>(CustomInfoEvent.SaveFailed("저장 실패")), events)
+        assertEquals(listOf<CustomInfoEvent>(CustomInfoEvent.SaveFailed(offline.error.toUiText())), events)
         assertEquals(savedInfo, viewModel.state.value.userInfo)
     }
 
     @Test
     fun `조회하지 못하면 이유를 남기고 저장을 받지 않는다`() = runTest {
-        userInfoResult = Result.failure(IllegalStateException("조회 실패"))
+        userInfoResult = offline
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
 
@@ -105,7 +110,7 @@ class SharedCustomInfoViewModelTest {
         runCurrent()
 
         assertNull(viewModel.state.value.userInfo)
-        assertEquals("조회 실패", viewModel.state.value.error)
+        assertEquals(offline.error.toUiText(), viewModel.state.value.error)
         assertTrue(events.isEmpty())
         assertTrue(saveRequests.isEmpty())
     }
@@ -115,7 +120,7 @@ class SharedCustomInfoViewModelTest {
         val viewModel = createViewModel(userId = null)
         runCurrent()
 
-        assertEquals("로그인이 필요합니다.", viewModel.state.value.error)
+        assertEquals(UiText.StringResource(R.string.mypage_login_required), viewModel.state.value.error)
         assertEquals(0, userRepository.userInfoRequestCount)
     }
 }

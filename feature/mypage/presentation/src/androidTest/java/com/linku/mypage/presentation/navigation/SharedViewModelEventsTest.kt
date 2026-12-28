@@ -19,10 +19,14 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.Interest
+import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.domain.model.auth.UserSession
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.FakeAlarmRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
 import com.linku.core.domain.testing.unsupported
 import com.linku.core.domain.usecase.FakeUserRepository
 import com.linku.core.navigation.AppNavigator
@@ -34,6 +38,7 @@ import com.linku.core.navigation.key.ServiceQuitKey
 import com.linku.core.navigation.rememberNavigationEntries
 import com.linku.core.navigation.rememberNavigationState
 import com.linku.core.presentation.mvi.ObserveAsEvents
+import com.linku.core.presentation.text.toUiText
 import com.linku.mypage.domain.usecase.LogoutUseCase
 import com.linku.mypage.presentation.CustomInfoEvent
 import com.linku.mypage.presentation.MyPageEvent
@@ -70,7 +75,7 @@ class SharedViewModelEventsTest {
     private val received = mutableListOf<Pair<NavKey, Any>>()
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val userRepository = FakeUserRepository(onGetUserInfo = { Result.success(savedInfo) })
+    private val userRepository = FakeUserRepository(onGetUserInfo = { AppResult.Success(savedInfo) })
     private val viewModelFactory = viewModelFactory {
         initializer { SharedCustomInfoViewModel(userRepository, LoggedInPreference()) }
         initializer {
@@ -115,7 +120,7 @@ class SharedViewModelEventsTest {
 
     @Test
     fun 단계별_저장_결과는_저장을_요청한_화면만_한_번_받는다() {
-        userRepository.onUpdateUserInfo = { Result.success(Unit) }
+        userRepository.onUpdateUserInfo = { AppResult.Success(Unit) }
         open(PurposeSelectionKey)
 
         send(CustomInfoAction.OnPurposesSubmit(setOf(Purpose.WORK)))
@@ -137,7 +142,7 @@ class SharedViewModelEventsTest {
 
     @Test
     fun 저장이_끝나기_전에_이전_화면으로_돌아가면_이전_화면이_실패를_한_번_알린다() {
-        val response = CompletableDeferred<Result<Unit>>()
+        val response = CompletableDeferred<EmptyResult<NicknameError>>()
         userRepository.onUpdateUserInfo = { response.await() }
         open(PurposeSelectionKey)
         open(InterestSelectionKey)
@@ -146,14 +151,14 @@ class SharedViewModelEventsTest {
         goBack()
         assertTrue(received.isEmpty())
 
-        compose.runOnIdle { response.complete(Result.failure(IllegalStateException("저장 실패"))) }
-        assertReceived(PurposeSelectionKey to CustomInfoEvent.SaveFailed("저장 실패"))
+        compose.runOnIdle { response.complete(AppResult.Failure(NicknameError.Duplicated)) }
+        assertReceived(PurposeSelectionKey to CustomInfoEvent.SaveFailed(NicknameError.Duplicated.toUiText()))
     }
 
     @Test
     fun 로그아웃과_탈퇴의_실패는_요청한_화면만_한_번_받는다() {
-        userRepository.onLogout = { Result.failure(IllegalStateException("로그아웃 실패")) }
-        userRepository.onDeleteUser = { Result.failure(IllegalStateException("탈퇴 실패")) }
+        userRepository.onLogout = { AppResult.Failure(DataError.Network.NO_INTERNET) }
+        userRepository.onDeleteUser = { AppResult.Failure(DataError.Network.NO_INTERNET) }
 
         compose.runOnIdle { myPageViewModel.onAction(MyPageAction.OnLogoutConfirm) }
         compose.waitForIdle()

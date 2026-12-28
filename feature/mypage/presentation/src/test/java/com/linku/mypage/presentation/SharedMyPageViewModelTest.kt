@@ -4,6 +4,8 @@ import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.LoginType
 import com.linku.core.domain.model.auth.UserSession
 import com.linku.core.domain.repository.FakeAlarmRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.collectValues
 import com.linku.core.domain.usecase.FakeUserRepository
@@ -29,7 +31,7 @@ class SharedMyPageViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     /** 사용자 정보 조회가 돌려줄 결과 */
-    private var onGetUserInfo: suspend () -> Result<UserInfo> = { Result.success(userInfo()) }
+    private var onGetUserInfo: suspend () -> AppResult<UserInfo, DataError.Network> = { AppResult.Success(userInfo()) }
     private val userRepository = FakeUserRepository(onGetUserInfo = { onGetUserInfo() })
     private val alarmRepository = FakeAlarmRepository()
 
@@ -47,8 +49,8 @@ class SharedMyPageViewModelTest {
     @Test
     fun `첫 화면에 들어오면 사용자 정보와 읽지 않은 알림을 조회한다`() = runTest {
         val response = CompletableDeferred<Unit>()
-        onGetUserInfo = { response.await(); Result.success(userInfo("링큐")) }
-        alarmRepository.unreadResult = Result.success(true)
+        onGetUserInfo = { response.await(); AppResult.Success(userInfo("링큐")) }
+        alarmRepository.unreadResult = AppResult.Success(true)
         val viewModel = createViewModel()
 
         viewModel.onAction(MyPageAction.OnEnter)
@@ -63,28 +65,27 @@ class SharedMyPageViewModelTest {
     }
 
     @Test
-    fun `다시 조회하지 못하면 이전 정보를 두고 이유를 남긴다`() = runTest {
+    fun `다시 조회하지 못하면 이전 정보를 유지한다`() = runTest {
         val viewModel = createViewModel()
         viewModel.onAction(MyPageAction.OnEnter)
         runCurrent()
-        onGetUserInfo = { Result.failure(IllegalStateException("조회 실패")) }
+        onGetUserInfo = { offline }
 
         viewModel.onAction(MyPageAction.OnEnter)
         runCurrent()
 
         assertEquals(userInfo(), viewModel.state.value.userInfo)
-        assertEquals("조회 실패", viewModel.state.value.error)
         assertFalse(viewModel.state.value.isLoading)
     }
 
     @Test
-    fun `로그인하지 않았으면 조회하지 않고 이유만 남긴다`() = runTest {
+    fun `로그인하지 않았으면 조회하지 않는다`() = runTest {
         val viewModel = createViewModel(MyPageAuthPreference(userId = null))
 
         viewModel.onAction(MyPageAction.OnEnter)
         runCurrent()
 
-        assertEquals("로그인이 필요합니다.", viewModel.state.value.error)
+        assertNull(viewModel.state.value.userInfo)
         assertEquals(0, userRepository.userInfoRequestCount)
     }
 
@@ -132,23 +133,23 @@ class SharedMyPageViewModelTest {
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
 
-        userRepository.onLogout = { Result.failure(IllegalStateException()) }
+        userRepository.onLogout = { offline }
         viewModel.onAction(MyPageAction.OnLogoutConfirm)
         runCurrent()
-        assertEquals(listOf(MyPageEvent.LogoutFailed("로그아웃에 실패했습니다.")), events)
+        assertEquals(listOf<MyPageEvent>(MyPageEvent.LogoutFailed), events)
 
-        userRepository.onLogout = { Result.success(Unit) }
+        userRepository.onLogout = { AppResult.Success(Unit) }
         viewModel.onAction(MyPageAction.OnLogoutConfirm)
         runCurrent()
         assertEquals(1, events.size)
     }
 
     @Test
-    fun `탈퇴 사유를 보내고 실패하면 이유와 함께 알린다`() = runTest {
+    fun `탈퇴 사유를 보내고 실패하면 한 번 알린다`() = runTest {
         val reasons = mutableListOf<String>()
         userRepository.onDeleteUser = { reason ->
             reasons += reason
-            Result.failure(IllegalStateException("서버 오류"))
+            offline
         }
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
@@ -156,12 +157,9 @@ class SharedMyPageViewModelTest {
         viewModel.onAction(MyPageAction.OnWithdrawalConfirm("자주 쓰지 않아요"))
         runCurrent()
         assertEquals(listOf("자주 쓰지 않아요"), reasons)
-        assertEquals(
-            listOf(MyPageEvent.WithdrawalFailed("회원 탈퇴에 실패했습니다: 서버 오류")),
-            events,
-        )
+        assertEquals(listOf<MyPageEvent>(MyPageEvent.WithdrawalFailed), events)
 
-        userRepository.onDeleteUser = { Result.success(Unit) }
+        userRepository.onDeleteUser = { AppResult.Success(Unit) }
         viewModel.onAction(MyPageAction.OnWithdrawalConfirm("자주 쓰지 않아요"))
         runCurrent()
         assertEquals(1, events.size)

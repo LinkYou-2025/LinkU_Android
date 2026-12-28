@@ -4,15 +4,18 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ApplicationInfo
 import androidx.paging.PagingData
-import com.linku.core.domain.error.NetworkError
 import com.linku.core.domain.model.alarm.AlarmDetail
 import com.linku.core.domain.model.alarm.AlarmSetting
 import com.linku.core.domain.model.alarm.AlarmSummary
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.domain.preference.NotificationPreference
 import com.linku.core.domain.repository.AlarmRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
 import com.linku.core.domain.usecase.FirstPushAlarmAllowedUseCase
 import com.linku.core.domain.usecase.unused
+import com.linku.core.presentation.text.toUiText
 import com.linku.mypage.presentation.action.ToggleAll
 import com.linku.mypage.presentation.action.ToggleFolder
 import com.linku.mypage.presentation.action.ToggleLink
@@ -65,14 +68,14 @@ class SharedNotificationViewModelTest {
         assertEquals(listOf(AlarmType.LINK), repository.requestedTypes)
         assertEquals(ALL_ENABLED.copy(isLinkEnabled = false), viewModel.state.value.alarmToggleUiState)
 
-        repository.updates[0].complete(Result.success(ALL_ENABLED.copy(isLinkEnabled = false)))
+        repository.updates[0].complete(AppResult.Success(ALL_ENABLED.copy(isLinkEnabled = false)))
         runCurrent()
         assertEquals(listOf(AlarmType.LINK, AlarmType.FOLDER), repository.requestedTypes)
 
         val finalSetting = ALL_ENABLED.copy(isLinkEnabled = false, isFolderEnabled = false)
         assertEquals(finalSetting, viewModel.state.value.alarmToggleUiState)
 
-        repository.updates[1].complete(Result.success(finalSetting))
+        repository.updates[1].complete(AppResult.Success(finalSetting))
         runCurrent()
         assertEquals(finalSetting, viewModel.state.value.alarmToggleUiState)
     }
@@ -81,15 +84,15 @@ class SharedNotificationViewModelTest {
     fun `저장에 실패하면 이전 값으로 되돌리고 알린다`() = runTest(testDispatcher) {
         val viewModel = loadedViewModel()
         val events = collectEvents(viewModel)
-        val error = NetworkError.Timeout()
+        val error = DataError.Network.TIMEOUT
 
         viewModel.onAction(ToggleLink(enabled = false))
         runCurrent()
-        repository.updates.single().complete(Result.failure(error))
+        repository.updates.single().complete(AppResult.Failure(error))
         runCurrent()
 
         assertEquals(ALL_ENABLED, viewModel.state.value.alarmToggleUiState)
-        assertEquals(listOf(NotificationEvent.ShowToast(error.displayMessage)), events)
+        assertEquals(listOf(NotificationEvent.ShowToast(error.toUiText())), events)
     }
 
     @Test
@@ -99,7 +102,7 @@ class SharedNotificationViewModelTest {
         viewModel.onAction(ToggleLink(enabled = false))
         viewModel.onAction(ToggleFolder(enabled = false))
         runCurrent()
-        repository.updates[0].complete(Result.failure(NetworkError.Timeout()))
+        repository.updates[0].complete(AppResult.Failure(DataError.Network.TIMEOUT))
         runCurrent()
 
         // 되돌린 값을 기준으로 다음 변경을 반영함
@@ -147,22 +150,22 @@ class SharedNotificationViewModelTest {
         val requestedTypes = mutableListOf<AlarmType>()
 
         /** 받은 순서대로 쌓인 저장 요청. 완료하면 응답이 돌아감 */
-        val updates = mutableListOf<CompletableDeferred<Result<AlarmSetting>>>()
+        val updates = mutableListOf<CompletableDeferred<AppResult<AlarmSetting, DataError.Network>>>()
 
-        override suspend fun getAlarmSetting(): Result<AlarmSetting> = Result.success(setting)
+        override suspend fun getAlarmSetting(): AppResult<AlarmSetting, DataError.Network> = AppResult.Success(setting)
 
-        override suspend fun updateAlarmSetting(type: AlarmType): Result<AlarmSetting> {
+        override suspend fun updateAlarmSetting(type: AlarmType): AppResult<AlarmSetting, DataError.Network> {
             requestedTypes += type
-            return CompletableDeferred<Result<AlarmSetting>>().also { updates += it }.await()
+            return CompletableDeferred<AppResult<AlarmSetting, DataError.Network>>().also { updates += it }.await()
         }
 
         override fun getAlarms(type: AlarmType): Flow<PagingData<AlarmSummary>> = unused()
-        override suspend fun getFCMTokenFromFCM(): Result<String> = unused()
-        override suspend fun registerFCMToken(token: String): Result<Unit> = unused()
-        override suspend fun getAlarmDetail(alarmId: Long): Result<AlarmDetail> = unused()
-        override suspend fun readAlarm(alarmId: Long): Result<Unit> = unused()
-        override suspend fun getUnreadAlarmExists(): Result<Boolean> = unused()
-        override suspend fun deleteFcmToken(token: String): Result<Unit> = unused()
+        override suspend fun getFCMTokenFromFCM(): AppResult<String, DataError.Network> = unused()
+        override suspend fun registerFCMToken(token: String): EmptyResult<DataError.Network> = unused()
+        override suspend fun getAlarmDetail(alarmId: Long): AppResult<AlarmDetail, DataError.Network> = unused()
+        override suspend fun readAlarm(alarmId: Long): EmptyResult<DataError.Network> = unused()
+        override suspend fun getUnreadAlarmExists(): AppResult<Boolean, DataError.Network> = unused()
+        override suspend fun deleteFcmToken(token: String): EmptyResult<DataError.Network> = unused()
     }
 
     /** FCM 토큰을 아직 등록하지 않은 사용자의 [NotificationPreference]입니다. */
