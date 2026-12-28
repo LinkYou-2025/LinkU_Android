@@ -49,20 +49,12 @@ dependencies {
     testImplementation(testFixtures(project(":core:domain")))
     androidTestImplementation(testFixtures(project(":core:domain")))
 
-    implementation(libs.androidx.appcompat)
-    implementation(libs.material)
-    implementation(libs.androidx.tools.core)
     implementation(libs.androidx.lifecycle.runtime.compose)
     androidTestImplementation(libs.androidx.ui.test.android)
     androidTestImplementation(libs.androidx.compose.testing)
     androidTestImplementation(libs.androidx.navigation3.ui)
     androidTestImplementation(libs.hilt.android.testing)
     kspAndroidTest(libs.hilt.compiler)
-
-    implementation(libs.androidx.browser)
-
-    // SharedPreference
-    implementation(libs.preference.ktx)
 
     // Kakao
     implementation(libs.v2.common)
@@ -73,9 +65,6 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.google.identity.googleid)
-
-    implementation(libs.androidx.security.crypto)
-    implementation(libs.androidx.fragment.ktx)
 
     implementation(libs.kotlinx.coroutines.android)
 }
