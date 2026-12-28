@@ -4,12 +4,14 @@ import com.linku.core.domain.model.alarm.AlarmSummary
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.domain.preference.FakeNotificationPreference
 import com.linku.core.domain.repository.FakeAlarmRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.collectValues
 import com.linku.home.presentation.model.AlarmAction
 import com.linku.home.presentation.model.AlarmEvent
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -37,7 +39,7 @@ class AlarmViewModelTest {
 
     @Test
     fun `알림을 누르면 응답을 기다리지 않고 읽음으로 표시하고 이동한다`() = runTest {
-        alarmRepository.onReadAlarm = { CompletableDeferred<Result<Unit>>().await() }
+        alarmRepository.onReadAlarm = { awaitCancellation() }
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
 
@@ -52,7 +54,7 @@ class AlarmViewModelTest {
     @Test
     fun `읽음으로 바꾸지 못하면 그 알림의 표시만 되돌린다`() = runTest {
         alarmRepository.onReadAlarm = { alarmId ->
-            if (alarmId == 1L) Result.failure(IllegalStateException()) else Result.success(Unit)
+            if (alarmId == 1L) AppResult.Failure(DataError.Network.NO_INTERNET) else AppResult.Success(Unit)
         }
         val viewModel = createViewModel()
 

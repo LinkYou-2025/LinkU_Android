@@ -12,6 +12,8 @@ import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.FakeAlarmRepository
 import com.linku.core.domain.repository.FakeLinkuRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.collectValues
 import com.linku.core.domain.testing.unsupported
@@ -21,6 +23,7 @@ import com.linku.home.presentation.model.RecentLinksLoadStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -43,8 +46,8 @@ class HomeViewModelTest {
 
     /** 사용자가 저장한 링크 수 */
     private var myLinkCount = 10L
-    private val linkuRepository = FakeLinkuRepository().apply { onGetRecentLinks = { emptyList() } }
-    private val userRepository = FakeUserRepository(onGetUserInfo = { Result.success(userInfo(myLinkCount)) })
+    private val linkuRepository = FakeLinkuRepository().apply { onGetRecentLinks = { AppResult.Success(emptyList()) } }
+    private val userRepository = FakeUserRepository(onGetUserInfo = { AppResult.Success(userInfo(myLinkCount)) })
     private val authPreference = ClipboardAuthPreference()
     private val alarmRepository = FakeAlarmRepository()
     private val analyticsLogger = RecordingAnalyticsLogger()
@@ -59,7 +62,7 @@ class HomeViewModelTest {
 
     /** 최근 링크를 불러온 홈을 준비합니다. */
     private fun TestScope.createLoadedViewModel(vararg links: LinkSimpleInfo): HomeViewModel {
-        linkuRepository.onGetRecentLinks = { links.toList() }
+        linkuRepository.onGetRecentLinks = { AppResult.Success(links.toList()) }
         return createViewModel().also { viewModel ->
             viewModel.onAction(HomeAction.OnResume)
             runCurrent()
@@ -71,7 +74,7 @@ class HomeViewModelTest {
     @Test
     fun `화면이 보이면 최근 링크와 사용자 정보를 불러온다`() = runTest {
         val response = CompletableDeferred<Unit>()
-        linkuRepository.onGetRecentLinks = { response.await(); listOf(link(1L)) }
+        linkuRepository.onGetRecentLinks = { response.await(); AppResult.Success(listOf(link(1L))) }
         val viewModel = createViewModel()
 
         viewModel.onAction(HomeAction.OnResume)
@@ -95,13 +98,13 @@ class HomeViewModelTest {
 
     @Test
     fun `처음 불러오지 못하면 오류로 보이고 다시 시도하면 불러온다`() = runTest {
-        linkuRepository.onGetRecentLinks = { throw IllegalStateException("조회 실패") }
+        linkuRepository.onGetRecentLinks = { offline }
         val viewModel = createViewModel()
         viewModel.onAction(HomeAction.OnResume)
         runCurrent()
         assertTrue(viewModel.state.value.recentLinks.isInitialError)
 
-        linkuRepository.onGetRecentLinks = { listOf(link(1L)) }
+        linkuRepository.onGetRecentLinks = { AppResult.Success(listOf(link(1L))) }
         viewModel.onAction(HomeAction.OnRecentLinksRetry)
         runCurrent()
         assertEquals(listOf(link(1L)), viewModel.state.value.recentLinks.links)
@@ -110,7 +113,7 @@ class HomeViewModelTest {
     @Test
     fun `다시 불러오지 못해도 보이던 링크를 유지한다`() = runTest {
         val viewModel = createLoadedViewModel(link(1L))
-        linkuRepository.onGetRecentLinks = { throw IllegalStateException("조회 실패") }
+        linkuRepository.onGetRecentLinks = { offline }
 
         viewModel.onAction(HomeAction.OnResume)
         runCurrent()
@@ -124,7 +127,7 @@ class HomeViewModelTest {
     @Test
     fun `링크가 삭제되면 응답을 기다리지 않고 목록에서 빼고 저장한 링크 수를 다시 조회한다`() = runTest {
         val viewModel = createLoadedViewModel(link(1L), link(2L))
-        linkuRepository.onGetRecentLinks = { CompletableDeferred<List<LinkSimpleInfo>>().await() }
+        linkuRepository.onGetRecentLinks = { awaitCancellation() }
         myLinkCount = 2L
 
         linkuRepository.linkChanges.emit(LinkChange.Deleted(1L))
@@ -141,14 +144,14 @@ class HomeViewModelTest {
         linkuRepository.onGetRecentLinks = {
             // 취소를 받지 못하고 뒤늦게 끝나는 응답
             withContext(NonCancellable) { oldResponse.await() }
-            listOf(link(1L), link(2L))
+            AppResult.Success(listOf(link(1L), link(2L)))
         }
         val viewModel = createViewModel()
         viewModel.onAction(HomeAction.OnResume)
         runCurrent()
 
         // 서버가 삭제하기 전의 목록을 돌려주는 경우도 함께 확인
-        linkuRepository.onGetRecentLinks = { listOf(link(1L), link(2L)) }
+        linkuRepository.onGetRecentLinks = { AppResult.Success(listOf(link(1L), link(2L))) }
         linkuRepository.linkChanges.emit(LinkChange.Deleted(1L))
         runCurrent()
         assertEquals(listOf(link(2L)), viewModel.state.value.recentLinks.links)
@@ -163,7 +166,7 @@ class HomeViewModelTest {
     fun `링크가 수정되면 최근 링크를 다시 불러온다`() = runTest {
         val viewModel = createLoadedViewModel(link(1L))
         val edited = link(1L).copy(title = "바꾼 제목")
-        linkuRepository.onGetRecentLinks = { listOf(edited) }
+        linkuRepository.onGetRecentLinks = { AppResult.Success(listOf(edited)) }
 
         linkuRepository.linkChanges.emit(LinkChange.Updated(1L))
         runCurrent()
@@ -178,7 +181,7 @@ class HomeViewModelTest {
         val viewModel = createLoadedViewModel(link(1L), link(2L))
         val events = collectValues(viewModel.events)
         val response = CompletableDeferred<Unit>()
-        linkuRepository.onDeleteLink = { response.await() }
+        linkuRepository.onDeleteLink = { response.await(); AppResult.Success(Unit) }
 
         viewModel.onAction(HomeAction.OnLinkDelete(1L))
         viewModel.onAction(HomeAction.OnLinkDelete(2L))
@@ -197,7 +200,7 @@ class HomeViewModelTest {
     fun `링크를 삭제하지 못하면 목록에 두고 알린다`() = runTest {
         val viewModel = createLoadedViewModel(link(1L))
         val events = collectValues(viewModel.events)
-        linkuRepository.onDeleteLink = { throw IllegalStateException("삭제 실패") }
+        linkuRepository.onDeleteLink = { offline }
 
         viewModel.onAction(HomeAction.OnLinkDelete(1L))
         runCurrent()
@@ -268,13 +271,13 @@ class HomeViewModelTest {
 
     @Test
     fun `홈에 들어오면 읽지 않은 알림을 확인하고 실패하면 이전 표시를 유지한다`() = runTest {
-        alarmRepository.unreadResult = Result.success(true)
+        alarmRepository.unreadResult = AppResult.Success(true)
         val viewModel = createViewModel()
         viewModel.onAction(HomeAction.OnEnter)
         runCurrent()
         assertTrue(viewModel.state.value.hasUnreadAlarm)
 
-        alarmRepository.unreadResult = Result.failure(IllegalStateException())
+        alarmRepository.unreadResult = offline
         viewModel.onAction(HomeAction.OnEnter)
         runCurrent()
         assertTrue(viewModel.state.value.hasUnreadAlarm)
@@ -351,7 +354,7 @@ class HomeViewModelTest {
     )
 
     private fun recommendations(vararg links: LinkSimpleInfo) =
-        RecommendationPage(items = links.toList(), nextCursor = null, hasNext = false)
+        AppResult.Success(RecommendationPage(items = links.toList(), nextCursor = null, hasNext = false))
 
     private fun userInfo(myLinku: Long) = UserInfo(
         nickname = "닉네임",
@@ -384,6 +387,7 @@ class HomeViewModelTest {
     }
 
     private companion object {
+        val offline = AppResult.Failure(DataError.Network.NO_INTERNET)
         const val JOB_ID = 3L
         const val EMOTION_ID = 1L
         const val SITUATION_ID = 1L
