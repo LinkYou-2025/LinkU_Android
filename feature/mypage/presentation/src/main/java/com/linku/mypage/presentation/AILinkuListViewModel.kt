@@ -9,12 +9,13 @@ import com.linku.core.domain.model.AiArticleLink
 import com.linku.core.domain.model.CategoryType
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.repository.LinkuRepository
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.mypage.domain.usecase.GetAiArticleLinksUseCase
 import com.linku.mypage.presentation.action.AILinkuListAction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
  * AI 요약이 생성된 링크를 선택한 카테고리 기준으로 제공합니다.
@@ -106,17 +106,10 @@ internal class AILinkuListViewModel @Inject constructor(
         updateState { copy(deletingLinkId = userLinkuId) }
 
         viewModelScope.launch {
-            try {
-                linkuRepository.deleteLink(userLinkuId)
-                sendEvent(AILinkuListEvent.LinkDeleted)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag("AILinkuListViewModel").e(e, "링크 삭제 실패")
-                sendEvent(AILinkuListEvent.LinkDeleteFailed)
-            } finally {
-                updateState { copy(deletingLinkId = null) }
-            }
+            linkuRepository.deleteLink(userLinkuId)
+                .onSuccess { sendEvent(AILinkuListEvent.LinkDeleted) }
+                .onFailure { sendEvent(AILinkuListEvent.LinkDeleteFailed) }
+            updateState { copy(deletingLinkId = null) }
         }
     }
 

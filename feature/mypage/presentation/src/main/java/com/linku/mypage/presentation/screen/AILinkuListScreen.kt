@@ -75,7 +75,6 @@ import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.linku.core.domain.error.AppError
 import com.linku.core.domain.model.AiArticleLink
 import com.linku.core.domain.model.CategoryType
 import com.linku.core.designsystem.R as DesignR
@@ -85,7 +84,10 @@ import com.linku.core.designsystem.preset.AILinkuFilterStyle
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.component.TimedCustomToastMessage
+import com.linku.core.domain.result.AppErrorException
+import com.linku.core.domain.result.DataError
 import com.linku.core.presentation.mvi.ObserveAsEvents
+import com.linku.core.presentation.text.toUiText
 import com.linku.mypage.presentation.AILinkuListEvent
 import com.linku.mypage.presentation.AILinkuListState
 import com.linku.mypage.presentation.AILinkuListViewModel
@@ -636,14 +638,12 @@ private fun BoxScope.AILinkuPagingContent(
         }
 
         refreshState is LoadState.Error && links.itemCount == 0 -> {
-            val fallbackMessage = stringResource(R.string.ai_linku_load_error)
-            val message = (refreshState.error as? AppError)
-                ?.displayMessage
-                ?.takeIf { it.isNotBlank() }
-                ?: fallbackMessage
+            // 저장소가 담지 않은 예외이면 이 화면의 기본 문구로 안내
+            val error = (refreshState.error as? AppErrorException)?.error as? DataError
 
             AILinkuErrorContent(
-                message = message,
+                message = error?.toUiText()?.asString()
+                    ?: stringResource(R.string.ai_linku_load_error),
                 onRetry = links::retry,
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -1043,9 +1043,11 @@ private fun PreviewAILinkuList() {
     )
 }
 
-/** 첫 페이지를 불러오지 못한 상태를 확인하는 프리뷰입니다. */
+/** 네트워크가 끊겨 첫 페이지를 불러오지 못한 상태를 확인하는 프리뷰입니다. */
 @Preview(showBackground = true)
 @Composable
 private fun PreviewAILinkuRefreshError() {
-    AILinkuListPreview(refresh = LoadState.Error(IllegalStateException()))
+    AILinkuListPreview(
+        refresh = LoadState.Error(AppErrorException(DataError.Network.NO_INTERNET)),
+    )
 }
