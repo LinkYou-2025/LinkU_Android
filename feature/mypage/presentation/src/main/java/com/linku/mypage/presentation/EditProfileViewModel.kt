@@ -1,14 +1,17 @@
 package com.linku.mypage.presentation
 
 import androidx.lifecycle.viewModelScope
-import com.linku.core.domain.error.ApiError
-import com.linku.core.domain.error.AppError
 import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.NicknameCheckState
+import com.linku.core.domain.model.auth.NicknameError
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.AuthRepository
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
+import com.linku.core.presentation.text.toUiText
 import com.linku.mypage.presentation.action.EditProfileAction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
@@ -19,7 +22,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import timber.log.Timber
 
 /**
  * 프로필 수정 화면에서 닉네임과 직업을 바꾸는 ViewModel입니다.
@@ -63,20 +65,19 @@ internal class EditProfileViewModel @Inject constructor(
         viewModelScope.launch {
             val id = authPreference.getUserId()
             if (id == null || id <= 0L) {
-                updateState { EditProfileState(error = "로그인이 필요합니다.") }
+                updateState { EditProfileState(error = UiText.StringResource(R.string.mypage_login_required)) }
                 return@launch
             }
 
             updateState { copy(isLoading = true, error = null) }
 
-            userRepository.getUserInfo(id).fold(
-                onSuccess = { info ->
+            userRepository.getUserInfo(id)
+                .onSuccess { info ->
                     updateState { copy(isLoading = false, userInfo = info, error = null) }
-                },
-                onFailure = { e ->
-                    updateState { copy(isLoading = false, error = e.toAppError().displayMessage) }
                 }
-            )
+                .onFailure { error ->
+                    updateState { copy(isLoading = false, error = error.toUiText()) }
+                }
         }
     }
 
@@ -96,19 +97,17 @@ internal class EditProfileViewModel @Inject constructor(
     private suspend fun checkNickname(nickname: String) {
         updateState { copy(nicknameCheckState = NicknameCheckState.Checking) }
 
-        authRepository.checkNickname(nickname).fold(
-            onSuccess = {
+        authRepository.checkNickname(nickname)
+            .onSuccess {
                 updateState { copy(nicknameCheckState = NicknameCheckState.Available) }
-            },
-            onFailure = { exception ->
-                val nextState = when (val appError = exception.toAppError()) {
-                    is ApiError.User.DuplicateNickname -> NicknameCheckState.Duplicated
-                    else -> NicknameCheckState.Error(appError.displayMessage)
+            }
+            .onFailure { error ->
+                val nextState = when (error) {
+                    NicknameError.Duplicated -> NicknameCheckState.Duplicated
+                    is NicknameError.Data -> NicknameCheckState.Error(error.error)
                 }
                 updateState { copy(nicknameCheckState = nextState) }
-                Timber.tag("EditProfileViewModel").e(exception, "닉네임 중복 체크 실패")
             }
-        )
     }
 
     /**
@@ -131,16 +130,12 @@ internal class EditProfileViewModel @Inject constructor(
                 jobId = jobId,
                 purposes = original.purposes,
                 interests = original.interests
-            ).fold(
-                onSuccess = { sendEvent(EditProfileEvent.Saved) },
-                onFailure = { e -> sendEvent(EditProfileEvent.SaveFailed(e.toAppError().displayMessage)) }
             )
+                .onSuccess { sendEvent(EditProfileEvent.Saved) }
+                // 확인한 뒤 다른 사용자가 먼저 쓴 닉네임이면 중복을 알림
+                .onFailure { error -> sendEvent(EditProfileEvent.SaveFailed(error.toUiText())) }
         }
     }
-
-    /** 화면에 표시할 문구가 있는 오류로 바꿉니다. */
-    private fun Throwable.toAppError(): AppError =
-        this as? AppError ?: ApiError.Unknown(message ?: "알 수 없는 오류가 발생했습니다.")
 
     private companion object {
         const val NICKNAME_DEBOUNCE_TIME = 500L
@@ -152,13 +147,13 @@ internal class EditProfileViewModel @Inject constructor(
  *
  * @property isLoading 사용자 정보를 조회하는 중인지 여부
  * @property userInfo 수정하기 전의 사용자 정보. 아직 받지 못했으면 `null`
- * @property error 조회에 실패한 이유. 실패하지 않았으면 `null`
+ * @property error 조회에 실패한 이유를 알리는 문구. 실패하지 않았으면 `null`
  * @property nicknameCheckState 입력한 닉네임의 중복 확인 결과
  */
 internal data class EditProfileState(
     val isLoading: Boolean = false,
     val userInfo: UserInfo? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     val nicknameCheckState: NicknameCheckState = NicknameCheckState.Idle,
 )
 
@@ -173,5 +168,5 @@ internal sealed interface EditProfileEvent {
      *
      * @property message 토스트로 표시할 문구
      */
-    data class SaveFailed(val message: String) : EditProfileEvent
+    data class SaveFailed(val message: UiText) : EditProfileEvent
 }

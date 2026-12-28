@@ -1,9 +1,12 @@
 package com.linku.mypage.presentation
 
 import androidx.lifecycle.viewModelScope
-import com.linku.core.domain.error.AppError
 import com.linku.core.domain.model.alarm.AlarmSetting
 import com.linku.core.domain.repository.AlarmRepository
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
+import com.linku.core.presentation.text.UiText
+import com.linku.core.presentation.text.toUiText
 import com.linku.mypage.presentation.system.PermissionChecker
 import com.linku.core.domain.usecase.FirstPushAlarmAllowedUseCase
 import com.linku.core.domain.preference.NotificationPreference
@@ -100,23 +103,18 @@ internal class SharedNotificationViewModel @Inject constructor(
     // 성공 시 FCM 토큰을 등록 완료 상태로 저장하고 알림 설정을 갱신
     // 실패 시 에러 메시지를 토스트로 노출
     private suspend fun handleConfirmFirstPushPermission() {
-        firstPushAlarmAllowedUseCase().fold(
-            onSuccess = {
+        firstPushAlarmAllowedUseCase()
+            .onSuccess {
                 loadAlarmSetting()
                 sendEvent(
-                    NotificationEvent.ShowToast("푸시 알림이 설정되었어요.")
-                )
-
-            },
-            onFailure = { throwable ->
-                sendEvent(
-                    NotificationEvent.ShowToast(
-                        (throwable as? AppError)?.displayMessage
-                            ?: "푸시 알림 설정에 실패했어요. 잠시 후에 다시 시도해주세요."
-                    )
+                    NotificationEvent.ShowToast(UiText.StringResource(R.string.mypage_push_alarm_enabled))
                 )
             }
-        )
+            .onFailure {
+                sendEvent(
+                    NotificationEvent.ShowToast(UiText.StringResource(R.string.mypage_push_alarm_failed))
+                )
+            }
     }
 
     private suspend fun optimisticUpdate(
@@ -140,23 +138,21 @@ internal class SharedNotificationViewModel @Inject constructor(
         }
 
         // 서버 응답 최종반영
-        alarmRepository.updateAlarmSetting(action.alarmType).fold(
-            onSuccess = { setting ->
+        alarmRepository.updateAlarmSetting(action.alarmType)
+            .onSuccess { setting ->
                 updateState {
                     copy(alarmToggleUiState = setting)
                 }
-            },
-            onFailure = { throwable ->
+            }
+            .onFailure { error ->
                 updateState {
                     copy(
                         alarmToggleUiState = previous.alarmToggleUiState
                     )
                 }
 
-                val message = (throwable as AppError).displayMessage
-                sendEvent(NotificationEvent.ShowToast(message))
+                sendEvent(NotificationEvent.ShowToast(error.toUiText()))
             }
-        )
     }
 
     // 화면 진입 시 초기 알람 설정 상태를 load
@@ -170,18 +166,15 @@ internal class SharedNotificationViewModel @Inject constructor(
             }
 
             alarmRepository.getAlarmSetting()
-                .fold(
-                    onSuccess = { setting ->
-                        updateState { copy(isLoading = false, alarmToggleUiState = setting) }
-                    },
-                    onFailure = { throwable ->
-                        updateState { copy(isLoading = false) }
+                .onSuccess { setting ->
+                    updateState { copy(isLoading = false, alarmToggleUiState = setting) }
+                }
+                .onFailure { error ->
+                    updateState { copy(isLoading = false) }
 
-                        // 토스트 메세지 발행
-                        val message = (throwable as AppError).displayMessage
-                        sendEvent(NotificationEvent.ShowToast(message))
-                    }
-                )
+                    // 토스트 메세지 발행
+                    sendEvent(NotificationEvent.ShowToast(error.toUiText()))
+                }
         }
     }
 
@@ -190,7 +183,7 @@ internal class SharedNotificationViewModel @Inject constructor(
 /** 알림 설정 화면에서 한 번만 처리할 이벤트입니다. */
 internal sealed interface NotificationEvent {
     /** 처리 결과를 토스트로 알림 */
-    data class ShowToast(val message: String) : NotificationEvent
+    data class ShowToast(val message: UiText) : NotificationEvent
 
     /** FCM 토큰이 등록되지 않아 푸시 알림 수신 동의 다이얼로그를 표시 */
     data object ShowPushAlarmDialog : NotificationEvent

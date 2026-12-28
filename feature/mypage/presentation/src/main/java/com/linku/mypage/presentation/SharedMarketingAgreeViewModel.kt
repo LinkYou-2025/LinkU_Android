@@ -2,14 +2,16 @@ package com.linku.mypage.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
 import com.linku.mypage.presentation.action.MarketingAgreeAction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import timber.log.Timber
 
 /**
  * 마케팅 수신 동의 상태를 조회하고 바꾸는 ViewModel입니다.
@@ -56,20 +58,18 @@ internal class SharedMarketingAgreeViewModel @Inject constructor(
     private suspend fun loadMarketingStatus() {
         updateState { copy(isLoading = true) }
 
-        userRepository.checkMarketingTermsAgreed().fold(
-            onSuccess = { isAgreed ->
+        userRepository.checkMarketingTermsAgreed()
+            .onSuccess { isAgreed ->
                 updateState {
                     copy(isLoading = false, isLoaded = true, isAgreed = isAgreed)
                 }
-            },
-            onFailure = { throwable ->
+            }
+            .onFailure {
                 updateState { copy(isLoading = false, isLoaded = false) }
-                Timber.tag("SharedMarketingAgreeViewModel").e(throwable, "마케팅 동의 상태 조회 실패")
                 sendEvent(
-                    MarketingAgreeEvent.LoadFailed("마케팅 동의 상태를 불러오지 못했어요.")
+                    MarketingAgreeEvent.LoadFailed(UiText.StringResource(R.string.mypage_marketing_load_failed))
                 )
             }
-        )
     }
 
     private suspend fun toggleMarketingAgree() {
@@ -84,19 +84,18 @@ internal class SharedMarketingAgreeViewModel @Inject constructor(
 
         updateState { copy(isAgreed = toggled) }
 
-        userRepository.updateMarketingTerms().fold(
-            onSuccess = {
-                val message = if (toggled) "마케팅 동의가 선택되었습니다." else "마케팅 동의가 해지되었습니다."
-                sendEvent(MarketingAgreeEvent.ShowToast(message))
-            },
-            onFailure = { throwable ->
+        userRepository.updateMarketingTerms()
+            .onSuccess {
+                val messageRes =
+                    if (toggled) R.string.mypage_marketing_agreed else R.string.mypage_marketing_revoked
+                sendEvent(MarketingAgreeEvent.ShowToast(UiText.StringResource(messageRes)))
+            }
+            .onFailure {
                 updateState { copy(isAgreed = previous) }
-                Timber.tag("SharedMarketingAgreeViewModel").e(throwable, "마케팅 동의 업데이트 실패")
                 sendEvent(
-                    MarketingAgreeEvent.ShowToast("마케팅 동의 처리에 실패했어요. 잠시 후에 다시 시도해주세요.")
+                    MarketingAgreeEvent.ShowToast(UiText.StringResource(R.string.mypage_marketing_update_failed))
                 )
             }
-        )
     }
 }
 
@@ -116,8 +115,8 @@ internal data class MarketingAgreeState(
 /** 마케팅 수신 동의 화면에서 한 번만 처리할 이벤트입니다. */
 internal sealed interface MarketingAgreeEvent {
     /** 저장 결과를 토스트로 알림 */
-    data class ShowToast(val message: String) : MarketingAgreeEvent
+    data class ShowToast(val message: UiText) : MarketingAgreeEvent
 
     /** 조회 실패를 알림. 동의 화면을 열 때 다시 조회하므로 첫 화면에서는 알리지 않음 */
-    data class LoadFailed(val message: String) : MarketingAgreeEvent
+    data class LoadFailed(val message: UiText) : MarketingAgreeEvent
 }

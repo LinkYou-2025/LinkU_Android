@@ -56,6 +56,7 @@ import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.theme.LocalFontTheme
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.theme.linkuColors
+import com.linku.core.presentation.text.toUiText
 
 @Composable
 internal fun EditProfileScreen(
@@ -115,7 +116,7 @@ internal fun EditProfileScreen(
         when (val checkState = nicknameCheckState) {
             is NicknameCheckState.Checking -> "사용 가능한 닉네임인지 확인 중이에요."
             is NicknameCheckState.Duplicated -> "이미 존재하는 닉네임이예요."
-            is NicknameCheckState.Error -> checkState.message
+            is NicknameCheckState.Error -> checkState.error.toUiText().asString()
             else -> null
         }
     } else {

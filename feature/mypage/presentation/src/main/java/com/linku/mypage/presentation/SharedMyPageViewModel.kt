@@ -6,6 +6,8 @@ import com.linku.core.domain.model.auth.UserSession
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.AlarmRepository
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.mypage.domain.usecase.LogoutUseCase
 import com.linku.mypage.presentation.action.MyPageAction
@@ -13,7 +15,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import timber.log.Timber
 
 /**
  * 마이페이지 첫 화면과 계정, 탈퇴 화면이 함께 쓰는 사용자 정보를 관리하는 ViewModel입니다.
@@ -82,20 +83,15 @@ internal class SharedMyPageViewModel @Inject constructor(
         viewModelScope.launch {
             val id = authPreference.getUserId()
             if (id == null || id <= 0L) {
-                updateState { MyPageState(session = session, error = "로그인이 필요합니다.") }
+                updateState { MyPageState(session = session) }
                 return@launch
             }
 
-            updateState { copy(isLoading = true, error = null) }
+            updateState { copy(isLoading = true) }
 
-            userRepository.getUserInfo(id).fold(
-                onSuccess = { info ->
-                    updateState { copy(isLoading = false, userInfo = info, error = null) }
-                },
-                onFailure = { e ->
-                    updateState { copy(isLoading = false, error = e.message ?: "마이페이지 조회 실패") }
-                }
-            )
+            userRepository.getUserInfo(id)
+                .onSuccess { info -> updateState { copy(isLoading = false, userInfo = info) } }
+                .onFailure { updateState { copy(isLoading = false) } }
         }
     }
 
@@ -106,17 +102,14 @@ internal class SharedMyPageViewModel @Inject constructor(
      */
     private fun withdraw(reason: String) {
         viewModelScope.launch {
-            userRepository.deleteUser(reason).onFailure { e ->
-                Timber.tag("SharedMyPageViewModel").e("회원 탈퇴 실패")
-                sendEvent(MyPageEvent.WithdrawalFailed("회원 탈퇴에 실패했습니다: ${e.message}"))
-            }
+            userRepository.deleteUser(reason).onFailure { sendEvent(MyPageEvent.WithdrawalFailed) }
         }
     }
 
     /** 로그아웃을 요청합니다. */
     private fun logout() {
         viewModelScope.launch {
-            logoutUseCase().onFailure { sendEvent(MyPageEvent.LogoutFailed("로그아웃에 실패했습니다.")) }
+            logoutUseCase().onFailure { sendEvent(MyPageEvent.LogoutFailed) }
         }
     }
 }
@@ -127,7 +120,6 @@ internal class SharedMyPageViewModel @Inject constructor(
  * @property isLoading 사용자 정보를 조회하는 중인지 여부
  * @property userInfo 조회한 사용자 정보. 아직 받지 못했으면 `null`
  * @property isUnreadAlarmExists 읽지 않은 알림이 있는지 여부
- * @property error 조회에 실패한 이유. 실패하지 않았으면 `null`
  * @property cachedNickname 서버 응답이 오기 전까지 헤더에 보여 줄 저장된 닉네임. 저장된 값이 없으면 `null`
  * @property session 로그인 방식 등 기기에 저장된 로그인 정보
  */
@@ -135,7 +127,6 @@ internal data class MyPageState(
     val isLoading: Boolean = false,
     val userInfo: UserInfo? = null,
     val isUnreadAlarmExists: Boolean = false,
-    val error: String? = null,
     val cachedNickname: String? = null,
     val session: UserSession = UserSession(),
 )
@@ -143,20 +134,9 @@ internal data class MyPageState(
 /** 마이페이지 화면이 한 번만 처리하는 요청 실패 안내입니다. 지금 보이는 화면이 받습니다. */
 internal sealed interface MyPageEvent {
 
-    /** 토스트로 표시할 문구입니다. */
-    val message: String
+    /** 로그아웃하지 못했습니다. */
+    data object LogoutFailed : MyPageEvent
 
-    /**
-     * 로그아웃하지 못했습니다.
-     *
-     * @property message 토스트로 표시할 문구
-     */
-    data class LogoutFailed(override val message: String) : MyPageEvent
-
-    /**
-     * 회원 탈퇴를 하지 못했습니다.
-     *
-     * @property message 토스트로 표시할 문구
-     */
-    data class WithdrawalFailed(override val message: String) : MyPageEvent
+    /** 회원 탈퇴를 하지 못했습니다. */
+    data object WithdrawalFailed : MyPageEvent
 }

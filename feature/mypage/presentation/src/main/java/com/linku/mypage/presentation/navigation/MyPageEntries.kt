@@ -36,7 +36,9 @@ import com.linku.mypage.presentation.CustomInfoEvent
 import com.linku.mypage.presentation.EditProfileEvent
 import com.linku.mypage.presentation.EditProfileViewModel
 import com.linku.mypage.presentation.MarketingAgreeEvent
+import com.linku.mypage.presentation.MyPageEvent
 import com.linku.mypage.presentation.NotificationEvent
+import com.linku.mypage.presentation.R
 import com.linku.mypage.presentation.SharedCustomInfoViewModel
 import com.linku.mypage.presentation.SharedMarketingAgreeViewModel
 import com.linku.mypage.presentation.SharedMyPageViewModel
@@ -58,6 +60,7 @@ import com.linku.mypage.presentation.screen.NoticeScreen
 import com.linku.mypage.presentation.screen.PurposeSelectionScreen
 import com.linku.mypage.presentation.screen.ServiceAgreeScreen
 import com.linku.mypage.presentation.screen.ServiceQuitScreen
+import androidx.annotation.StringRes
 
 /**
  * 마이페이지 탭과 하위 화면, 알림 목록에서 여는 알림 설정 화면을 등록합니다.
@@ -76,7 +79,7 @@ fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
         val state by myPageViewModel.state.collectAsStateWithLifecycle()
 
         ObserveAsEvents(myPageViewModel.events) { event ->
-            Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, event.messageRes, Toast.LENGTH_SHORT).show()
         }
 
         // 하위 화면이 바로 표시되도록 알림 설정과 마케팅 동의 상태를 첫 화면에서 미리 조회함
@@ -87,12 +90,12 @@ fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
         // 하위 화면에서 시작한 저장이 첫 화면으로 돌아온 뒤에 끝나면 여기서 결과를 알림
         ObserveAsEvents(notificationViewModel.events) { event ->
             if (event is NotificationEvent.ShowToast) {
-                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT).show()
             }
         }
         ObserveAsEvents(marketingViewModel.events) { event ->
             if (event is MarketingAgreeEvent.ShowToast) {
-                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -161,13 +164,13 @@ fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
                 }
 
                 is EditProfileEvent.SaveFailed ->
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT).show()
             }
         }
 
         LaunchedEffect(editState.error) {
             editState.error?.let { msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, msg.asString(context), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -226,7 +229,7 @@ fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
                 CustomInfoEvent.PurposesSaved -> navigator.navigate(InterestSelectionKey)
 
                 is CustomInfoEvent.SaveFailed ->
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT).show()
 
                 // 관심사 화면에서 저장한 결과이므로 여기서는 할 일이 없음
                 CustomInfoEvent.InterestsSaved -> Unit
@@ -235,7 +238,7 @@ fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
 
         LaunchedEffect(state.error) {
             state.error?.let { msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, msg.asString(context), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -270,7 +273,7 @@ fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
                 }
 
                 is CustomInfoEvent.SaveFailed ->
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT).show()
 
                 // 이 화면을 연 결과이므로 여기서는 할 일이 없음
                 CustomInfoEvent.PurposesSaved -> Unit
@@ -279,7 +282,7 @@ fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
 
         LaunchedEffect(state.error) {
             state.error?.let { msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, msg.asString(context), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -312,7 +315,7 @@ fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
         val context = LocalContext.current
 
         ObserveAsEvents(myPageViewModel.events) { event ->
-            Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, event.messageRes, Toast.LENGTH_SHORT).show()
         }
 
         ServiceQuitScreen(
@@ -358,10 +361,10 @@ fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
         ObserveAsEvents(marketingViewModel.events) { event ->
             when (event) {
                 is MarketingAgreeEvent.ShowToast ->
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT).show()
 
                 is MarketingAgreeEvent.LoadFailed ->
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -392,3 +395,11 @@ fun EntryProviderScope<NavKey>.myPageEntries(navigator: AppNavigator) {
         )
     }
 }
+
+/** 로그아웃하거나 탈퇴하지 못했을 때 토스트로 안내할 문구입니다. */
+@get:StringRes
+private val MyPageEvent.messageRes: Int
+    get() = when (this) {
+        MyPageEvent.LogoutFailed -> R.string.mypage_logout_failed
+        MyPageEvent.WithdrawalFailed -> R.string.mypage_withdrawal_failed
+    }

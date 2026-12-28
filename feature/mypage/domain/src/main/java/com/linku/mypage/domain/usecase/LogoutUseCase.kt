@@ -3,7 +3,9 @@ package com.linku.mypage.domain.usecase
 import com.linku.core.domain.coroutine.ApplicationScope
 import com.linku.core.domain.repository.AlarmRepository
 import com.linku.core.domain.repository.UserRepository
-import kotlinx.coroutines.CancellationException
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
+import com.linku.core.domain.result.onSuccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import javax.inject.Inject
@@ -28,23 +30,14 @@ class LogoutUseCase @Inject constructor(
     @param:ApplicationScope private val applicationScope: CoroutineScope,
 ) {
     /** @return 로그아웃을 마쳤으면 성공. 서버 요청이 실패하면 로그인 상태를 유지하고 실패를 반환 */
-    suspend operator fun invoke(): Result<Unit> = applicationScope.async { logout() }.await()
+    suspend operator fun invoke(): EmptyResult<DataError> = applicationScope.async { logout() }.await()
 
-    private suspend fun logout(): Result<Unit> = runCatching {
-        // FCM 토큰 조회 후 서버에서 삭제 (실패해도 로그아웃은 계속 진행)
-        val token = alarmRepository.getFCMTokenFromFCM()
-            .getOrNull()
-
-        if (token != null) {
-            alarmRepository.deleteFcmToken(token)
-        }
+    private suspend fun logout(): EmptyResult<DataError> {
+        // 알림 토큰을 조회하거나 삭제하지 못해도 로그아웃은 계속 진행해야 하므로 두 요청의 실패는 일부러 버림
+        alarmRepository.getFCMTokenFromFCM()
+            .onSuccess { token -> alarmRepository.deleteFcmToken(token) }
 
         // 로그아웃 API 호출 + 로컬 세션 정리
-        userRepository.logout()
-            .getOrThrow()
-
-    }.onFailure {
-        // 취소는 실패가 아니므로 Result로 감싸지 않고 그대로 전파
-        if (it is CancellationException) throw it
+        return userRepository.logout()
     }
 }

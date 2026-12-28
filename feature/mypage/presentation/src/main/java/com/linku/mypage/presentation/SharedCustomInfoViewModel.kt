@@ -1,14 +1,16 @@
 package com.linku.mypage.presentation
 
 import androidx.lifecycle.viewModelScope
-import com.linku.core.domain.error.ApiError
-import com.linku.core.domain.error.AppError
 import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.model.auth.Interest
 import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.UiText
+import com.linku.core.presentation.text.toUiText
 import com.linku.mypage.presentation.action.CustomInfoAction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
@@ -49,14 +51,13 @@ internal class SharedCustomInfoViewModel @Inject constructor(
         viewModelScope.launch {
             val id = authPreference.getUserId()
             if (id == null || id <= 0L) {
-                updateState { copy(error = "로그인이 필요합니다.") }
+                updateState { copy(error = UiText.StringResource(R.string.mypage_login_required)) }
                 return@launch
             }
 
-            userRepository.getUserInfo(id).fold(
-                onSuccess = { info -> updateState { copy(userInfo = info, error = null) } },
-                onFailure = { e -> updateState { copy(error = e.toDisplayMessage()) } },
-            )
+            userRepository.getUserInfo(id)
+                .onSuccess { info -> updateState { copy(userInfo = info, error = null) } }
+                .onFailure { error -> updateState { copy(error = error.toUiText()) } }
         }
     }
 
@@ -83,20 +84,14 @@ internal class SharedCustomInfoViewModel @Inject constructor(
                 jobId = edited.jobId,
                 purposes = edited.purposes,
                 interests = edited.interests,
-            ).fold(
-                onSuccess = {
+            )
+                .onSuccess {
                     // 다음 화면이 다시 조회하지 않고 저장된 값을 바로 보이게 함
                     updateState { copy(userInfo = edited) }
                     sendEvent(savedEvent)
-                },
-                onFailure = { e -> sendEvent(CustomInfoEvent.SaveFailed(e.toDisplayMessage())) },
-            )
+                }
+                .onFailure { error -> sendEvent(CustomInfoEvent.SaveFailed(error.toUiText())) }
         }
-    }
-
-    private fun Throwable.toDisplayMessage(): String {
-        val appError = this as? AppError ?: ApiError.Unknown(message ?: "알 수 없는 오류가 발생했습니다.")
-        return appError.displayMessage
     }
 }
 
@@ -104,11 +99,11 @@ internal class SharedCustomInfoViewModel @Inject constructor(
  * 맞춤 정보의 목적과 관심사 화면이 함께 쓰는 상태입니다.
  *
  * @property userInfo 서버에 저장된 사용자 정보. 조회하기 전이면 `null`
- * @property error 조회에 실패한 이유. 실패하지 않았으면 `null`
+ * @property error 조회에 실패한 이유를 알리는 문구. 실패하지 않았으면 `null`
  */
 internal data class CustomInfoState(
     val userInfo: UserInfo? = null,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 /**
@@ -129,5 +124,5 @@ internal sealed interface CustomInfoEvent {
      *
      * @property message 토스트로 표시할 문구
      */
-    data class SaveFailed(val message: String) : CustomInfoEvent
+    data class SaveFailed(val message: UiText) : CustomInfoEvent
 }

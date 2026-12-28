@@ -20,4 +20,17 @@
     <string name="ai_linku_delete_cancel">취소하기</string>
     <string name="ai_linku_delete_success">링크를 삭제했어요.</string>
     <string name="ai_linku_delete_failure">링크를 삭제하지 못했어요. 다시 시도해 주세요.</string>
+
+    <!-- 사용자 정보 -->
+    <string name="mypage_login_required">로그인이 필요합니다.</string>
+    <string name="mypage_logout_failed">로그아웃에 실패했습니다.</string>
+    <string name="mypage_withdrawal_failed">회원 탈퇴에 실패했습니다. 잠시 후 다시 시도해주세요.</string>
+
+    <!-- 알림 설정과 마케팅 동의 -->
+    <string name="mypage_push_alarm_enabled">푸시 알림이 설정되었어요.</string>
+    <string name="mypage_push_alarm_failed">푸시 알림 설정에 실패했어요. 잠시 후에 다시 시도해주세요.</string>
+    <string name="mypage_marketing_agreed">마케팅 동의가 선택되었습니다.</string>
+    <string name="mypage_marketing_revoked">마케팅 동의가 해지되었습니다.</string>
+    <string name="mypage_marketing_load_failed">마케팅 동의 상태를 불러오지 못했어요.</string>
+    <string name="mypage_marketing_update_failed">마케팅 동의 처리에 실패했어요. 잠시 후에 다시 시도해주세요.</string>
 </resources>
