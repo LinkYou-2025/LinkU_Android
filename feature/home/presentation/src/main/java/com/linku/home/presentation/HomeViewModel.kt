@@ -15,6 +15,7 @@ import com.linku.core.domain.analytics.toAnalyticsType
 import com.linku.core.domain.model.EmotionType
 import com.linku.core.domain.model.LinkSimpleInfo
 import com.linku.core.domain.model.link.LinkChange
+import com.linku.core.domain.result.onFailure
 import com.linku.core.domain.result.onSuccess
 import com.linku.home.presentation.model.RecommendationRequest
 import com.linku.core.presentation.util.UrlValidationResult
@@ -416,13 +417,12 @@ internal class HomeViewModel @Inject constructor(
         updateState { copy(recentLinks = recentLinks.copy(loadStatus = RecentLinksLoadStatus.Loading)) }
 
         recentLinksLoadJob = viewModelScope.launch {
-            try {
-                val links = linkuRepository.getRecentLinks(limit = 10)
+            val result = linkuRepository.getRecentLinks(limit = 10)
+            if (requestId != recentLinksRequestId) {
+                return@launch
+            }
 
-                if (requestId != recentLinksRequestId) {
-                    return@launch
-                }
-
+            result.onSuccess { links ->
                 updateState {
                     copy(
                         recentLinks = RecentLinksUiState(
@@ -431,15 +431,9 @@ internal class HomeViewModel @Inject constructor(
                         ),
                     )
                 }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("HomeVM").e(error, "loadRecentLinks failed")
-
-                if (requestId == recentLinksRequestId) {
-                    updateState {
-                        copy(recentLinks = recentLinks.copy(loadStatus = RecentLinksLoadStatus.Error))
-                    }
+            }.onFailure {
+                updateState {
+                    copy(recentLinks = recentLinks.copy(loadStatus = RecentLinksLoadStatus.Error))
                 }
             }
         }
@@ -455,17 +449,10 @@ internal class HomeViewModel @Inject constructor(
         updateState { copy(deletingLinkId = userLinkuId) }
 
         viewModelScope.launch {
-            try {
-                linkuRepository.deleteLink(userLinkuId)
-                sendEvent(HomeEvent.LinkDeleted)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("HomeVM").e(error, "deleteLink failed")
-                sendEvent(HomeEvent.LinkDeleteFailed)
-            } finally {
-                updateState { copy(deletingLinkId = null) }
-            }
+            linkuRepository.deleteLink(userLinkuId)
+                .onSuccess { sendEvent(HomeEvent.LinkDeleted) }
+                .onFailure { sendEvent(HomeEvent.LinkDeleteFailed) }
+            updateState { copy(deletingLinkId = null) }
         }
     }
 

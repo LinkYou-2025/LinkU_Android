@@ -4,7 +4,9 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.linku.core.domain.model.LinkSimpleInfo
 import com.linku.core.domain.repository.LinkuRepository
-import kotlinx.coroutines.CancellationException
+import com.linku.core.domain.result.AppErrorException
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 
 class RecommendationPagingSource(
     private val linkuRepository: LinkuRepository,
@@ -18,39 +20,37 @@ class RecommendationPagingSource(
     ): PagingSource.LoadResult<String, LinkSimpleInfo> {
         val cursor = params.key
 
-        return try {
-            val page = linkuRepository.recommendLinks(
-                situationId = situationId,
-                emotionId = emotionId,
-                cursor = cursor,
-                size = pageSize,
-            )
+        val result = linkuRepository.recommendLinks(
+            situationId = situationId,
+            emotionId = emotionId,
+            cursor = cursor,
+            size = pageSize,
+        )
 
-            val nextCursor = when {
-                !page.hasNext -> null
+        return when (result) {
+            is AppResult.Failure -> LoadResult.Error(AppErrorException(result.error))
+            is AppResult.Success -> {
+                val page = result.data
+                val nextCursor = page.nextCursor
 
-                page.nextCursor.isNullOrBlank() -> {
-                    throw IllegalStateException("hasNext=true이지만 nextCursor가 없습니다.")
-                }
+                when {
+                    !page.hasNext -> LoadResult.Page(
+                        data = page.items,
+                        prevKey = null,
+                        nextKey = null,
+                    )
 
-                page.nextCursor == cursor -> {
-                    throw IllegalStateException(
-                        "현재 cursor와 nextCursor가 동일합니다. cursor=${page.nextCursor}",
+                    // 다음 페이지가 있다면서 커서가 없거나 그대로이면 같은 요청이 반복되므로 실패로 처리
+                    nextCursor.isNullOrBlank() || nextCursor == cursor ->
+                        LoadResult.Error(AppErrorException(DataError.Network.UNKNOWN))
+
+                    else -> LoadResult.Page(
+                        data = page.items,
+                        prevKey = null,
+                        nextKey = nextCursor,
                     )
                 }
-
-                else -> page.nextCursor
             }
-
-            LoadResult.Page(
-                data = page.items,
-                prevKey = null,
-                nextKey = nextCursor,
-            )
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            LoadResult.Error(error)
         }
     }
 
