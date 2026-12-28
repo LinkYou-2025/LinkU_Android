@@ -76,8 +76,8 @@
         </thead>
         <tbody>
             <tr>
-                <td>Jetpack Navigation</td>
-                <td>2.10.0</td>
+                <td>Jetpack Navigation 3</td>
+                <td>1.2.2</td>
                 <td>화면 전환 관리를 위한 라이브러리</td>
             </tr>
             <tr>
@@ -126,7 +126,7 @@
 | `:core:domain` | 여러 기능이 쓰는 모델, 저장소 인터페이스, UseCase (순수 Kotlin) |
 | `:core:data`, `:core:database` | 네트워크 구성, 공유 저장소 구현, Room DB |
 | `:core:design-system` | 테마, 자산, 공통 UI 컴포넌트 |
-| `:core:presentation`, `:core:navigation` | 화면 공통 도구, 화면 이동 계약 |
+| `:core:presentation`, `:core:navigation` | 화면 공통 도구, 화면 키와 이동 규칙 |
 | `:feature:<기능>:presentation` | 화면, ViewModel, 화면 상태 |
 | `:feature:<기능>:domain` | 한 기능의 모델, 저장소 인터페이스, UseCase (순수 Kotlin) |
 | `:feature:<기능>:data` | 한 기능의 API, DTO, 저장소 구현 |

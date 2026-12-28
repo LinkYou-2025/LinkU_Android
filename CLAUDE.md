@@ -15,7 +15,7 @@ LinkU(링큐)는 링크를 저장하고 폴더로 정리하며, 저장한 링크
 정확한 버전은 `gradle/libs.versions.toml`을 기준으로 합니다.
 
 - 언어: Kotlin
-- UI: Jetpack Compose (Material 3), Navigation Compose
+- UI: Jetpack Compose (Material 3), Navigation 3
 - 비동기 처리: Kotlin Coroutines & Flow
 - 의존성 주입: Dagger Hilt (KSP)
 - 네트워크: Retrofit2 + OkHttp
