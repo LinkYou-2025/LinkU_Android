@@ -71,6 +71,8 @@ import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.linku.core.domain.error.AppError
@@ -83,102 +85,90 @@ import com.linku.core.designsystem.preset.AILinkuFilterStyle
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.component.TimedCustomToastMessage
+import com.linku.core.presentation.mvi.ObserveAsEvents
+import com.linku.mypage.presentation.AILinkuListEvent
+import com.linku.mypage.presentation.AILinkuListState
 import com.linku.mypage.presentation.AILinkuListViewModel
 import com.linku.mypage.presentation.R
+import com.linku.mypage.presentation.action.AILinkuListAction
 import com.linku.mypage.presentation.component.AILinkuItem
 import com.linku.mypage.presentation.component.DeleteLinkuModal
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * AI 요약 링크 화면의 ViewModel과 Compose Paging 수집을 연결합니다.
  *
  * @param onBack 이전 화면으로 돌아가는 콜백
  * @param onNavigateToLinkDetail 선택한 사용자 저장 링크 ID를 앱 루트 상세 화면으로 전달하는 콜백
- * @param onDeleteLink 사용자 저장 링크 삭제를 요청하고 성공 또는 실패 결과를 전달하는 콜백
  * @param viewModel 카테고리 선택과 Paging Flow를 관리하는 ViewModel
  */
 @Composable
-fun AILinkuListRoute(
+internal fun AILinkuListRoute(
     onBack: () -> Unit,
     onNavigateToLinkDetail: (userLinkuId: Long) -> Unit,
-    onDeleteLink: (
-        userLinkuId: Long,
-        onSuccess: () -> Unit,
-        onFailed: (Throwable) -> Unit,
-    ) -> Unit,
     viewModel: AILinkuListViewModel = hiltViewModel(),
 ) {
-    val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val links = viewModel.aiArticleLinks.collectAsLazyPagingItems()
 
+    val deleteSuccessMessage = stringResource(R.string.ai_linku_delete_success)
+    val deleteFailureMessage = stringResource(R.string.ai_linku_delete_failure)
+    var deleteResultMessage by remember { mutableStateOf<String?>(null) }
+
+    ObserveAsEvents(viewModel.events) { event ->
+        deleteResultMessage = when (event) {
+            AILinkuListEvent.LinkDeleted -> deleteSuccessMessage
+            AILinkuListEvent.LinkDeleteFailed -> deleteFailureMessage
+        }
+    }
+
     AILinkuListScreen(
-        selectedCategory = selectedCategory,
+        state = state,
+        onAction = viewModel::onAction,
         links = links,
+        deleteResultMessage = deleteResultMessage,
+        onDeleteResultDismiss = { deleteResultMessage = null },
         onBack = onBack,
-        onSelectAll = viewModel::selectAll,
-        onSelectCategory = viewModel::selectCategory,
         onLinkClick = onNavigateToLinkDetail,
-        onDeleteLink = { userLinkuId, onSuccess, onFailed ->
-            onDeleteLink(
-                userLinkuId,
-                {
-                    // 성공한 ID를 기존 PagingData에서도 즉시 숨긴 뒤 서버 첫 페이지를 다시 조회합니다.
-                    viewModel.onLinkDeleted(userLinkuId)
-                    links.refresh()
-                    onSuccess()
-                },
-                onFailed,
-            )
-        },
     )
 }
 
 /**
  * 카테고리 필터와 AI 요약 링크 Paging 상태를 표시합니다.
  *
- * @param selectedCategory 현재 선택한 카테고리이며 `null`이면 전체
+ * @param state 고른 카테고리와 삭제 진행 상태
+ * @param onAction ViewModel이 처리할 입력을 전달하는 콜백
  * @param links 현재 필터에서 수집한 Paging 항목
+ * @param deleteResultMessage 삭제한 결과를 알리는 문구. 알릴 결과가 없으면 `null`
+ * @param onDeleteResultDismiss 삭제 결과의 표시 시간이 끝나거나 새로 삭제를 시작할 때의 콜백
  * @param onBack 뒤로가기 요청
- * @param onSelectAll 전체 필터 선택 요청
- * @param onSelectCategory 카테고리 선택 요청
  * @param onLinkClick 선택한 사용자 저장 링크 ID를 상세 화면 이동 콜백에 전달
- * @param onDeleteLink 선택한 사용자 저장 링크 삭제와 비동기 결과 처리를 요청하는 콜백
  */
 @Composable
-fun AILinkuListScreen(
-    selectedCategory: CategoryType?,
+internal fun AILinkuListScreen(
+    state: AILinkuListState,
+    onAction: (AILinkuListAction) -> Unit,
     links: LazyPagingItems<AiArticleLink>,
+    deleteResultMessage: String?,
+    onDeleteResultDismiss: () -> Unit,
     onBack: () -> Unit,
-    onSelectAll: () -> Unit,
-    onSelectCategory: (CategoryType) -> Unit,
     onLinkClick: (userLinkuId: Long) -> Unit,
-    onDeleteLink: (
-        userLinkuId: Long,
-        onSuccess: () -> Unit,
-        onFailed: (Throwable) -> Unit,
-    ) -> Unit,
 ) {
     var isCategoryMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var openedDeleteMenuId by rememberSaveable { mutableStateOf<Long?>(null) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
-    // 삭제 콜백은 현재 composition의 상태를 캡처하므로, 구성 변경 뒤 오래된 진행 상태만
-    // 복원되어 새 화면의 상호작용을 영구 차단하지 않도록 진행 ID는 저장하지 않습니다.
-    var deletingId by remember { mutableStateOf<Long?>(null) }
-    var deleteToastMessage by remember { mutableStateOf("") }
-    var isDeleteToastVisible by remember { mutableStateOf(false) }
-
-    val deleteSuccessMessage = stringResource(R.string.ai_linku_delete_success)
-    val deleteFailureMessage = stringResource(R.string.ai_linku_delete_failure)
+    val isDeleting = state.deletingLinkId != null
 
     Box(modifier = Modifier.fillMaxSize()) {
         AILinkuListFrame(
-            selectedCategory = selectedCategory,
+            selectedCategory = state.selectedCategory,
             isCategoryMenuExpanded = isCategoryMenuExpanded,
             onBack = onBack,
             onSelectAll = {
                 openedDeleteMenuId = null
                 pendingDeleteId = null
-                onSelectAll()
+                onAction(AILinkuListAction.OnCategorySelect(null))
             },
             onToggleCategoryMenu = {
                 openedDeleteMenuId = null
@@ -190,21 +180,21 @@ fun AILinkuListScreen(
             onSelectCategory = { category ->
                 openedDeleteMenuId = null
                 pendingDeleteId = null
-                onSelectCategory(category)
+                onAction(AILinkuListAction.OnCategorySelect(category))
                 isCategoryMenuExpanded = false
             },
         ) {
             AILinkuPagingContent(
                 links = links,
                 openedDeleteMenuId = openedDeleteMenuId,
-                isInteractionEnabled = deletingId == null,
+                isInteractionEnabled = !isDeleting,
                 onLinkClick = { userLinkuId ->
                     openedDeleteMenuId = null
                     pendingDeleteId = null
                     onLinkClick(userLinkuId)
                 },
                 onMoreClick = { userLinkuId ->
-                    if (userLinkuId > 0L && deletingId == null) {
+                    if (userLinkuId > 0L && !isDeleting) {
                         openedDeleteMenuId = if (openedDeleteMenuId == userLinkuId) {
                             null
                         } else {
@@ -213,7 +203,7 @@ fun AILinkuListScreen(
                     }
                 },
                 onDeleteClick = { userLinkuId ->
-                    if (userLinkuId > 0L && deletingId == null) {
+                    if (userLinkuId > 0L && !isDeleting) {
                         openedDeleteMenuId = null
                         pendingDeleteId = userLinkuId
                     }
@@ -225,9 +215,9 @@ fun AILinkuListScreen(
         }
 
         TimedCustomToastMessage(
-            visible = isDeleteToastVisible,
-            toastMessage = deleteToastMessage,
-            onDismiss = { isDeleteToastVisible = false },
+            visible = deleteResultMessage != null,
+            toastMessage = deleteResultMessage.orEmpty(),
+            onDismiss = onDeleteResultDismiss,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
@@ -244,34 +234,11 @@ fun AILinkuListScreen(
         },
         onConfirm = {
             val targetId = pendingDeleteId
-            if (targetId != null && targetId > 0L && deletingId == null) {
-                // 모달의 연속 확인이나 다른 카드 삭제가 진행 중일 때 중복 요청하지 않습니다.
-                deletingId = targetId
+            if (targetId != null && targetId > 0L && !isDeleting) {
                 pendingDeleteId = null
                 openedDeleteMenuId = null
-                isDeleteToastVisible = false
-
-                onDeleteLink(
-                    targetId,
-                    {
-                        if (deletingId == targetId) {
-                            deletingId = null
-                            pendingDeleteId = null
-                            openedDeleteMenuId = null
-                            deleteToastMessage = deleteSuccessMessage
-                            isDeleteToastVisible = true
-                        }
-                    },
-                    { _ ->
-                        if (deletingId == targetId) {
-                            deletingId = null
-                            pendingDeleteId = null
-                            openedDeleteMenuId = null
-                            deleteToastMessage = deleteFailureMessage
-                            isDeleteToastVisible = true
-                        }
-                    },
-                )
+                onDeleteResultDismiss()
+                onAction(AILinkuListAction.OnLinkDelete(targetId))
             }
         },
     )
@@ -1020,4 +987,65 @@ private fun PreviewAILinkuAppendError() {
             onRetry = {},
         )
     }
+}
+
+/**
+ * AI 요약 목록 화면 전체를 로드 상태별로 그리는 프리뷰의 틀입니다.
+ *
+ * @param refresh 첫 페이지의 로드 상태
+ * @param links 표시할 링크 목록
+ * @param deleteResultMessage 토스트로 표시할 삭제 결과. 없으면 `null`
+ */
+@Composable
+private fun AILinkuListPreview(
+    refresh: LoadState,
+    links: List<AiArticleLink> = emptyList(),
+    deleteResultMessage: String? = null,
+) {
+    val notLoading = LoadState.NotLoading(endOfPaginationReached = true)
+    val linkFlow = remember { flowOf(PagingData.from(links, LoadStates(refresh, notLoading, notLoading))) }
+
+    ThemeProvider {
+        AILinkuListScreen(
+            state = AILinkuListState(),
+            onAction = {},
+            links = linkFlow.collectAsLazyPagingItems(),
+            deleteResultMessage = deleteResultMessage,
+            onDeleteResultDismiss = {},
+            onBack = {},
+            onLinkClick = {},
+        )
+    }
+}
+
+/** 링크 목록과 삭제 결과 토스트를 확인하는 프리뷰입니다. */
+@Preview(showBackground = true)
+@Composable
+private fun PreviewAILinkuList() {
+    val links = listOf("Jetpack Compose 완벽 가이드", "코루틴 취소 정리").mapIndexed { index, title ->
+        AiArticleLink(
+            userLinkuId = index + 1L,
+            linku = "https://example.com",
+            emotionId = index + 1L,
+            domain = "example.com",
+            domainImageUrl = null,
+            title = title,
+            linkuImageUrl = null,
+            categoryId = index + 1L,
+            categoryName = "IT/개발",
+        )
+    }
+
+    AILinkuListPreview(
+        refresh = LoadState.NotLoading(endOfPaginationReached = true),
+        links = links,
+        deleteResultMessage = stringResource(R.string.ai_linku_delete_success),
+    )
+}
+
+/** 첫 페이지를 불러오지 못한 상태를 확인하는 프리뷰입니다. */
+@Preview(showBackground = true)
+@Composable
+private fun PreviewAILinkuRefreshError() {
+    AILinkuListPreview(refresh = LoadState.Error(IllegalStateException()))
 }

@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        viewModel.handleSharedText(intent.getStringExtra(Intent.EXTRA_TEXT))
+        viewModel.onAction(MainAction.OnSharedTextReceive(intent.getStringExtra(Intent.EXTRA_TEXT)))
         intent.removeExtra(Intent.EXTRA_TEXT)
     }
 
@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
         val targetId = intent.getStringExtra("targetId")?.toLongOrNull() ?: return
         val alarmId = intent.getStringExtra("alarmId")?.toLongOrNull()
 
-        viewModel.handleNotification(type, targetId, alarmId)
+        viewModel.onAction(MainAction.OnNotificationOpen(type, targetId, alarmId))
 
         // 처리 완료한 알림 Intent는 소비 처리.
         // Activity 재생성(예: 화면 회전) 시 동일 Intent가 다시 전달되어

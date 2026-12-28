@@ -3,12 +3,14 @@ package com.linku.file.presentation
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkChange
 import com.linku.file.domain.model.ParentFolderSort
 import com.linku.file.domain.repository.FakeFolderContents
 import com.linku.file.domain.repository.FakeFolderRepository
 import com.linku.file.presentation.viewmodel.folder.state.FileNavigationState
 import com.linku.file.presentation.viewmodel.state.FileAction
 import com.linku.file.presentation.viewmodel.state.FileEvent
+import com.linku.file.presentation.viewmodel.state.FileState
 import com.linku.file.presentation.viewmodel.state.FolderMode
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -77,15 +79,41 @@ class FileViewModelPersonalFolderTest {
     }
 
     @Test
-    fun `닉네임이나 색상을 불러오지 못해도 알리지 않는다`() {
-        rule.onGetUserInfo = { Result.failure(IOException()) }
+    fun `색상을 불러오지 못해도 알리지 않는다`() {
         rule.categoryRepository.onGetCategoryColor = { throw IOException() }
 
         rule.send(FileAction.OnScreenShown)
 
-        assertNull(rule.state.nickname)
         assertTrue(personal.categoryColorMap.isEmpty())
         assertTrue(rule.events.isEmpty())
+    }
+
+    @Test
+    fun `닉네임은 다시 조회하지 않고 저장소가 알리는 값을 따른다`() {
+        rule.userRepository.nickname.value = "새 닉네임"
+        assertEquals("새 닉네임", rule.state.nickname)
+
+        rule.userRepository.nickname.value = null
+        assertNull(rule.state.nickname)
+        assertEquals(0, rule.userRepository.userInfoRequestCount)
+        assertEquals(0, rule.userRepository.nicknameRequestCount)
+    }
+
+    @Test
+    fun `탭을 다시 누르면 불러온 데이터는 두고 상위 폴더 목록으로 돌아간다`() {
+        repository.onGetParentFolders = { listOf(travel) }
+        rule.send(
+            FileAction.OnScreenShown,
+            FileAction.OnParentFolderClick(travel),
+            FileAction.OnModeSelect(FolderMode.Delete),
+            FileAction.OnBottomMenuExpandedChange(true),
+            FileAction.OnTabReselect,
+        )
+
+        assertEquals(FileState().location, rule.state.location)
+        assertEquals(FileState().overlay, rule.state.overlay)
+        assertEquals(FolderMode.None, rule.state.mode)
+        assertEquals(listOf(travel), personal.parentFolders)
     }
 
     @Test
@@ -423,7 +451,7 @@ class FileViewModelPersonalFolderTest {
 
         rule.send(
             FileAction.OnLinksCategorizeConfirm(personal.notCategorizationLinks),
-            FileAction.OpenPersonalFolders,
+            FileAction.OnTabReselect,
         )
         firstResponse.complete(Unit)
 
@@ -461,7 +489,7 @@ class FileViewModelPersonalFolderTest {
     @Test
     fun `링크를 삭제하지 못하면 목록에 두고 한 번 알린다`() {
         openJeju(listOf(link(1L)))
-        repository.onDeleteLink = { throw IOException() }
+        rule.linkuRepository.onDeleteLink = { throw IOException() }
 
         rule.send(FileAction.OnLinkDelete(5L))
         assertTrue(personal.deletedLinkIds.isEmpty())
@@ -470,6 +498,68 @@ class FileViewModelPersonalFolderTest {
         rule.send(FileAction.OnNotCategorizationLinkDelete(1L))
         assertEquals(listOf(link(1L)), personal.notCategorizationLinks)
         assertEquals(2, rule.events.size)
+    }
+
+    // ===== 다른 화면에서 바꾼 링크 =====
+
+    @Test
+    fun `다른 화면에서 링크를 삭제하면 모든 목록에서 뺀다`() {
+        openJeju(listOf(link(1L), link(2L), link(3L)))
+        rule.send(FileAction.OnLinksCategorizeConfirm(listOf(link(1L), link(2L))))
+
+        notifyChange(LinkChange.Deleted(1L))
+        notifyChange(LinkChange.Deleted(3L))
+
+        assertEquals(setOf(1L, 3L), personal.deletedLinkIds)
+        assertEquals(listOf(2L), personal.categorizedLinks[11L]?.map { it.userLinkuId })
+        assertTrue(personal.notCategorizationLinks.isEmpty())
+        assertTrue(rule.events.isEmpty())
+    }
+
+    @Test
+    fun `삭제하기 전에 시작한 조회가 늦게 끝나도 삭제한 링크를 되살리지 않는다`() {
+        val response = CompletableDeferred<Unit>()
+        repository.onGetFolderContents = {
+            response.await()
+            FakeFolderContents(folders = listOf(jeju), links = listOf(link(1L), link(2L)))
+        }
+        rule.send(FileAction.OnParentFolderClick(travel))
+
+        notifyChange(LinkChange.Deleted(1L))
+        response.complete(Unit)
+
+        assertEquals(listOf(link(2L)), personal.notCategorizationLinks)
+    }
+
+    @Test
+    fun `링크 목록을 보다가 다른 화면에서 링크를 수정하면 보고 있던 목록을 다시 불러온다`() {
+        openJeju(listOf(link(1L)))
+        val generation = personal.linksRequest!!.generation
+        val edited = link(1L).copy(title = "바꾼 제목")
+        repository.onGetFolderContents = {
+            FakeFolderContents(folders = listOf(jeju), links = listOf(edited))
+        }
+
+        notifyChange(LinkChange.Updated(1L))
+
+        assertEquals(listOf(edited), personal.notCategorizationLinks)
+        assertEquals(generation + 1L, personal.linksRequest?.generation)
+        assertTrue(rule.state.location is FileNavigationState.PersonalLinks)
+    }
+
+    @Test
+    fun `링크를 보여 주지 않는 위치에서는 링크를 수정해도 다시 불러오지 않는다`() {
+        rule.send(FileAction.OnScreenShown)
+        repository.calls.clear()
+
+        notifyChange(LinkChange.Updated(1L))
+
+        assertTrue(repository.calls.isEmpty())
+    }
+
+    /** 다른 화면에서 링크를 바꿨을 때처럼 저장소의 알림을 보냅니다. */
+    private fun notifyChange(change: LinkChange) {
+        assertTrue(rule.linkuRepository.linkChanges.tryEmit(change))
     }
 
     /** 하위 폴더 두 개가 있는 여행 폴더를 엽니다. */

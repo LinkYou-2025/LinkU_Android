@@ -68,8 +68,8 @@ import coil3.compose.rememberAsyncImagePainter
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.component.TimedCustomToastMessage
 import com.linku.core.domain.model.JobType
-import com.linku.core.domain.model.TempImageFile
-import com.linku.link.presentation.model.ToastEvent
+import com.linku.link.presentation.viewmodel.SaveLinkAction
+import com.linku.link.presentation.viewmodel.SaveLinkState
 import com.linku.core.designsystem.component.GradientButtonStyle
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.preset.SaveLinkFieldStyle
@@ -80,9 +80,7 @@ import com.linku.link.presentation.component.EmotionSelect
 import com.linku.link.presentation.component.SituationSelect
 import com.linku.link.presentation.util.toTempFile
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -90,34 +88,35 @@ import kotlin.math.roundToInt
 /** 링크 제목 입력에 허용되는 최대 글자 수입니다. */
 private const val MAX_LINK_TITLE_LENGTH = 60
 
+/** 직업을 조회하기 전에 상황 목록을 정하는 직업 ID입니다. */
+private const val DEFAULT_JOB_ID = 3L
+
 /**
  * 새 링크에 필요한 URL, 제목, 이미지, 메모 및 분류 정보를 입력하는 화면입니다.
  *
  * 메모를 편집할 때는 글자 수 카운터가 IME 상단에 정렬될 수 있도록 스크롤 위치를 조정합니다.
+ *
+ * @param state 작성한 내용과 저장 상태
+ * @param onAction ViewModel이 처리할 입력을 전달하는 콜백
+ * @param toastMessage 토스트로 안내할 문구. 안내할 내용이 없으면 `null`
+ * @param onToastDismiss 토스트의 표시 시간이 끝났을 때의 콜백
+ * @param onImageLoadFailed 고른 이미지를 파일로 옮기지 못했을 때의 콜백
+ * @param onBack 뒤로 가기를 눌렀을 때의 콜백
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SaveLinkScreen(
-    image: TempImageFile?,
-    url: String,
-    title: String,
-    memo: String,
-    selectedEmotionId: Long?,
-    selectedSituationId: Long?,
-    jobId: Long,
-    onImageSelected: (TempImageFile) -> Unit,
+internal fun SaveLinkScreen(
+    state: SaveLinkState,
+    onAction: (SaveLinkAction) -> Unit,
+    toastMessage: String?,
+    onToastDismiss: () -> Unit,
     onImageLoadFailed: () -> Unit,
-    onDeleteImage: () -> Unit,
-    onUrlChange: (String) -> Unit,
-    onTitleChange: (String) -> Unit,
-    onMemoChange: (String) -> Unit,
-    onEmotionSelect: (Long?) -> Unit,
-    onSituationClick: (Long) -> Unit,
     onBack: () -> Unit,
-    isSaveButtonEnabled: Boolean,
-    onSaveButtonClick: () -> Unit,
-    toastEvent: Flow<ToastEvent>,
 ) {
+    val url = state.url
+    val title = state.title
+    val memo = state.memo
+
     val colors = MaterialTheme.linkuColors
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -127,7 +126,7 @@ fun SaveLinkScreen(
     val imeInsets = WindowInsets.ime
     val imeAnimationTargetInsets = WindowInsets.imeAnimationTarget
 
-    val currentOnImageSelected by rememberUpdatedState(onImageSelected)
+    val currentOnAction by rememberUpdatedState(onAction)
     val currentOnImageLoadFailed by rememberUpdatedState(onImageLoadFailed)
 
     var isMemoFocused by remember { mutableStateOf(false) }
@@ -148,7 +147,7 @@ fun SaveLinkScreen(
                     uri.toTempFile(context)
                 }
             }.onSuccess { tempImage ->
-                currentOnImageSelected(tempImage)
+                currentOnAction(SaveLinkAction.OnImageSelect(tempImage))
             }.onFailure {
                 currentOnImageLoadFailed()
             }
@@ -160,17 +159,7 @@ fun SaveLinkScreen(
         imagePicker.launch("image/*")
     }
 
-    val jobType = JobType.fromId(jobId)
-
-    var toastMessage by remember { mutableStateOf("") }
-    var isToastVisible by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        toastEvent.collect { event ->
-            toastMessage = event.message
-            isToastVisible = true
-        }
-    }
+    val jobType = JobType.fromId(state.jobId ?: DEFAULT_JOB_ID)
 
     LaunchedEffect(isMemoFocused, density) {
         if (!isMemoFocused) return@LaunchedEffect
@@ -306,7 +295,7 @@ fun SaveLinkScreen(
 
                     BasicTextField(
                         value = url,
-                        onValueChange = onUrlChange,
+                        onValueChange = { onAction(SaveLinkAction.OnUrlChange(it)) },
                         singleLine = true,
                         textStyle = SaveLinkFieldStyle.text(colors, MaterialTheme.linkuFont.font),
                         modifier = Modifier.fillMaxWidth()
@@ -360,7 +349,7 @@ fun SaveLinkScreen(
                         value = title,
                         onValueChange = { newTitle ->
                             if (newTitle.length <= MAX_LINK_TITLE_LENGTH) {
-                                onTitleChange(newTitle)
+                                onAction(SaveLinkAction.OnTitleChange(newTitle))
                             }
                         },
                         textStyle = SaveLinkFieldStyle.text(colors, MaterialTheme.linkuFont.font),
@@ -374,7 +363,7 @@ fun SaveLinkScreen(
                         .padding(start = 20.dp, end = 20.dp, top = 19.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
-                    if (image != null) {
+                    if (state.image != null) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -383,7 +372,7 @@ fun SaveLinkScreen(
                                 .border(1.dp, colors.gray[200], RoundedCornerShape(18.dp))
                         ) {
                             Image(
-                                painter = rememberAsyncImagePainter(model = image.file),
+                                painter = rememberAsyncImagePainter(model = state.image.file),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -399,7 +388,7 @@ fun SaveLinkScreen(
                                     .align(Alignment.TopEnd)
                                     .padding(top = 16.dp, end = 16.dp)
                                     .size(30.dp)
-                                    .noRippleClickable(onClick = onDeleteImage)
+                                    .noRippleClickable { onAction(SaveLinkAction.OnImageDelete) }
                             )
                         }
                     } else {
@@ -475,7 +464,7 @@ fun SaveLinkScreen(
 
                     BasicTextField(
                         value = memo,
-                        onValueChange = { if (it.length <= 200) onMemoChange(it) },
+                        onValueChange = { if (it.length <= 200) onAction(SaveLinkAction.OnMemoChange(it)) },
                         textStyle = SaveLinkFieldStyle.text(colors, MaterialTheme.linkuFont.font),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -533,8 +522,8 @@ fun SaveLinkScreen(
                 }
 
                 EmotionSelect(
-                    selectedEmotionId = selectedEmotionId,
-                    onEmotionSelect = onEmotionSelect
+                    selectedEmotionId = state.selectedEmotionId,
+                    onEmotionSelect = { onAction(SaveLinkAction.OnEmotionSelect(it)) }
                 )
 
                 Row(
@@ -560,8 +549,8 @@ fun SaveLinkScreen(
 
                 SituationSelect(
                     jobType = jobType,
-                    selectedSituationId = selectedSituationId,
-                    onSituationClick = onSituationClick
+                    selectedSituationId = state.selectedSituationId,
+                    onSituationClick = { onAction(SaveLinkAction.OnSituationClick(it)) }
                 )
 
                 Spacer(modifier = Modifier.height(70.dp))
@@ -578,11 +567,11 @@ fun SaveLinkScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(GradientButtonStyle.shape)
-                        .noRippleClickable(enabled = isSaveButtonEnabled) {
-                            onSaveButtonClick()
+                        .noRippleClickable(enabled = state.isSaveButtonEnabled) {
+                            onAction(SaveLinkAction.OnSaveClick)
                         }
                         .then(
-                            if (isSaveButtonEnabled) {
+                            if (state.isSaveButtonEnabled) {
                                 Modifier.background(colors.maincolor)
                             } else {
                                 Modifier.background(colors.gray[300])
@@ -604,9 +593,9 @@ fun SaveLinkScreen(
         }
 
         TimedCustomToastMessage(
-            visible = isToastVisible,
-            toastMessage = toastMessage,
-            onDismiss = { isToastVisible = false },
+            visible = toastMessage != null,
+            toastMessage = toastMessage.orEmpty(),
+            onDismiss = onToastDismiss,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
@@ -615,30 +604,72 @@ fun SaveLinkScreen(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "빈 상태", showBackground = true)
 @Composable
-fun PreviewSaveLinkScreen() {
+private fun PreviewSaveLinkScreen() {
     ThemeProvider {
         SaveLinkScreen(
-            image = null,
-            url = "",
-            title = "",
-            memo = "",
-            selectedEmotionId = null,
-            selectedSituationId = null,
-            jobId = 2L,
-            onImageSelected = { },
+            state = SaveLinkState(jobId = 2L),
+            onAction = { },
+            toastMessage = null,
+            onToastDismiss = { },
             onImageLoadFailed = { },
-            onDeleteImage = { },
-            onUrlChange = { },
-            onTitleChange = { },
-            onMemoChange = { },
-            onEmotionSelect = { },
-            onSituationClick = { },
             onBack = { },
-            isSaveButtonEnabled = false,
-            onSaveButtonClick = { },
-            toastEvent = emptyFlow()
+        )
+    }
+}
+
+@Preview(name = "입력한 상태", showBackground = true)
+@Composable
+private fun PreviewSaveLinkScreenFilled() {
+    ThemeProvider {
+        SaveLinkScreen(
+            state = SaveLinkState(
+                url = "https://blog.naver.com/linkU/1234567890",
+                title = "3일만에 오픽 AL 꿀팁",
+                memo = "오픽 시험 준비시 도움이 되는 내용 정리",
+                selectedEmotionId = 1L,
+                jobId = 2L,
+            ),
+            onAction = { },
+            toastMessage = null,
+            onToastDismiss = { },
+            onImageLoadFailed = { },
+            onBack = { },
+        )
+    }
+}
+
+@Preview(name = "저장 중", showBackground = true)
+@Composable
+private fun PreviewSaveLinkScreenSaving() {
+    ThemeProvider {
+        SaveLinkScreen(
+            state = SaveLinkState(
+                url = "https://blog.naver.com/linkU/1234567890",
+                jobId = 2L,
+                isSaving = true,
+            ),
+            onAction = { },
+            toastMessage = null,
+            onToastDismiss = { },
+            onImageLoadFailed = { },
+            onBack = { },
+        )
+    }
+}
+
+@Preview(name = "저장 실패", showBackground = true)
+@Composable
+private fun PreviewSaveLinkScreenFailed() {
+    ThemeProvider {
+        SaveLinkScreen(
+            state = SaveLinkState(url = "https://blog.naver.com/linkU/1234567890", jobId = 2L),
+            onAction = { },
+            toastMessage = "링크 저장에 실패했어요. 다시 시도해 주세요.",
+            onToastDismiss = { },
+            onImageLoadFailed = { },
+            onBack = { },
         )
     }
 }

@@ -50,7 +50,7 @@ import com.linku.core.designsystem.alarm.AlarmAllowDialog
 import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.mypage.presentation.NotificationEvent
 import com.linku.mypage.presentation.NotificationState
-import com.linku.mypage.presentation.NotificationViewModel
+import com.linku.mypage.presentation.SharedNotificationViewModel
 import com.linku.mypage.presentation.component.notification.NotificationSwitch
 import com.linku.mypage.presentation.component.notification.SubNotificationSwitch
 import com.linku.mypage.presentation.component.notification.SystemAlarmTab
@@ -65,9 +65,9 @@ import com.linku.mypage.presentation.action.ToggleNotice
 import com.linku.mypage.presentation.util.OnResumeEffect
 
 @Composable
-fun AlarmSettingScreen(
+internal fun AlarmSettingScreen(
     onBackClick: () -> Unit,
-    viewModel: NotificationViewModel,
+    viewModel: SharedNotificationViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current

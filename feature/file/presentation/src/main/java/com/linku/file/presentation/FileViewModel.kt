@@ -11,18 +11,19 @@ import com.linku.core.domain.analytics.AnalyticsLogger
 import com.linku.core.domain.analytics.ShareMethod
 import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.model.LinkItemInfo
-import com.linku.core.domain.preference.AuthPreference
+import com.linku.core.domain.model.link.LinkChange
+import com.linku.core.domain.coroutine.ApplicationScope
 import com.linku.core.domain.repository.CategoryRepository
+import com.linku.core.domain.repository.LinkuRepository
 import com.linku.core.domain.repository.UserRepository
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.OwnedSharedFolderInfo
 import com.linku.file.domain.model.ParentFolderSort
 import com.linku.file.domain.repository.FolderRepository
-import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
 import com.linku.file.domain.usecase.GetFolderLinksUseCase
 import com.linku.file.presentation.deeplink.buildInvitationLink
-import com.linku.file.presentation.deeplink.toSharedFolderDetailDestination
+import com.linku.file.presentation.navigation.FileInitialLocation
 import com.linku.file.presentation.viewmodel.ParentFolderSortSaver
 import com.linku.file.presentation.viewmodel.folder.state.FileNavigationState
 import com.linku.file.presentation.viewmodel.folder.state.SharedFolderScope
@@ -49,11 +50,10 @@ import com.linku.file.presentation.viewmodel.state.moveTo
 import com.linku.file.presentation.viewmodel.state.returnToPersonalTop
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -61,40 +61,38 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.plus
 import timber.log.Timber
 import javax.inject.Inject
 
 /**
  * 파일 화면의 폴더 위치, 모드, 데이터와 폴더, 링크 요청을 관리하는 ViewModel입니다. [FileScreen]에서 사용합니다.
  *
- * Activity 범위로 만들어지며, 앱의 화면 이동과 하단 바도 같은 인스턴스의 상태를 읽습니다.
+ * 파일 탭의 백스택 항목에 묶이므로 다른 탭에 다녀와도 보던 위치를 유지하고, 세션이 끝나 항목이 사라지면
+ * 사용자의 정보와 진행 중인 요청도 함께 사라집니다.
  *
  * @param categoryRepository 상위 폴더의 색상을 조회하고 변경
  * @param folderRepository 폴더와 폴더 안의 링크를 조회하고 변경
- * @param userRepository 공유폴더 상세에 표시할 닉네임을 조회
- * @param authPreference 닉네임을 조회할 사용자 ID를 제공
+ * @param linkuRepository 링크를 삭제하고, 다른 화면에서 삭제하거나 수정한 링크를 알림
+ * @param userRepository 공유폴더 상세에 표시할 닉네임을 제공
  * @param getFolderLinksUseCase 하위 폴더의 링크를 페이지 단위로 조회
  * @param analyticsLogger 폴더 공유를 기록
+ * @param applicationScope 화면이 사라져도 정렬 저장과 링크 분류를 끝까지 처리할 앱 전역 스코프
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class FileViewModel @Inject constructor(
+internal class FileViewModel @Inject constructor(
     private val categoryRepository: CategoryRepository,
     private val folderRepository: FolderRepository,
-    private val userRepository: UserRepository,
-    private val authPreference: AuthPreference,
+    private val linkuRepository: LinkuRepository,
+    userRepository: UserRepository,
     private val getFolderLinksUseCase: GetFolderLinksUseCase,
     private val analyticsLogger: AnalyticsLogger,
+    @param:ApplicationScope private val applicationScope: CoroutineScope,
 ) : BaseViewModel<FileState, FileAction, FileEvent>(FileState()) {
 
-    /** 로그아웃하면 취소할 사용자 요청의 스코프. 하나가 실패해도 나머지 요청은 계속함 */
-    private val requestScope = viewModelScope + SupervisorJob(viewModelScope.coroutineContext.job)
-
-    // 정렬은 기기 설정이므로 로그아웃해도 끝까지 저장하도록 requestScope를 쓰지 않음
-    private val parentFolderSortSaver = ParentFolderSortSaver(folderRepository, viewModelScope)
+    // 정렬은 기기 설정이므로 저장 직후 로그아웃해도 끝까지 저장하도록 viewModelScope를 쓰지 않음
+    private val parentFolderSortSaver = ParentFolderSortSaver(folderRepository, applicationScope)
 
     /** 서버에서 불러오는 원본 링크 목록. 삭제한 ID가 바뀌어 다시 걸러도 새로 요청하지 않도록 먼저 캐시함 */
     private val pagedFolderLinks: Flow<PagingData<LinkItemInfo>> = state
@@ -149,12 +147,28 @@ class FileViewModel @Inject constructor(
     /** 진행 중인 공유 링크 생성. 시트를 닫거나 다른 폴더를 고르면 취소함 */
     private var shareLinkJob: Job? = null
 
+    init {
+        // 저장소의 닉네임 반영. 모르는 동안에는 화면이 기본 문구를 대신 사용
+        viewModelScope.launch {
+            userRepository.nickname.collect { nickname -> updateState { copy(nickname = nickname) } }
+        }
+
+        // 어느 화면에서 바꾸든 같은 방식으로 반영하도록, 이 화면에서 삭제한 링크도 여기서 처리
+        viewModelScope.launch {
+            linkuRepository.linkChanges.collect { change ->
+                when (change) {
+                    is LinkChange.Deleted -> removeDeletedLink(change.userLinkuId)
+                    is LinkChange.Updated -> reloadShownLinks()
+                }
+            }
+        }
+    }
+
     override fun onAction(action: FileAction) {
         when (action) {
             // 화면과 위치
             FileAction.OnScreenShown -> {
                 loadParentFoldersBySavedSort()
-                loadNickname()
                 loadCategoryColors()
             }
             FileAction.OnLocationShown -> showLocation()
@@ -182,7 +196,6 @@ class FileViewModel @Inject constructor(
                     moveTo(FileNavigationState.SharedFolderDetail(list.scope, action.folder))
                 } ?: this
             }
-            is FileAction.OnSharedLinkClick -> updateShared { copy(selectedLink = action.link) }
             FileAction.OnSharedRetryClick -> loadLocation(state.value.location)
             FileAction.OnSearchOpen -> updateState {
                 closeLeaveDialog().copy(
@@ -239,13 +252,8 @@ class FileViewModel @Inject constructor(
             -> resetShareLink()
 
             // 앱의 화면 이동
-            FileAction.OpenPersonalFolders -> returnToPersonalFolders()
-            FileAction.OpenSharedFolderGroups -> {
-                returnToPersonalFolders()
-                updateState { moveTo(FileNavigationState.SharedFolderGroups) }
-            }
-            is FileAction.OpenAcceptedSharedFolder -> openAcceptedSharedFolder(action.result)
-            FileAction.OnLogout -> clearUserData()
+            FileAction.OnTabReselect -> returnToPersonalFolders()
+            is FileAction.OpenInitialLocation -> openInitialLocation(action.location)
         }
     }
 
@@ -299,40 +307,28 @@ class FileViewModel @Inject constructor(
     }
 
     /**
-     * 초대를 수락한 공유폴더의 링크 목록을 엽니다.
+     * 초대를 수락한 뒤 정해진 위치를 엽니다.
      *
-     * @param result 초대 수락 결과. 공유받은 목록에 폴더가 아직 없으면 직접 찾을 수 있도록 그룹을 엶
+     * @param location 앱이 전달한 처음 위치
      */
-    private fun openAcceptedSharedFolder(result: AcceptSharedFolderInvitationResult.Accepted) {
-        returnToPersonalFolders()
-
-        val destination = result.toSharedFolderDetailDestination()
-            ?: FileNavigationState.SharedFolderGroups
+    private fun openInitialLocation(location: FileInitialLocation) {
+        val destination = when (location) {
+            FileInitialLocation.SharedFolderGroups -> FileNavigationState.SharedFolderGroups
+            is FileInitialLocation.SharedFolder -> FileNavigationState.SharedFolderDetail(
+                scope = SharedFolderScope.SharedWithMeBy(
+                    ownerUserId = location.ownerUserId,
+                    ownerNickname = location.ownerNickname,
+                ),
+                folder = SharedFolderTarget(
+                    folderId = location.folderId,
+                    folderName = location.folderName,
+                ),
+            )
+        }
         updateState { moveTo(destination) }
     }
 
-    /** 로그아웃한 사용자의 요청을 모두 취소하고 화면을 처음 상태로 되돌립니다. */
-    private fun clearUserData() {
-        // 늦게 도착한 응답이 다음 사용자의 화면에 반영되지 않도록 상태보다 먼저 정리
-        requestScope.coroutineContext.cancelChildren()
-        loadingRequests.clear()
-        requestedParentFolderSort = ParentFolderSort.NAME
-        openedParentFolderId = null
-        skipNextSharedListLoad = false
-
-        updateState { FileState() }
-    }
-
     // ===== 상위 폴더 =====
-
-    /** 닉네임을 불러옵니다. 실패하면 화면이 기본 문구를 대신 사용합니다. */
-    private fun loadNickname() {
-        launchRequest("loadNickname", notifyFailure = false) {
-            val userId = authPreference.getUserId() ?: return@launchRequest
-            val nickname = userRepository.getUserInfo(userId).getOrThrow().nickname
-            updateState { copy(nickname = nickname) }
-        }
-    }
 
     /** 상위 폴더의 색상을 불러옵니다. 실패하면 화면이 기본 색상을 대신 사용합니다. */
     private fun loadCategoryColors() {
@@ -349,7 +345,7 @@ class FileViewModel @Inject constructor(
      */
     private fun loadParentFoldersBySavedSort() {
         parentFoldersJob?.cancel()
-        parentFoldersJob = requestScope.launch {
+        parentFoldersJob = viewModelScope.launch {
             val savedSort = try {
                 parentFolderSortSaver.read()
             } catch (e: CancellationException) {
@@ -394,7 +390,7 @@ class FileViewModel @Inject constructor(
 
         requestedParentFolderSort = sort
         parentFoldersJob?.cancel()
-        parentFoldersJob = requestScope.launch {
+        parentFoldersJob = viewModelScope.launch {
             if (loadParentFolders(sort)) parentFolderSortSaver.save(sort)
         }
     }
@@ -494,7 +490,9 @@ class FileViewModel @Inject constructor(
                 limit = null,
                 cursor = null,
                 onGetFolders = { folders -> updatePersonal { copy(subFolders = folders) } },
-                onGetLinks = { links -> updatePersonal { copy(notCategorizationLinks = links) } },
+                onGetLinks = { links ->
+                    updatePersonal { copy(notCategorizationLinks = links.withoutDeleted(deletedLinkIds)) }
+                },
             )
         }
     }
@@ -651,7 +649,7 @@ class FileViewModel @Inject constructor(
     private fun categorizeLinks(links: List<LinkItemInfo>) {
         val folderId = state.value.selectedSubFolder?.folderId ?: return
 
-        requestScope.launch {
+        applicationScope.launch {
             var hasFailure = false
 
             // 하나가 실패해도 나머지는 계속 분류
@@ -713,7 +711,7 @@ class FileViewModel @Inject constructor(
     }
 
     /**
-     * 하위 폴더에 담긴 링크를 삭제합니다.
+     * 하위 폴더에 담긴 링크를 삭제합니다. 삭제한 링크는 [removeDeletedLink]가 목록에서 뺍니다.
      *
      * @param userLinkuId 삭제할 사용자 링크 ID
      */
@@ -721,44 +719,77 @@ class FileViewModel @Inject constructor(
         val requestedFolderId = state.value.personal.linksRequest?.folderId
 
         launchRequest("deleteLink") {
-            folderRepository.deleteLink(userLinkuId)
-            updatePersonal {
-                copy(
-                    deletedLinkIds = deletedLinkIds + userLinkuId,
-                    categorizedLinks = categorizedLinks
-                        .mapValues { (_, links) ->
-                            links.filterNot { it.userLinkuId == userLinkuId }
-                        }
-                        .filterValues { it.isNotEmpty() },
-                )
-            }
+            linkuRepository.deleteLink(userLinkuId)
             requestedFolderId?.let(::refreshLinks)
         }
     }
 
     /**
-     * 미분류 링크를 삭제합니다.
+     * 미분류 링크를 삭제합니다. 삭제한 링크는 [removeDeletedLink]가 목록에서 뺍니다.
      *
      * @param userLinkuId 삭제할 사용자 링크 ID
      */
     private fun deleteNotCategorizationLink(userLinkuId: Long) {
         launchRequest("deleteNotCategorizationLink") {
-            folderRepository.deleteLink(userLinkuId)
-            updatePersonal {
-                copy(
-                    notCategorizationLinks = notCategorizationLinks
-                        .filterNot { it.userLinkuId == userLinkuId },
-                )
-            }
+            linkuRepository.deleteLink(userLinkuId)
         }
     }
+
+    /**
+     * 삭제된 링크를 모든 목록에서 뺍니다. 늦게 도착한 조회 결과에서도 뺄 수 있도록 ID를 기억합니다.
+     *
+     * @param userLinkuId 삭제된 사용자 링크 ID
+     */
+    private fun removeDeletedLink(userLinkuId: Long) {
+        updatePersonal {
+            copy(
+                deletedLinkIds = deletedLinkIds + userLinkuId,
+                categorizedLinks = categorizedLinks
+                    .mapValues { (_, links) -> links.filterNot { it.userLinkuId == userLinkuId } }
+                    .filterValues { it.isNotEmpty() },
+                notCategorizationLinks = notCategorizationLinks
+                    .filterNot { it.userLinkuId == userLinkuId },
+            )
+        }
+        updateShared {
+            val detailLinks = (detail as? SharedFolderLoadState.Content)?.value
+                ?: return@updateShared this
+            copy(detail = detailLinks.withoutDeleted(setOf(userLinkuId)).toLoadState())
+        }
+    }
+
+    /** 다른 화면에서 링크를 수정했을 때 보고 있던 링크 목록을 다시 불러옵니다. */
+    private fun reloadShownLinks() {
+        when (val location = state.value.location) {
+            // 하위 폴더 목록에는 미분류 링크가 함께 보임
+            is FileNavigationState.PersonalBottom -> loadSubFolders(location.parentFolder.folderId)
+
+            // 뒤로 가면 보이는 미분류 링크와 하위 폴더도 함께 갱신. 카테고리를 바꾸면 폴더가 달라짐
+            is FileNavigationState.PersonalLinks -> {
+                loadSubFolders(location.parentFolder.folderId)
+                loadLinks(location.folder.folderId)
+            }
+
+            is FileNavigationState.SharedFolderDetail -> loadSharedDetail(location.folder)
+
+            // 링크를 보여 주지 않는 위치. 링크 목록을 열 때 새로 불러옴
+            FileNavigationState.PersonalTop,
+            FileNavigationState.SharedFolderGroups,
+            is FileNavigationState.SharedFolderList,
+            -> Unit
+        }
+    }
+
+    /** 삭제한 링크를 뺀 목록을 만듭니다. */
+    private fun List<LinkItemInfo>.withoutDeleted(deletedIds: Set<Long>): List<LinkItemInfo> =
+        filterNot { it.userLinkuId in deletedIds }
 
     // ===== 공유폴더 =====
 
     /** 내가 공유한 폴더와 공유받은 사용자별 그룹을 함께 불러옵니다. */
     private fun loadSharedGroups() {
         sharedGroupsJob?.cancel()
-        sharedGroupsJob = requestScope.launch {
+        sharedGroupsJob = viewModelScope.launch {
             updateShared { copy(groups = SharedFolderLoadState.Loading) }
             val groups = try {
                 val content = coroutineScope {
@@ -787,7 +818,7 @@ class FileViewModel @Inject constructor(
      */
     private fun loadSharedList(scope: SharedFolderScope) {
         sharedListJob?.cancel()
-        sharedListJob = requestScope.launch {
+        sharedListJob = viewModelScope.launch {
             updateShared { copy(list = SharedFolderLoadState.Loading) }
             val list = try {
                 fetchSharedList(scope).toLoadState()
@@ -807,7 +838,7 @@ class FileViewModel @Inject constructor(
      */
     private fun loadSharedDetail(folder: SharedFolderTarget) {
         sharedDetailJob?.cancel()
-        sharedDetailJob = requestScope.launch {
+        sharedDetailJob = viewModelScope.launch {
             updateShared { copy(detail = SharedFolderLoadState.Loading) }
             val detail = try {
                 var loadedLinks = emptyList<LinkItemInfo>()
@@ -818,7 +849,7 @@ class FileViewModel @Inject constructor(
                     onGetFolders = {},
                     onGetLinks = { loadedLinks = it },
                 )
-                loadedLinks.toLoadState()
+                loadedLinks.withoutDeleted(state.value.personal.deletedLinkIds).toLoadState()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -855,7 +886,7 @@ class FileViewModel @Inject constructor(
         if (state.value.shared.isLeaving) return
         updateShared { copy(isLeaving = true) }
 
-        sharedLeaveJob = requestScope.launch {
+        sharedLeaveJob = viewModelScope.launch {
             try {
                 when (target.scope) {
                     SharedFolderScope.SharedByMe ->
@@ -986,7 +1017,7 @@ class FileViewModel @Inject constructor(
     /** 공유할 폴더를 고를 폴더 트리를 불러옵니다. 실패하면 마지막으로 불러온 트리를 대신 사용합니다. */
     private fun loadFolderTree() {
         folderTreeJob?.cancel()
-        folderTreeJob = requestScope.launch {
+        folderTreeJob = viewModelScope.launch {
             updateShareSheet { copy(folderTreeStatus = ShareFolderTreeStatus.Loading) }
             try {
                 val folderTree = folderRepository.getMyFolderTree()
@@ -1020,7 +1051,7 @@ class FileViewModel @Inject constructor(
         if (state.value.shareSheet?.link == ShareLinkState.Creating) return
         updateShareSheet { copy(link = ShareLinkState.Creating) }
 
-        shareLinkJob = requestScope.launch {
+        shareLinkJob = viewModelScope.launch {
             val link = try {
                 val createdLink = buildInvitationLink(folderRepository.makeInvitationLink(folderId))
                 analyticsLogger.log(AnalyticsEvent.FolderShared(ShareMethod.DEEPLINK))
@@ -1059,7 +1090,7 @@ class FileViewModel @Inject constructor(
         showLoading: Boolean = true,
         endsEditing: Boolean = false,
         block: suspend () -> Unit,
-    ): Job = requestScope.launch {
+    ): Job = viewModelScope.launch {
         try {
             if (showLoading) withLoading(block) else block()
         } catch (e: CancellationException) {

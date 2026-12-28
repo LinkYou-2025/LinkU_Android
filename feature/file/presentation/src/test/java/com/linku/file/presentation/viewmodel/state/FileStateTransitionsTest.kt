@@ -188,12 +188,10 @@ class FileStateTransitionsTest {
     @Test
     fun `탭을 다시 누르면 메뉴와 시트를 닫고 데이터는 유지한 채 상위 폴더로 돌아간다`() {
         val personal = PersonalFolderState(serverParentFolders = listOf(parentFolder))
-        val shared = SharedFolderState(selectedLink = link())
         val state = FileState(
             location = sharedDetail,
             nickname = "링큐",
             personal = personal,
-            shared = shared,
             overlay = FileOverlayState(
                 topMenuExpanded = true,
                 openSheet = FileSheet.CategoryEdit,

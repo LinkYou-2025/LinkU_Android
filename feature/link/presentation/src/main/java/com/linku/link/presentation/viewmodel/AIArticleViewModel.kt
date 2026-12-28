@@ -1,36 +1,44 @@
 package com.linku.link.presentation.viewmodel
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.SummarySource
 import com.linku.core.domain.error.ApiError
 import com.linku.core.domain.error.NetworkError
-import com.linku.link.presentation.model.AIArticleUiState
+import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.link.presentation.model.AIArticleAction
+import com.linku.link.presentation.model.AIArticleState
 import com.linku.core.domain.model.AiArticle
 import com.linku.core.domain.repository.AIArticleRepository
 import com.linku.core.domain.analytics.AnalyticsLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * 링크 상세에서 AI 요약을 요청하고 표시할 태그와 요약을 정하는 ViewModel입니다.
+ *
+ * @param aiArticleRepository AI 요약을 요청
+ * @param analyticsLogger AI 요약의 열람을 기록
+ */
 @HiltViewModel
-class AIArticleViewModel @Inject constructor(
+internal class AIArticleViewModel @Inject constructor(
     private val aiArticleRepository: AIArticleRepository,
     private val analyticsLogger: AnalyticsLogger,
-) : ViewModel() {
-
-    private val _uiState = MutableStateFlow(AIArticleUiState())
-    val uiState: StateFlow<AIArticleUiState> = _uiState.asStateFlow()
+) : BaseViewModel<AIArticleState, AIArticleAction, Nothing>(AIArticleState()) {
 
     private var linkKeyword: String? = null
     private var linkSummary: String? = null
 
-    fun setLinkContent(
+    override fun onAction(action: AIArticleAction) {
+        when (action) {
+            is AIArticleAction.OnLinkContentChange -> setLinkContent(action.keyword, action.summary)
+            is AIArticleAction.OnSummaryRequest -> getAiArticle(action.userLinkuId)
+            AIArticleAction.OnErrorShown -> updateState { copy(errorMessage = null) }
+        }
+    }
+
+    private fun setLinkContent(
         keyword: String?,
         summary: String?,
     ) {
@@ -38,18 +46,18 @@ class AIArticleViewModel @Inject constructor(
         linkSummary = summary
 
         updateDisplayContent(
-            aiArticle = _uiState.value.aiArticle,
+            aiArticle = state.value.aiArticle,
         )
     }
 
-    fun getAiArticle(userLinkuId: Long) {
-        if (_uiState.value.isLoading) return
+    private fun getAiArticle(userLinkuId: Long) {
+        if (state.value.isLoading) return
 
         analyticsLogger.log(AnalyticsEvent.AiSummaryView(SummarySource.SAVED_LINK))
 
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
+            updateState {
+                copy(
                     isLoading = true,
                     errorMessage = null
                 )
@@ -59,8 +67,8 @@ class AIArticleViewModel @Inject constructor(
                 aiArticleRepository.getAiArticle(userLinkuId)
             }.onSuccess { aiArticle ->
                 if (aiArticle.summary.isBlank()) {
-                    _uiState.update {
-                        it.copy(
+                    updateState {
+                        copy(
                             isLoading = false,
                             errorMessage = "AI 요약 결과가 비어 있어요. 다시 시도해 주세요."
                         )
@@ -74,8 +82,8 @@ class AIArticleViewModel @Inject constructor(
                     clearError = true,
                 )
             }.onFailure { throwable ->
-                _uiState.update {
-                    it.copy(
+                updateState {
+                    copy(
                         isLoading = false,
                         errorMessage = throwable.toAiArticleErrorMessage(),
                     )
@@ -86,11 +94,11 @@ class AIArticleViewModel @Inject constructor(
 
     private fun updateDisplayContent(
         aiArticle: AiArticle?,
-        isLoading: Boolean = _uiState.value.isLoading,
+        isLoading: Boolean = state.value.isLoading,
         clearError: Boolean = false,
     ) {
-        _uiState.update { state ->
-            state.copy(
+        updateState {
+            copy(
                 isLoading = isLoading,
                 aiArticle = aiArticle,
                 displayTags = aiArticle
@@ -107,7 +115,7 @@ class AIArticleViewModel @Inject constructor(
                     ?: linkSummary
                         ?.trim()
                         .orEmpty(),
-                errorMessage = if (clearError) null else state.errorMessage,
+                errorMessage = if (clearError) null else errorMessage,
             )
         }
     }
@@ -118,13 +126,6 @@ class AIArticleViewModel @Inject constructor(
             .map { keyword -> keyword.trim().removePrefix("#") }
             .filter { keyword -> keyword.isNotBlank() }
             .take(MAX_TAG_COUNT)
-    }
-
-
-    fun clearErrorMessage() {
-        _uiState.update {
-            it.copy(errorMessage = null)
-        }
     }
 
     private fun Throwable.toAiArticleErrorMessage(): String {

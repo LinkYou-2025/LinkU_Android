@@ -29,7 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.linku.search.presentation.model.RecentSearchItem
 import com.linku.search.presentation.model.SearchResultItem
-import com.linku.search.presentation.model.SearchBarUiState
+import com.linku.search.presentation.model.SearchState
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.util.LocalStatusBarDarkIcons
 import kotlinx.coroutines.flow.flowOf
@@ -100,7 +100,7 @@ class SearchBarTopSheetTest {
     fun historySelectionShowsExistingResultAndRetryThenClosingRestoresHostIcons() {
         val visible = mutableStateOf(true)
         val clicks = mutableListOf<Long>()
-        val history = SearchBarUiState(
+        val history = SearchState(
             recentQueries = listOf(RecentSearchItem(searchHistoryId = 10L, keyword = "검색")),
             errorMessage = "기록 삭제 실패",
         )
@@ -124,7 +124,7 @@ class SearchBarTopSheetTest {
                 onQueryClear = {},
                 onLinkClick = { clicks += it },
                 searchResults = results,
-                uiState = history,
+                state = history,
             )
         }
 

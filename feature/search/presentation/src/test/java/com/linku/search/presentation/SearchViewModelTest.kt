@@ -4,46 +4,34 @@ import androidx.paging.AsyncPagingDataDiffer
 import androidx.paging.PagingData
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListUpdateCallback
-import com.linku.core.domain.model.LinkResultInfo
-import com.linku.core.domain.model.LinkSimpleInfo
-import com.linku.core.domain.model.RecommendationPage
-import com.linku.core.domain.model.TempImageFile
-import com.linku.core.domain.model.link.LinkCheckResult
 import com.linku.core.domain.model.search.LinkuSearchInfo
+import com.linku.core.domain.testing.MainDispatcherRule
+import com.linku.core.domain.testing.unsupported
 import com.linku.search.domain.model.RecentQuery
 import com.linku.search.presentation.model.RecentSearchItem
+import com.linku.search.presentation.model.SearchAction
 import com.linku.search.presentation.model.SearchResultItem
-import com.linku.search.presentation.model.SearchBarUiState
 import com.linku.core.domain.repository.LinkuRepository
 import com.linku.search.domain.repository.RecentSearchRepository
+import com.linku.search.presentation.model.SearchState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TestWatcher
-import org.junit.runner.Description
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModelTest {
@@ -63,11 +51,6 @@ class SearchViewModelTest {
             linkuRepository = linkuRepository,
             recentSearchRepository = recentSearchRepository,
         )
-    }
-
-    @After
-    fun tearDown() {
-        viewModel.reset()
     }
 
     @Test
@@ -97,11 +80,11 @@ class SearchViewModelTest {
             }
             runCurrent()
 
-            viewModel.search("first")
+            viewModel.onAction(SearchAction.OnQueryChange("first"))
             runCurrent()
             assertTrue(firstStarted.isCompleted)
 
-            viewModel.search("second")
+            viewModel.onAction(SearchAction.OnQueryChange("second"))
             advanceUntilIdle()
 
             assertTrue(firstCancelled)
@@ -129,11 +112,11 @@ class SearchViewModelTest {
             }
             runCurrent()
 
-            viewModel.search("valid")
+            viewModel.onAction(SearchAction.OnQueryChange("valid"))
             runCurrent()
             assertTrue(searchStarted.isCompleted)
 
-            viewModel.search(" a ")
+            viewModel.onAction(SearchAction.OnQueryChange(" a "))
             runCurrent()
 
             assertTrue(searchCancelled)
@@ -148,7 +131,7 @@ class SearchViewModelTest {
             }
             runCurrent()
 
-            viewModel.search("  1234567890123456789012345  ")
+            viewModel.onAction(SearchAction.OnQueryChange("  1234567890123456789012345  "))
             advanceUntilIdle()
 
             assertEquals(
@@ -163,17 +146,17 @@ class SearchViewModelTest {
             linkuRepository.searchHandler = {
                 flowOf(PagingData.from(listOf(searchLink(userLinkuId = 42L, title = "검색 결과"))))
             }
-            viewModel.openSearch()
+            viewModel.onAction(SearchAction.OnOpen)
             val firstCollector = backgroundScope.launch {
                 viewModel.searchResults.collectLatest {}
             }
             runCurrent()
-            viewModel.search("  검색  ")
+            viewModel.onAction(SearchAction.OnQueryChange("  검색  "))
             runCurrent()
             firstCollector.cancel()
 
             // 같은 질의를 다시 전달하고 수집자를 교체해도 저장소 요청은 한 번뿐입니다.
-            viewModel.search("검색")
+            viewModel.onAction(SearchAction.OnQueryChange("검색"))
             val differ = searchResultDiffer()
             backgroundScope.launch {
                 viewModel.searchResults.collectLatest { differ.submitData(it) }
@@ -185,7 +168,7 @@ class SearchViewModelTest {
                 differ.snapshot().items,
             )
 
-            viewModel.dismissSearch()
+            viewModel.onAction(SearchAction.OnDismiss)
             runCurrent()
             assertTrue(differ.snapshot().items.isEmpty())
             assertEquals(listOf("검색"), linkuRepository.requestedKeywords)
@@ -216,7 +199,7 @@ class SearchViewModelTest {
             }
             runCurrent()
 
-            viewModel.search("valid")
+            viewModel.onAction(SearchAction.OnQueryChange("valid"))
             runCurrent()
             advanceUntilIdle()
 
@@ -235,7 +218,7 @@ class SearchViewModelTest {
         }
 
     @Test
-    fun `loadRecentQueries maps domain queries to common ui state`() =
+    fun `opening search maps domain queries to state`() =
         runTest(mainDispatcherRule.testDispatcher) {
             recentSearchRepository.getResult = Result.success(
                 listOf(
@@ -244,7 +227,7 @@ class SearchViewModelTest {
                 )
             )
 
-            viewModel.loadRecentQueries()
+            viewModel.onAction(SearchAction.OnOpen)
             advanceUntilIdle()
 
             assertEquals(
@@ -252,9 +235,9 @@ class SearchViewModelTest {
                     RecentSearchItem(searchHistoryId = 10L, keyword = "Compose"),
                     RecentSearchItem(searchHistoryId = 20L, keyword = "Kotlin"),
                 ),
-                viewModel.uiState.value.recentQueries,
+                viewModel.state.value.recentQueries,
             )
-            assertFalse(viewModel.uiState.value.isHistoryLoading)
+            assertFalse(viewModel.state.value.isHistoryLoading)
         }
 
     @Test
@@ -287,23 +270,23 @@ class SearchViewModelTest {
                 }
             }
 
-            viewModel.loadRecentQueries()
+            viewModel.onAction(SearchAction.OnOpen)
             runCurrent()
             assertTrue(firstStarted.isCompleted)
 
-            viewModel.loadRecentQueries()
+            viewModel.onAction(SearchAction.OnOpen)
             advanceUntilIdle()
 
             assertTrue(firstCancelled)
             assertEquals(
                 listOf(RecentSearchItem(searchHistoryId = 20L, keyword = "Kotlin")),
-                viewModel.uiState.value.recentQueries,
+                viewModel.state.value.recentQueries,
             )
-            assertFalse(viewModel.uiState.value.isHistoryLoading)
+            assertFalse(viewModel.state.value.isHistoryLoading)
         }
 
     @Test
-    fun `removeRecentQuery removes matching id from common ui state`() =
+    fun `deleting a recent query removes matching id from state`() =
         runTest(mainDispatcherRule.testDispatcher) {
             recentSearchRepository.getResult = Result.success(
                 listOf(
@@ -311,18 +294,18 @@ class SearchViewModelTest {
                     RecentQuery(searchHistoryId = 20L, keyword = "Kotlin"),
                 )
             )
-            viewModel.loadRecentQueries()
+            viewModel.onAction(SearchAction.OnOpen)
             advanceUntilIdle()
 
-            viewModel.removeRecentQuery(searchHistoryId = 10L)
+            viewModel.onAction(SearchAction.OnRecentQueryDelete(searchHistoryId = 10L))
             advanceUntilIdle()
 
             assertEquals(listOf(10L), recentSearchRepository.removedIds)
             assertEquals(
                 listOf(RecentSearchItem(searchHistoryId = 20L, keyword = "Kotlin")),
-                viewModel.uiState.value.recentQueries,
+                viewModel.state.value.recentQueries,
             )
-            assertFalse(viewModel.uiState.value.isHistoryLoading)
+            assertFalse(viewModel.state.value.isHistoryLoading)
         }
 
     @Test
@@ -359,37 +342,37 @@ class SearchViewModelTest {
                 }
             }
 
-            viewModel.loadRecentQueries()
+            viewModel.onAction(SearchAction.OnOpen)
             advanceUntilIdle()
 
-            viewModel.removeRecentQuery(searchHistoryId = 10L)
+            viewModel.onAction(SearchAction.OnRecentQueryDelete(searchHistoryId = 10L))
             runCurrent()
-            viewModel.removeRecentQuery(searchHistoryId = 20L)
+            viewModel.onAction(SearchAction.OnRecentQueryDelete(searchHistoryId = 20L))
             runCurrent()
 
             assertTrue(firstStarted.isCompleted)
             assertTrue(secondStarted.isCompleted)
-            assertTrue(viewModel.uiState.value.isHistoryLoading)
+            assertTrue(viewModel.state.value.isHistoryLoading)
 
             firstCompletion.complete(Unit)
             runCurrent()
 
             assertEquals(
                 listOf(20L),
-                viewModel.uiState.value.recentQueries.map { it.searchHistoryId },
+                viewModel.state.value.recentQueries.map { it.searchHistoryId },
             )
-            assertTrue(viewModel.uiState.value.isHistoryLoading)
+            assertTrue(viewModel.state.value.isHistoryLoading)
 
             secondCompletion.complete(Unit)
             advanceUntilIdle()
 
             assertEquals(listOf(10L, 20L), recentSearchRepository.removedIds)
-            assertTrue(viewModel.uiState.value.recentQueries.isEmpty())
-            assertFalse(viewModel.uiState.value.isHistoryLoading)
+            assertTrue(viewModel.state.value.recentQueries.isEmpty())
+            assertFalse(viewModel.state.value.isHistoryLoading)
         }
 
     @Test
-    fun `clearRecentQueries clears common ui state`() =
+    fun `clearing recent queries clears state`() =
         runTest(mainDispatcherRule.testDispatcher) {
             recentSearchRepository.getResult = Result.success(
                 listOf(
@@ -397,14 +380,14 @@ class SearchViewModelTest {
                     RecentQuery(searchHistoryId = 20L, keyword = "Kotlin"),
                 )
             )
-            viewModel.loadRecentQueries()
+            viewModel.onAction(SearchAction.OnOpen)
             advanceUntilIdle()
 
-            viewModel.clearRecentQueries()
+            viewModel.onAction(SearchAction.OnRecentQueriesClear)
             advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.recentQueries.isEmpty())
-            assertFalse(viewModel.uiState.value.isHistoryLoading)
+            assertTrue(viewModel.state.value.recentQueries.isEmpty())
+            assertFalse(viewModel.state.value.isHistoryLoading)
         }
 
     @Test
@@ -415,104 +398,27 @@ class SearchViewModelTest {
             recentSearchRepository.getResult = Result.success(
                 listOf(RecentQuery(searchHistoryId = 10L, keyword = "검색"))
             )
-            viewModel.openSearch()
+            viewModel.onAction(SearchAction.OnOpen)
             runCurrent()
-            val loaded = SearchBarUiState(
+            val loaded = SearchState(
+                isVisible = true,
                 recentQueries = listOf(RecentSearchItem(searchHistoryId = 10L, keyword = "검색"))
             )
-            assertTrue(viewModel.visible.value)
-            assertEquals(loaded, viewModel.uiState.value)
+            assertEquals(loaded, viewModel.state.value)
 
-            viewModel.removeRecentQuery(10L)
+            viewModel.onAction(SearchAction.OnRecentQueryDelete(10L))
             runCurrent()
-            viewModel.dismissSearch()
-            assertFalse(viewModel.visible.value)
-            assertEquals(loaded.copy(isHistoryLoading = true), viewModel.uiState.value)
+            viewModel.onAction(SearchAction.OnDismiss)
+            val dismissed = loaded.copy(isVisible = false)
+            assertEquals(dismissed.copy(isHistoryLoading = true), viewModel.state.value)
 
             deletion.complete(Result.failure(IllegalStateException("삭제 실패")))
             runCurrent()
-            assertEquals(loaded.copy(errorMessage = "삭제 실패"), viewModel.uiState.value)
+            assertEquals(dismissed.copy(errorMessage = "삭제 실패"), viewModel.state.value)
 
-            viewModel.openSearch()
+            viewModel.onAction(SearchAction.OnOpen)
             runCurrent()
-            assertEquals(loaded, viewModel.uiState.value)
-        }
-
-    @Test
-    fun `reset ignores late deletion failure and preserves loading in the new generation`() =
-        runTest(mainDispatcherRule.testDispatcher) {
-            val finishOldDeletion = CompletableDeferred<Unit>()
-            val newHistory = CompletableDeferred<List<RecentQuery>>()
-            var deletionCancelled = false
-            recentSearchRepository.getResult = Result.success(
-                listOf(RecentQuery(searchHistoryId = 10L, keyword = "이전 기록"))
-            )
-            recentSearchRepository.removeHandler = {
-                try {
-                    awaitCancellation()
-                } catch (_: CancellationException) {
-                    // 취소 뒤에도 저장소가 뒤늦게 실패를 반환하는 상황을 재현합니다.
-                    deletionCancelled = true
-                    withContext(NonCancellable) { finishOldDeletion.await() }
-                    Result.failure(IllegalStateException("이전 사용자 삭제 실패"))
-                }
-            }
-            viewModel.openSearch()
-            runCurrent()
-            viewModel.removeRecentQuery(10L)
-            runCurrent()
-            assertTrue(viewModel.uiState.value.isHistoryLoading)
-
-            viewModel.reset()
-            assertFalse(viewModel.visible.value)
-            assertEquals(SearchBarUiState(), viewModel.uiState.value)
-
-            recentSearchRepository.getHandler = { Result.success(newHistory.await()) }
-            viewModel.openSearch()
-            runCurrent()
-            finishOldDeletion.complete(Unit)
-            runCurrent()
-            assertTrue(deletionCancelled)
-            assertEquals(SearchBarUiState(isHistoryLoading = true), viewModel.uiState.value)
-
-            newHistory.complete(listOf(RecentQuery(searchHistoryId = 20L, keyword = "새 기록")))
-            runCurrent()
-            assertEquals(
-                SearchBarUiState(
-                    recentQueries = listOf(RecentSearchItem(searchHistoryId = 20L, keyword = "새 기록"))
-                ),
-                viewModel.uiState.value,
-            )
-        }
-
-    @Test
-    fun `reset restores initial common ui state`() =
-        runTest(mainDispatcherRule.testDispatcher) {
-            linkuRepository.searchHandler = {
-                flowOf(PagingData.empty())
-            }
-            recentSearchRepository.getResult = Result.success(
-                listOf(RecentQuery(searchHistoryId = 10L, keyword = "Compose"))
-            )
-
-            backgroundScope.launch {
-                viewModel.searchResults.collectLatest {}
-            }
-            runCurrent()
-
-            viewModel.search("valid")
-            viewModel.loadRecentQueries()
-            advanceUntilIdle()
-            assertTrue(viewModel.uiState.value.recentQueries.isNotEmpty())
-
-            viewModel.reset()
-            runCurrent()
-
-            assertEquals(SearchBarUiState(), viewModel.uiState.value)
-            viewModel.search("valid")
-            runCurrent()
-            advanceUntilIdle()
-            assertEquals(listOf("valid", "valid"), linkuRepository.requestedKeywords)
+            assertEquals(loaded, viewModel.state.value)
         }
 
     private fun searchLink(
@@ -559,20 +465,6 @@ class SearchViewModelTest {
         )
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class MainDispatcherRule(
-    val testDispatcher: TestDispatcher = StandardTestDispatcher(),
-) : TestWatcher() {
-
-    override fun starting(description: Description) {
-        Dispatchers.setMain(testDispatcher)
-    }
-
-    override fun finished(description: Description) {
-        Dispatchers.resetMain()
-    }
-}
-
 private class FakeRecentSearchRepository : RecentSearchRepository {
 
     var getResult: Result<List<RecentQuery>> = Result.success(emptyList())
@@ -592,7 +484,7 @@ private class FakeRecentSearchRepository : RecentSearchRepository {
     override suspend fun clear(): Result<Unit> = clearResult
 }
 
-private class FakeLinkuRepository : LinkuRepository {
+private class FakeLinkuRepository : LinkuRepository by unsupported() {
 
     var searchHandler: (String) -> Flow<PagingData<LinkuSearchInfo>> = {
         flowOf(PagingData.empty())
@@ -603,42 +495,4 @@ private class FakeLinkuRepository : LinkuRepository {
         requestedKeywords += searchQuery
         return searchHandler(searchQuery)
     }
-
-    override suspend fun saveNewLink(
-        image: TempImageFile?,
-        url: String,
-        title: String?,
-        memo: String?,
-        emotionId: Long?,
-        situationId: Long?,
-    ): LinkSimpleInfo = unused()
-
-    override suspend fun checkLink(url: String): LinkCheckResult = unused()
-
-    override suspend fun recommendLinks(
-        situationId: Long,
-        emotionId: Long,
-        cursor: String?,
-        size: Int,
-    ): RecommendationPage = unused()
-
-    override suspend fun getRecentLinks(limit: Int): List<LinkSimpleInfo> = unused()
-
-    override suspend fun getLinkDetail(userLinkuId: Long): LinkResultInfo = unused()
-
-    override suspend fun updateLink(
-        userLinkuId: Long,
-        image: TempImageFile?,
-        memo: String?,
-        emotionId: Long?,
-        situationId: Long?,
-        categoryId: Long?,
-        title: String?,
-    ): LinkResultInfo = unused()
-
-    override suspend fun deleteLink(userLinkuId: Long) {
-        unused()
-    }
-
-    private fun unused(): Nothing = error("Not used in SearchViewModelTest")
 }

@@ -5,11 +5,19 @@ import com.linku.core.domain.model.LinkResultInfo
 import com.linku.core.domain.model.LinkSimpleInfo
 import com.linku.core.domain.model.RecommendationPage
 import com.linku.core.domain.model.TempImageFile
+import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.model.link.LinkCheckResult
 import com.linku.core.domain.model.search.LinkuSearchInfo
 import kotlinx.coroutines.flow.Flow
 
 interface LinkuRepository {
+    /**
+     * 링크의 삭제와 수정이 서버에서 성공한 뒤에 알리는 흐름입니다.
+     *
+     * 이전 변경은 다시 전달하지 않습니다. 나중에 만들어진 화면은 최신 목록을 새로 조회합니다.
+     */
+    val linkChanges: Flow<LinkChange>
+
     // 링크 저장
     suspend fun saveNewLink(
         image: TempImageFile?,

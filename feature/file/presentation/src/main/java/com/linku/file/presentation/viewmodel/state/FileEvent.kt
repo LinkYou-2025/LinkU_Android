@@ -5,7 +5,7 @@ package com.linku.file.presentation.viewmodel.state
  *
  * 서버의 원문 오류나 사용자 정보는 담지 않습니다.
  */
-sealed interface FileEvent {
+internal sealed interface FileEvent {
     /** 나의 폴더의 폴더나 링크 요청이 실패함 */
     data object RequestFailed : FileEvent
 

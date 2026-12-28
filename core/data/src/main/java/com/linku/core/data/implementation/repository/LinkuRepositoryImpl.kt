@@ -7,6 +7,7 @@ import com.linku.core.domain.model.LinkResultInfo
 import com.linku.core.domain.model.LinkSimpleInfo
 import com.linku.core.domain.model.RecommendationPage
 import com.linku.core.domain.model.TempImageFile
+import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.model.link.LinkCheckResult
 import com.linku.core.domain.model.search.LinkuSearchInfo
 import com.linku.core.domain.repository.LinkuRepository
@@ -14,6 +15,8 @@ import com.linku.core.data.api.LinkuApi
 import com.linku.core.data.api.safeApiCall
 import com.linku.core.data.api.safeApiCallUnit
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -30,6 +33,10 @@ import javax.inject.Inject
 class LinkuRepositoryImpl @Inject constructor(
     private val linkuApi: LinkuApi,
 ): LinkuRepository {
+    // 받는 화면이 처리하는 중에 연달아 바뀌어도 알림이 빠지지 않도록 버퍼를 둠
+    private val _linkChanges = MutableSharedFlow<LinkChange>(extraBufferCapacity = LINK_CHANGE_BUFFER)
+    override val linkChanges: Flow<LinkChange> = _linkChanges.asSharedFlow()
+
     // 빈 문자열(또는 공백) -> null 정리용
     private fun String?.nullIfBlank(): String? =
         if (this.isNullOrBlank()) null else this
@@ -337,6 +344,7 @@ class LinkuRepositoryImpl @Inject constructor(
             throw it
         }
 
+        _linkChanges.emit(LinkChange.Updated(userLinkuId))
         return result
     }
 
@@ -349,5 +357,12 @@ class LinkuRepositoryImpl @Inject constructor(
         safeApiCallUnit {
             linkuApi.deleteLink(userLinkuId = userLinkuId)
         }.getOrThrow()
+
+        _linkChanges.emit(LinkChange.Deleted(userLinkuId))
+    }
+
+    private companion object {
+        /** 받는 쪽이 밀렸을 때 보관할 링크 변경의 수 */
+        const val LINK_CHANGE_BUFFER = 64
     }
 }

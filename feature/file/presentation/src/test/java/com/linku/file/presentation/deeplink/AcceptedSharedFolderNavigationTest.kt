@@ -3,16 +3,14 @@ package com.linku.file.presentation.deeplink
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.SharedFolderInfo
 import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
-import com.linku.file.presentation.viewmodel.folder.state.SharedFolderScope
+import com.linku.file.presentation.navigation.FileInitialLocation
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 초대 수락 결과를 공유 폴더 상세 목적지로 변환하는 규칙을 검증합니다. */
+/** 초대 수락 결과를 파일 화면이 처음 열 위치로 변환하는 규칙을 검증합니다. */
 class AcceptedSharedFolderNavigationTest {
 
-    /** 수락된 최상위 공유 폴더가 소유자 정보와 함께 상세 목적지로 변환되는지 검증합니다. */
+    /** 수락된 최상위 공유 폴더가 소유자 정보와 함께 파일 화면의 처음 위치로 변환되는지 검증합니다. */
     @Test
     fun `accepted root folder resolves detail destination`() {
         val result = acceptedResult(
@@ -26,15 +24,15 @@ class AcceptedSharedFolderNavigationTest {
             ),
         )
 
-        val destination = result.toSharedFolderDetailDestination()
-
-        assertEquals(591L, destination?.folder?.folderId)
-        assertEquals("공유 폴더", destination?.folder?.folderName)
-        val scope = destination?.scope
-        assertTrue(scope is SharedFolderScope.SharedWithMeBy)
-        scope as SharedFolderScope.SharedWithMeBy
-        assertEquals(10L, scope.ownerUserId)
-        assertEquals("공유자", scope.ownerNickname)
+        assertEquals(
+            FileInitialLocation.SharedFolder(
+                ownerUserId = 10L,
+                ownerNickname = "공유자",
+                folderId = 591L,
+                folderName = "공유 폴더",
+            ),
+            result.toFileInitialLocation(),
+        )
     }
 
     /** 공유 폴더 트리의 하위 폴더도 식별자로 탐색되는지 검증합니다. */
@@ -58,15 +56,20 @@ class AcceptedSharedFolderNavigationTest {
             ),
         )
 
-        val destination = result.toSharedFolderDetailDestination()
-
-        assertEquals(592L, destination?.folder?.folderId)
-        assertEquals("하위 공유 폴더", destination?.folder?.folderName)
+        assertEquals(
+            FileInitialLocation.SharedFolder(
+                ownerUserId = 11L,
+                ownerNickname = "다른 공유자",
+                folderId = 592L,
+                folderName = "하위 공유 폴더",
+            ),
+            result.toFileInitialLocation(),
+        )
     }
 
-    /** 갱신 목록에 수락된 폴더가 없으면 상세 목적지를 만들지 않는지 검증합니다. */
+    /** 갱신 목록에 수락된 폴더가 없으면 공유폴더 그룹을 여는지 검증합니다. */
     @Test
-    fun `missing accepted folder returns null destination`() {
+    fun `missing accepted folder resolves shared folder groups`() {
         val result = acceptedResult(
             acceptedFolderId = 999L,
             sharedFolders = listOf(
@@ -78,7 +81,7 @@ class AcceptedSharedFolderNavigationTest {
             ),
         )
 
-        assertNull(result.toSharedFolderDetailDestination())
+        assertEquals(FileInitialLocation.SharedFolderGroups, result.toFileInitialLocation())
     }
 
     /** 테스트에 사용할 초대 수락 성공 결과를 생성합니다. */

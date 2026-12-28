@@ -69,7 +69,7 @@ import androidx.paging.compose.itemKey
 import coil.compose.AsyncImage
 import com.linku.search.presentation.model.RecentSearchItem
 import com.linku.search.presentation.model.SearchResultItem
-import com.linku.search.presentation.model.SearchBarUiState
+import com.linku.search.presentation.model.SearchState
 import com.linku.core.designsystem.R as DesignR
 import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.theme.LinkuPreview
@@ -104,7 +104,7 @@ private const val MAX_SEARCH_QUERY_LENGTH = 20
  * @param onQueryClear 최근 검색 기록의 모든 항목을 삭제할 때 호출되는 콜백.
  * @param onLinkClick 검색 결과 중 특정 링크 아이템을 클릭했을 때 호출되는 콜백. 선택된 아이템의 고유 ID를 전달합니다.
  * @param searchResults 검색어에 따라 페이징되어 화면에 표시될 빠른 링크 검색 결과 Flow.
- * @param uiState 최근 검색 기록과 기록 조회 상태를 포함하는 공통 UI 상태.
+ * @param state 최근 검색 기록과 기록 조회 상태. 표시 여부는 [visible]을 따릅니다.
  */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @Composable
@@ -117,14 +117,14 @@ fun SearchBarTopSheet(
     onQueryClear: () -> Unit,
     onLinkClick: (Long) -> Unit,
     searchResults: Flow<PagingData<SearchResultItem>>,
-    uiState: SearchBarUiState = SearchBarUiState(),
+    state: SearchState = SearchState(),
 ) {
     // 테마 및 리소스
     val colors = MaterialTheme.linkuColors
     val font = MaterialTheme.linkuFont.font
     val keyboardController = LocalSoftwareKeyboardController.current
     val lazySearchResults = searchResults.collectAsLazyPagingItems()
-    val recentQueries = uiState.recentQueries
+    val recentQueries = state.recentQueries
 
     // 상태 관리
     var text by remember { mutableStateOf("") }
@@ -231,7 +231,7 @@ fun SearchBarTopSheet(
             if(isEditMode){
                 Icon(
                     modifier = Modifier
-                        .noRippleClickable(enabled = !uiState.isHistoryLoading) {
+                        .noRippleClickable(enabled = !state.isHistoryLoading) {
                             onQueryDelete(item.searchHistoryId)
                         },
                     painter = painterResource(id = DesignR.drawable.ic_recent_search_x),
@@ -573,7 +573,7 @@ fun SearchBarTopSheet(
                                     // 모두 지우기 버튼
                                     Text(
                                         modifier = Modifier.noRippleClickable(
-                                            enabled = !uiState.isHistoryLoading,
+                                            enabled = !state.isHistoryLoading,
                                             onClick = onQueryClear,
                                         ),
                                         text = "모두 지우기",
@@ -622,7 +622,7 @@ fun SearchBarTopSheet(
                     // 입력 여부에 따라 최근 검색 기록 or 검색 결과 표시
                     if (text.isBlank()) {
 
-                        if (uiState.isHistoryLoading && recentQueries.isEmpty()) {
+                        if (state.isHistoryLoading && recentQueries.isEmpty()) {
                             CircularProgressIndicator(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
@@ -645,7 +645,7 @@ fun SearchBarTopSheet(
                                 }
                             }
 
-                            uiState.errorMessage?.let { errorMessage ->
+                            state.errorMessage?.let { errorMessage ->
                                 Text(
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
@@ -829,7 +829,7 @@ private fun SearchBarTopSheetPreview() {
                 onQueryClear = {},
                 onLinkClick = {},
                 searchResults = previewSearchResults,
-                uiState = SearchBarUiState(
+                state = SearchState(
                     recentQueries = listOf(
                         RecentSearchItem(searchHistoryId = 1L, keyword = "최근 검색 1"),
                         RecentSearchItem(searchHistoryId = 2L, keyword = "최근 검색 2"),
@@ -839,4 +839,47 @@ private fun SearchBarTopSheetPreview() {
             )
         }
     }
+}
+
+/**
+ * 최근 검색어가 없는 시트를 상태별로 그리는 프리뷰의 틀입니다.
+ *
+ * @param state 그릴 최근 검색 기록 상태
+ */
+@Composable
+private fun EmptyHistoryPreview(state: SearchState) {
+    val darkIcons = remember { mutableStateOf(false) }
+
+    LinkuPreview {
+        CompositionLocalProvider(LocalStatusBarDarkIcons provides darkIcons) {
+            SearchBarTopSheet(
+                visible = true,
+                onDismiss = {},
+                onQueryChange = {},
+                onQueryDelete = {},
+                onQueryClear = {},
+                onLinkClick = {},
+                searchResults = remember { flowOf(PagingData.empty()) },
+                state = state,
+            )
+        }
+    }
+}
+
+@Preview(name = "최근 검색어 로딩", showBackground = true)
+@Composable
+private fun SearchBarTopSheetHistoryLoadingPreview() {
+    EmptyHistoryPreview(SearchState(isHistoryLoading = true))
+}
+
+@Preview(name = "최근 검색어 없음", showBackground = true)
+@Composable
+private fun SearchBarTopSheetHistoryEmptyPreview() {
+    EmptyHistoryPreview(SearchState())
+}
+
+@Preview(name = "최근 검색어 오류", showBackground = true)
+@Composable
+private fun SearchBarTopSheetHistoryErrorPreview() {
+    EmptyHistoryPreview(SearchState(errorMessage = "최근 검색어를 불러오지 못했습니다."))
 }

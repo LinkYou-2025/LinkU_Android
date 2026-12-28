@@ -53,7 +53,6 @@ internal fun FileState.closeLeaveDialog(): FileState =
  * 상위 폴더 목록으로 돌아가고 열려 있던 메뉴와 시트를 모두 닫습니다. 불러온 데이터는 유지합니다.
  */
 internal fun FileState.returnToPersonalTop(): FileState = copy(
-    shared = shared.copy(selectedLink = null),
     overlay = FileOverlayState(),
     shareSheet = null,
 ).moveTo(FileNavigationState.PersonalTop)

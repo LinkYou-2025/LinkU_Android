@@ -29,8 +29,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.linku.core.domain.model.AiArticleLink
 import com.linku.core.designsystem.theme.ThemeProvider
+import com.linku.mypage.presentation.AILinkuListState
+import com.linku.mypage.presentation.R
+import com.linku.mypage.presentation.action.AILinkuListAction
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,25 +49,25 @@ class AILinkuListScreenTest {
     val compose = createComposeRule()
 
     @Test
-    fun cancelSkipsDeleteAndFailureRestoresInteractionForTheSelectedLink() {
+    fun 삭제를_확인한_링크만_요청하고_실패하면_다시_누를_수_있다() {
         val selected = link(743L)
         val pages = flowOf(PagingData.from(listOf(selected)))
+        val failureMessage = InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(R.string.ai_linku_delete_failure)
         val opened = mutableListOf<Long>()
-        val deleted = mutableListOf<Long>()
-        lateinit var failDelete: (Throwable) -> Unit
+        val actions = mutableListOf<AILinkuListAction>()
+        var state by mutableStateOf(AILinkuListState())
+        var deleteResultMessage by mutableStateOf<String?>(null)
         compose.setContent {
             ThemeProvider {
                 AILinkuListScreen(
-                    selectedCategory = null,
+                    state = state,
+                    onAction = { actions += it },
                     links = pages.collectAsLazyPagingItems(),
+                    deleteResultMessage = deleteResultMessage,
+                    onDeleteResultDismiss = { deleteResultMessage = null },
                     onBack = {},
-                    onSelectAll = {},
-                    onSelectCategory = {},
                     onLinkClick = { opened.add(it) },
-                    onDeleteLink = { id, _, onFailed ->
-                        deleted.add(id)
-                        failDelete = onFailed
-                    },
                 )
             }
         }
@@ -78,19 +82,26 @@ class AILinkuListScreenTest {
         compose.onNodeWithText(selected.title).performClick()
         openConfirmation()
         compose.onNodeWithText("취소하기").performClick()
-        compose.runOnIdle { assertEquals(emptyList<Long>(), deleted) }
+        compose.runOnIdle { assertEquals(emptyList<AILinkuListAction>(), actions) }
 
         openConfirmation()
         compose.onNodeWithText("삭제하기").performClick()
         compose.onNodeWithText("해당 링크를 삭제하시겠습니까?").assertDoesNotExist()
-        compose.onNodeWithText(selected.title).assertHasNoClickAction()
-        compose.onNodeWithContentDescription("더보기").assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(listOf(743L), opened)
-            assertEquals(listOf(743L), deleted)
-            failDelete(IllegalStateException("삭제 실패"))
+            assertEquals(listOf<AILinkuListAction>(AILinkuListAction.OnLinkDelete(743L)), actions)
+            state = AILinkuListState(deletingLinkId = 743L)
         }
-        compose.onNodeWithText("링크를 삭제하지 못했어요. 다시 시도해 주세요.").assertIsDisplayed()
+
+        // 요청하는 동안에는 같은 링크를 열거나 다시 삭제할 수 없음
+        compose.onNodeWithText(selected.title).assertHasNoClickAction()
+        compose.onNodeWithContentDescription("더보기").assertDoesNotExist()
+
+        compose.runOnIdle {
+            state = AILinkuListState()
+            deleteResultMessage = failureMessage
+        }
+        compose.onNodeWithText(failureMessage).assertIsDisplayed()
         compose.onNodeWithText(selected.title).assertHasClickAction()
         compose.onNodeWithContentDescription("더보기").assertHasClickAction()
     }
@@ -102,13 +113,13 @@ class AILinkuListScreenTest {
         compose.setContent {
             ThemeProvider {
                 AILinkuListScreen(
-                    selectedCategory = null,
+                    state = AILinkuListState(),
+                    onAction = { error("유효하지 않은 ID로 삭제") },
                     links = pages.collectAsLazyPagingItems(),
+                    deleteResultMessage = null,
+                    onDeleteResultDismiss = {},
                     onBack = {},
-                    onSelectAll = {},
-                    onSelectCategory = {},
                     onLinkClick = { error("유효하지 않은 ID로 상세 이동") },
-                    onDeleteLink = { _, _, _ -> error("유효하지 않은 ID로 삭제") },
                 )
             }
         }
@@ -128,13 +139,13 @@ class AILinkuListScreenTest {
                 ThemeProvider {
                     Box(Modifier.testTag("screen")) {
                         AILinkuListScreen(
-                            selectedCategory = null,
+                            state = AILinkuListState(),
+                            onAction = {},
                             links = pages.collectAsLazyPagingItems(),
+                            deleteResultMessage = null,
+                            onDeleteResultDismiss = {},
                             onBack = {},
-                            onSelectAll = {},
-                            onSelectCategory = {},
                             onLinkClick = {},
-                            onDeleteLink = { _, _, _ -> },
                         )
                     }
                 }

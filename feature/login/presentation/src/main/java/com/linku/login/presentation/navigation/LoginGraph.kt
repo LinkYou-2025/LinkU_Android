@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -28,31 +28,29 @@ import kotlinx.coroutines.CoroutineScope
  * 모듈과 얽히는 흐름은 호출한 쪽이 [onLoginSuccess]로 이어받습니다.
  *
  * @param route 로그인 플로우를 등록할 경로
- * @param onLoginSuccess 로그인 성공 시 호출하는 함수. 이 목적지의 생명주기에 묶인 [CoroutineScope]와
- * 로그인 화면을 다시 여는 함수를 함께 전달합니다.
+ * @param onLoginSuccess 로그인 성공 시 호출하는 함수. 이 목적지의 생명주기에 묶인 [CoroutineScope]를
+ * 전달합니다.
  */
 fun NavGraphBuilder.loginGraph(
     route: String,
-    onLoginSuccess: (scope: CoroutineScope, reopenLogin: () -> Unit) -> Unit,
+    onLoginSuccess: (scope: CoroutineScope) -> Unit,
 ) {
     composable(route) {
         val context = LocalContext.current
         val loginScope = rememberCoroutineScope()
 
-        // 로그인 화면을 열어 달라는 요청 횟수와 실제로 연 횟수입니다. 프로세스가 재생성되어도 이미 연 요청이면
-        // 로그인 Activity를 중복해서 열지 않도록 저장 가능한 상태로 둡니다.
-        var openRequest by rememberSaveable { mutableIntStateOf(0) }
-        var openedRequest by rememberSaveable { mutableIntStateOf(-1) }
+        // 프로세스가 재생성되어도 로그인 Activity를 중복해서 열지 않도록 저장 가능한 상태로 둡니다.
+        var isLoginOpened by rememberSaveable { mutableStateOf(false) }
 
         val loginLauncher = rememberLauncherForActivityResult(AuthActivityContract()) { success ->
             if (success) {
-                onLoginSuccess(loginScope) { openRequest++ }
+                onLoginSuccess(loginScope)
             }
         }
 
-        LaunchedEffect(openRequest) {
-            if (openedRequest != openRequest) {
-                openedRequest = openRequest
+        LaunchedEffect(Unit) {
+            if (!isLoginOpened) {
+                isLoginOpened = true
                 // 전환 애니메이션 없이 열어 뒤의 자리표시자가 비치지 않게 합니다.
                 loginLauncher.launch(Unit, ActivityOptionsCompat.makeCustomAnimation(context, 0, 0))
             }

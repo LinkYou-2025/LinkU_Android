@@ -8,7 +8,7 @@ import com.linku.file.domain.model.FolderSimpleInfo
  * 개인 폴더와 공유폴더 단계를 한 타입으로 묶어 두 흐름이 동시에 활성화되는 모순을 막습니다.
  * 공유 상세는 [SharedFolderDetail] 안에 범위와 대상을 함께 보관하므로 둘을 독립적으로 바꿀 수 없습니다.
  */
-sealed interface FileNavigationState {
+internal sealed interface FileNavigationState {
     sealed interface Personal : FileNavigationState
 
     data object PersonalTop : Personal
@@ -35,7 +35,7 @@ sealed interface FileNavigationState {
 }
 
 /** 공유폴더 목록과 상세가 조회할 소유 관계를 나타냅니다. */
-sealed interface SharedFolderScope {
+internal sealed interface SharedFolderScope {
     /** 현재 사용자가 소유하고 다른 멤버와 공유 중인 폴더입니다. */
     data object SharedByMe : SharedFolderScope
 
@@ -47,7 +47,7 @@ sealed interface SharedFolderScope {
 }
 
 /** 공유폴더 상세와 나가기 요청에서 재정렬과 무관하게 사용할 안정적인 대상입니다. */
-data class SharedFolderTarget(
+internal data class SharedFolderTarget(
     val folderId: Long,
     val folderName: String,
 )

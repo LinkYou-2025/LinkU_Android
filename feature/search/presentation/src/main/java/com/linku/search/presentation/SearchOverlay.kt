@@ -4,11 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.linku.search.presentation.model.SearchAction
 
 /**
  * 하단 내비게이션 바까지 덮으며 화면 전체 위에 뜨는 검색 탑 시트를 그립니다.
  *
- * 홈과 파일 같은 화면은 시트의 상태를 직접 갖지 않고 [SearchViewModel.openSearch]로 열기만 요청하며,
+ * 홈과 파일 같은 화면은 시트의 상태를 직접 갖지 않고 [SearchAction.OnOpen]으로 열기만 요청하며,
  * [viewModel]은 가시성, 검색 요청과 이력을 관리합니다. [SearchBarTopSheet]가 입력 원문과
  * 편집 상태를 유지하고 결과를 수집합니다. IME 완료 시 별도 저장 콜백은 연결하지 않습니다.
  *
@@ -20,21 +21,20 @@ fun SearchOverlay(
     viewModel: SearchViewModel,
     onLinkClick: (userLinkuId: Long) -> Unit,
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val visible by viewModel.visible.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     SearchBarTopSheet(
-        visible = visible,
-        onDismiss = viewModel::dismissSearch,
-        onQueryChange = viewModel::search,
-        onQueryDelete = viewModel::removeRecentQuery,
-        onQueryClear = viewModel::clearRecentQueries,
+        visible = state.isVisible,
+        onDismiss = { viewModel.onAction(SearchAction.OnDismiss) },
+        onQueryChange = { viewModel.onAction(SearchAction.OnQueryChange(it)) },
+        onQueryDelete = { viewModel.onAction(SearchAction.OnRecentQueryDelete(it)) },
+        onQueryClear = { viewModel.onAction(SearchAction.OnRecentQueriesClear) },
         onLinkClick = { userLinkuId ->
-            viewModel.dismissSearch()
+            viewModel.onAction(SearchAction.OnDismiss)
             onLinkClick(userLinkuId)
         },
         searchResults = viewModel.searchResults,
-        uiState = uiState,
+        state = state,
     )
 }
 
@@ -48,9 +48,9 @@ fun SearchOverlay(
  */
 @Composable
 fun SearchBackHandler(viewModel: SearchViewModel) {
-    val visible by viewModel.visible.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    BackHandler(enabled = visible) {
-        viewModel.dismissSearch()
+    BackHandler(enabled = state.isVisible) {
+        viewModel.onAction(SearchAction.OnDismiss)
     }
 }

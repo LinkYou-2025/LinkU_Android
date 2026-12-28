@@ -4,7 +4,7 @@ import com.linku.core.domain.model.alarm.AlarmSetting
 import com.linku.core.domain.model.alarm.AlarmType
 
 /** 알림 설정 화면에서 ViewModel에 처리를 맡기는 입력의 최상위 타입입니다. */
-sealed interface NotificationAction
+internal sealed interface NotificationAction
 
 /**
  * LinkU 서비스 내 각종 알림(전체, 링크, 폴더, 큐레이션, 공지사항)의 설정 상태를
@@ -13,7 +13,7 @@ sealed interface NotificationAction
  * @property enabled 변경하고자 하는 알림의 활성화 상태값
  * @property alarmType 변경 대상이 되는 알림의 종류 ([AlarmType])
  */
-sealed interface LinkuNotificationAction : NotificationAction {
+internal sealed interface LinkuNotificationAction : NotificationAction {
     val enabled: Boolean
     val alarmType: AlarmType
 

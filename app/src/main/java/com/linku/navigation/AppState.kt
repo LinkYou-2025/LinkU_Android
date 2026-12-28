@@ -14,7 +14,9 @@ import androidx.navigation.compose.rememberNavController
 import com.linku.core.domain.model.alarm.AlarmType
 import com.linku.core.navigation.LinkuRoute
 import com.linku.link.presentation.navigation.LinkRoute
-import com.linku.link.presentation.viewmodel.LinkViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * 앱 최상위 내비게이션 상태를 한곳에서 관리하는 상태 홀더입니다.
@@ -34,6 +36,17 @@ class AppState internal constructor(
     val currentRoute: String?
         get() = currentEntry.value?.destination?.route
 
+    /** 검색 시트를 여는 홈이나 파일 화면의 백스택 항목입니다. 다른 화면이면 `null`입니다. */
+    val searchHostEntry: NavBackStackEntry?
+        get() = currentEntry.value?.takeIf { entry ->
+            entry.destination.route == LinkuRoute.HOME || entry.destination.route == LinkuRoute.FILE
+        }
+
+    private val _fileTabReselections = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** 파일 탭이 선택된 상태에서 탭을 다시 누를 때마다 값을 보내는 흐름입니다. */
+    val fileTabReselections: Flow<Unit> = _fileTabReselections.asSharedFlow()
+
     /** 링크 저장 화면으로 이동해 달라는 요청이 아직 처리되지 않았는지 나타냅니다. */
     val isSaveLinkRequested: Boolean
         get() = saveLinkRequestedState.value
@@ -47,7 +60,7 @@ class AppState internal constructor(
 
                 // 큐레이션은 하위 라우트 존재(디테일 뭐 등등)
                 isTabRoute(route, LinkuRoute.HOME) ||
-                    route == LinkRoute.SAVE_LINK ||
+                    route == LinkRoute.SAVE_LINK_PATTERN ||
                     route == LinkRoute.LINK_DETAIL_PATTERN -> LinkuNavigationItem.HOME
 
                 isTabRoute(route, LinkuRoute.FILE) -> LinkuNavigationItem.FILE
@@ -100,20 +113,22 @@ class AppState internal constructor(
     }
 
     /**
-     * 앱 진입 시 받은 URL을 기존 링크 저장 폼에 채우고 저장 화면으로 이동합니다.
+     * 앱 진입 시 받은 URL을 채운 링크 저장 화면으로 이동합니다.
      *
      * 클립보드 복사와 공유 Intent가 이 진입점을 함께 사용합니다. 이미 저장 화면이 열려 있으면
-     * 백스택을 중복으로 쌓지 않고 새 URL로 폼을 교체합니다.
+     * 백스택을 중복으로 쌓지 않고 이동 인자만 바꾸며, 폼을 교체하는 일은 저장 화면이 맡습니다.
      *
-     * @param linkViewModel 저장 폼을 초기화하고 URL을 채울 [LinkViewModel]
      * @param url 클립보드 또는 공유 Intent에서 받은 HTTP 또는 HTTPS URL
      */
-    fun navigateToSaveLinkWithUrl(linkViewModel: LinkViewModel, url: String) {
-        linkViewModel.resetSaveForm()
-        linkViewModel.setSaveUrl(url)
-        navigator.navigate(LinkRoute.SAVE_LINK) {
+    fun navigateToSaveLinkWithUrl(url: String) {
+        navigator.navigate(LinkRoute.saveLink(url)) {
             launchSingleTop = true
         }
+    }
+
+    /** 파일 탭을 다시 눌렀음을 파일 화면에 알립니다. */
+    fun notifyFileTabReselected() {
+        _fileTabReselections.tryEmit(Unit)
     }
 
     /** 링크 저장 화면으로 이동해 달라고 요청합니다. 실제 이동은 다음 컴포지션에서 수행됩니다. */
@@ -162,7 +177,7 @@ fun rememberAppState(
 
     LaunchedEffect(appState.isSaveLinkRequested) {
         if (appState.isSaveLinkRequested) {
-            navigator.navigate(LinkRoute.SAVE_LINK)
+            navigator.navigate(LinkRoute.saveLink()) { launchSingleTop = true }
             appState.clearSaveLinkRequest()
         }
     }

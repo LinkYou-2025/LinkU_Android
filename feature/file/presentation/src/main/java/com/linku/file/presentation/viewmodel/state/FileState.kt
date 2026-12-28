@@ -26,7 +26,7 @@ import com.linku.file.presentation.viewmodel.shared.state.SharedFolderLoadState
  * @property overlay 상단 메뉴, 편집 시트, 안내창의 열림 상태
  * @property shareSheet 공유 시트의 상태. 닫혀 있으면 `null`
  */
-data class FileState(
+internal data class FileState(
     val location: FileNavigationState = FileNavigationState.PersonalTop,
     val mode: FolderMode = FolderMode.None,
     val nickname: String? = null,
@@ -46,10 +46,14 @@ data class FileState(
     /** 링크 목록을 보고 있을 때의 하위 폴더. 그 외 위치에서는 `null` */
     val selectedSubFolder: FolderSimpleInfo?
         get() = (location as? FileNavigationState.PersonalLinks)?.folder
+
+    /** 화면 위에 펼쳐져 나머지를 어둡게 덮는 폴더 메뉴가 열려 있는지 여부 */
+    val isFolderMenuExpanded: Boolean
+        get() = overlay.bottomMenuExpanded && selectedParentFolder != null
 }
 
 /** 폴더 카드를 눌렀을 때의 동작을 바꾸는 모드입니다. */
-enum class FolderMode {
+internal enum class FolderMode {
     /** 폴더를 열어 보는 기본 상태 */
     None,
 
@@ -77,7 +81,7 @@ enum class FolderMode {
  * @property isLoading 진행 중인 폴더나 링크 요청이 있는지 여부
  * @property folderTree 마지막으로 불러온 전체 폴더 트리. 공유 시트에서 다시 불러오기에 실패하면 사용
  */
-data class PersonalFolderState(
+internal data class PersonalFolderState(
     val serverParentFolders: List<FolderSimpleInfo> = emptyList(),
     val parentFolderSort: ParentFolderSort = ParentFolderSort.NAME,
     val categoryColorMap: Map<String, CategoryColorStyle> = emptyMap(),
@@ -100,7 +104,7 @@ data class PersonalFolderState(
  * @property folderId 링크를 조회할 하위 폴더 ID
  * @property generation 같은 폴더를 다시 조회할 때 새 요청으로 구분하는 번호. 조회할 때마다 1씩 증가
  */
-data class FolderLinksRequest(
+internal data class FolderLinksRequest(
     val folderId: Long,
     val generation: Long,
 )
@@ -113,16 +117,13 @@ data class FolderLinksRequest(
  * @property detail 공유폴더에 담긴 링크 목록의 조회 상태
  * @property leaveTarget 나가기 확인창에 띄운 폴더. 확인창이 닫혀 있으면 `null`
  * @property isLeaving 나가기 요청이 진행 중인지 여부
- * @property selectedLink 상세 화면에 보여 줄 공유 링크. 소유자가 아니면 상세 API를 호출할 수 없어
- * 목록에서 받은 값을 그대로 보관
  */
-data class SharedFolderState(
+internal data class SharedFolderState(
     val groups: SharedFolderGroupsState = SharedFolderLoadState.Initial,
     val list: SharedFolderListState = SharedFolderLoadState.Initial,
     val detail: SharedFolderDetailState = SharedFolderLoadState.Initial,
     val leaveTarget: SharedFolderLeaveTarget? = null,
     val isLeaving: Boolean = false,
-    val selectedLink: LinkItemInfo? = null,
 )
 
 /**
@@ -131,7 +132,7 @@ data class SharedFolderState(
  * @property scope 폴더의 소유 관계. 호출할 API가 달라짐
  * @property folder 나갈 폴더
  */
-data class SharedFolderLeaveTarget(
+internal data class SharedFolderLeaveTarget(
     val scope: SharedFolderScope,
     val folder: SharedFolderTarget,
 )
@@ -146,7 +147,7 @@ data class SharedFolderLeaveTarget(
  * 닫은 뒤에도 남겨 둠
  * @property isSameNameNoticeVisible 이미 있는 폴더 이름이라는 안내창이 열려 있는지 여부
  */
-data class FileOverlayState(
+internal data class FileOverlayState(
     val topMenuExpanded: Boolean = false,
     val bottomMenuExpanded: Boolean = false,
     val openSheet: FileSheet? = null,
@@ -155,7 +156,7 @@ data class FileOverlayState(
 )
 
 /** 나의 폴더에서 여는 편집 시트입니다. */
-enum class FileSheet {
+internal enum class FileSheet {
     /** 상위 폴더의 색상 변경 */
     CategoryEdit,
 
@@ -176,7 +177,7 @@ enum class FileSheet {
  * @property folderTreeStatus 폴더 트리의 조회 상태
  * @property link 선택한 폴더의 공유 링크 생성 상태
  */
-data class ShareSheetState(
+internal data class ShareSheetState(
     val folderTree: List<FolderSimpleInfo> = emptyList(),
     val folderTreeStatus: ShareFolderTreeStatus = ShareFolderTreeStatus.Loading,
     val link: ShareLinkState = ShareLinkState.None,
@@ -186,7 +187,7 @@ data class ShareSheetState(
 }
 
 /** 공유 시트의 폴더 트리 조회 상태입니다. */
-enum class ShareFolderTreeStatus {
+internal enum class ShareFolderTreeStatus {
     /** 조회 중. 폴더를 선택할 수 없음 */
     Loading,
 
@@ -198,7 +199,7 @@ enum class ShareFolderTreeStatus {
 }
 
 /** 공유 링크의 생성 상태입니다. */
-sealed interface ShareLinkState {
+internal sealed interface ShareLinkState {
     /** 아직 만들지 않음 */
     data object None : ShareLinkState
 

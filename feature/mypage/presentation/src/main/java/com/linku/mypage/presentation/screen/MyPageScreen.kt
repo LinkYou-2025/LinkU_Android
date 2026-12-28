@@ -313,3 +313,28 @@ fun PreviewMyPageScreen() {
         onNavigateAISummary = {}
     )
 }
+
+/** 사용자 정보를 불러오는 동안의 헤더를 확인하는 프리뷰입니다. */
+@Preview(showBackground = true)
+@Composable
+private fun PreviewMyPageScreenLoading() {
+    MyPageScreen(
+        nickname = "",
+        email = "",
+        isUnreadAlarmExists = false,
+        myLinku = 0,
+        myFolder = 0,
+        myAiLinku = 0,
+        loginType = LoginType.EMAIL,
+        isHeaderLoading = true,
+        onNavigateAccount = {},
+        onNavigateAlarm = {},
+        onNavigateAlarmSetting = {},
+        onNavigateQuit = {},
+        onNavigateFAQ = {},
+        onNavigateNotice = {},
+        onNavigateTerms = {},
+        onRequestLogout = {},
+        onNavigateAISummary = {}
+    )
+}

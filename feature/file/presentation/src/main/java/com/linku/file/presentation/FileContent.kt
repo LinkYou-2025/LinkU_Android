@@ -90,7 +90,7 @@ private const val FILE_FAB_LEAVE_FOLDER_ID = "leave-folder"
  * @param links 현재 하위 폴더의 링크 목록
  * @param onAction 사용자 입력을 전달하는 콜백
  * @param onLinkClick 나의 폴더 링크 클릭 콜백. 사용자 링크 ID를 전달함
- * @param onSharedLinkClick 공유폴더 링크의 상세 화면으로 이동하는 콜백
+ * @param onSharedLinkClick 공유폴더 링크의 상세 화면으로 이동하는 콜백. 누른 링크를 전달함
  * @param onSearchOpen 검색 화면을 여는 콜백
  */
 @Composable
@@ -99,7 +99,7 @@ internal fun FileContent(
     links: LazyPagingItems<LinkItemInfo>,
     onAction: (FileAction) -> Unit,
     onLinkClick: (Long) -> Unit,
-    onSharedLinkClick: () -> Unit,
+    onSharedLinkClick: (LinkItemInfo) -> Unit,
     onSearchOpen: () -> Unit,
 ) {
     val location = state.location
@@ -608,14 +608,14 @@ private fun SharedListContent(
  * 공유폴더에 담긴 링크 목록을 그리는 컴포저블입니다.
  *
  * @param shared 링크 목록의 조회 상태
- * @param onAction 링크 클릭과 다시 시도를 전달하는 콜백
- * @param onSharedLinkClick 링크 상세 화면으로 이동하는 콜백. 누른 링크를 먼저 [onAction]으로 저장한 뒤 호출함
+ * @param onAction 다시 시도를 전달하는 콜백
+ * @param onSharedLinkClick 링크 상세 화면으로 이동하는 콜백. 누른 링크를 전달함
  */
 @Composable
 private fun SharedDetailContent(
     shared: SharedFolderState,
     onAction: (FileAction) -> Unit,
-    onSharedLinkClick: () -> Unit,
+    onSharedLinkClick: (LinkItemInfo) -> Unit,
 ) {
     when (val detail = shared.detail) {
         SharedFolderLoadState.Initial,
@@ -623,11 +623,7 @@ private fun SharedDetailContent(
         -> LoadingFoldersGrid(modifier = Modifier.fillMaxSize())
         is SharedFolderLoadState.Content -> SharedLinksGrid(
             links = detail.value,
-            onLinkClick = { link ->
-                // 상세 화면은 저장된 링크를 바로 읽으므로 이동보다 먼저 저장
-                onAction(FileAction.OnSharedLinkClick(link))
-                onSharedLinkClick()
-            },
+            onLinkClick = onSharedLinkClick,
             modifier = Modifier.fillMaxSize(),
         )
         SharedFolderLoadState.Empty -> SharedFolderEmptyState(

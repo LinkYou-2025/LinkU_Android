@@ -1,11 +1,11 @@
 package com.linku.file.presentation
 
+import androidx.lifecycle.viewModelScope
 import com.linku.core.domain.analytics.AnalyticsEvent
-import com.linku.core.domain.analytics.AnalyticsLogger
+import com.linku.core.domain.analytics.RecordingAnalyticsLogger
 import com.linku.core.domain.model.LinkItemInfo
-import com.linku.core.domain.model.UserInfo
 import com.linku.core.domain.repository.FakeCategoryRepository
-import com.linku.core.domain.usecase.FakeAuthPreference
+import com.linku.core.domain.repository.FakeLinkuRepository
 import com.linku.core.domain.usecase.FakeUserRepository
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.repository.FakeFolderRepository
@@ -16,6 +16,7 @@ import com.linku.file.presentation.viewmodel.state.FileState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -34,40 +35,40 @@ internal class FileViewModelRule : TestWatcher() {
     val folderRepository = FakeFolderRepository()
     val categoryRepository = FakeCategoryRepository()
 
-    /** 사용자 정보 조회가 돌려줄 결과 */
-    var onGetUserInfo: suspend () -> Result<UserInfo> = { Result.success(userInfo("링큐")) }
+    /** 링크를 삭제하고, 다른 화면에서 삭제하거나 수정한 것처럼 알림을 보낼 때 사용 */
+    val linkuRepository = FakeLinkuRepository()
+    val userRepository = FakeUserRepository().apply { nickname.value = "링큐" }
 
     /** 화면이 받은 이벤트 */
     val events = mutableListOf<FileEvent>()
 
     /** 기록된 분석 이벤트 */
-    val analyticsEvents = mutableListOf<AnalyticsEvent>()
+    val analyticsEvents: List<AnalyticsEvent> get() = analyticsLogger.events
 
     lateinit var viewModel: FileViewModel
         private set
 
+    private val analyticsLogger = RecordingAnalyticsLogger()
     private lateinit var eventScope: CoroutineScope
+
+    /** ViewModel이 사라져도 계속되는 앱 전역 스코프 */
+    private lateinit var applicationScope: CoroutineScope
 
     val state: FileState get() = viewModel.state.value
 
     override fun starting(description: Description) {
         val dispatcher = UnconfinedTestDispatcher()
         Dispatchers.setMain(dispatcher)
+        applicationScope = CoroutineScope(SupervisorJob() + dispatcher)
 
         viewModel = FileViewModel(
             categoryRepository = categoryRepository,
             folderRepository = folderRepository,
-            userRepository = FakeUserRepository(
-                recoverResponse = Result.failure(IllegalStateException()),
-                onGetUserInfo = { onGetUserInfo() },
-            ),
-            authPreference = FakeAuthPreference(onGetUserId = { 1L }),
+            linkuRepository = linkuRepository,
+            userRepository = userRepository,
             getFolderLinksUseCase = GetFolderLinksUseCase(folderRepository),
-            analyticsLogger = object : AnalyticsLogger {
-                override fun log(event: AnalyticsEvent) {
-                    analyticsEvents += event
-                }
-            },
+            analyticsLogger = analyticsLogger,
+            applicationScope = applicationScope,
         )
 
         eventScope = CoroutineScope(dispatcher)
@@ -76,8 +77,12 @@ internal class FileViewModelRule : TestWatcher() {
 
     override fun finished(description: Description) {
         eventScope.cancel()
+        applicationScope.cancel()
         Dispatchers.resetMain()
     }
+
+    /** 세션이 끝나 화면이 백스택에서 사라질 때처럼 ViewModel의 스코프를 취소합니다. */
+    fun clearViewModel() = viewModel.viewModelScope.cancel()
 
     /** 액션을 차례로 보냅니다. */
     fun send(vararg actions: FileAction) = actions.forEach(viewModel::onAction)
@@ -112,16 +117,4 @@ internal fun link(id: Long) = LinkItemInfo(
     url = "https://example.com/$id",
     linkuImageUrl = null,
     createdAt = null,
-)
-
-/** 닉네임만 정한 사용자 정보를 만듭니다. */
-internal fun userInfo(nickname: String) = UserInfo(
-    nickname = nickname,
-    email = "",
-    gender = "",
-    jobId = 0L,
-    jobName = "",
-    myLinku = 0L,
-    myFolder = 0L,
-    myAiLinku = 0L,
 )

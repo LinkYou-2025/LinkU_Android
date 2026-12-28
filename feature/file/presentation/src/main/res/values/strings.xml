@@ -79,6 +79,7 @@
     <string name="shared_folder_detail_more_description">공유폴더 메뉴 열기</string>
 
     <!-- 공유 폴더 초대 딥링크 처리 결과 안내 -->
+    <string name="invitation_processing_description">공유 폴더 초대를 처리하고 있어요.</string>
     <string name="invalid_share_link">유효하지 않은 공유 링크입니다.</string>
     <string name="undefined_behavior">예상치 못한 오류가 발생했습니다.</string>
     <string name="authentication_required">로그인이 필요한 공유 링크입니다.</string>

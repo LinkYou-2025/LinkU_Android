@@ -45,11 +45,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import com.linku.core.domain.model.LinkSimpleInfo
@@ -63,56 +67,126 @@ import com.linku.core.designsystem.card.LinkCardItemSkeleton
 import com.linku.core.designsystem.component.CustomToastMessage
 import com.linku.core.designsystem.component.SkeletonBox
 import com.linku.core.designsystem.component.TimedCustomToastMessage
+import com.linku.core.presentation.mvi.ObserveAsEvents
+import com.linku.home.presentation.HomeAction
+import com.linku.home.presentation.HomeEvent
+import com.linku.home.presentation.HomeState
 import com.linku.home.presentation.HomeViewModel
 import com.linku.home.presentation.R
 import com.linku.home.presentation.component.ClipboardLinkPasteBanner
+import com.linku.home.presentation.model.ClipboardLinkCandidate
+import com.linku.home.presentation.model.RecentLinksLoadStatus
 import com.linku.home.presentation.model.RecentLinksUiState
 import com.linku.home.presentation.ui.home.bar.HomeTopBar
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /** 최초 목록 로딩 중 화면에 배치할 링크 카드 스켈레톤 개수입니다. */
 private const val HOME_LINK_SKELETON_COUNT = 3
 
+/** 직업을 조회하기 전에 상황 선택지를 정하는 직업 ID입니다. */
+private const val DEFAULT_JOB_ID = 2L
+
+/**
+ * 최근에 열람한 링크와 감정, 상황에 맞는 추천 링크를 보여 주는 홈 화면입니다.
+ *
+ * @param userName 화면에 표시할 닉네임
+ * @param isNicknameLoading 닉네임을 아직 모르는지 여부. `true`면 닉네임 대신 스켈레톤을 표시
+ * @param clipboardCandidate 앱에 진입하며 읽은 클립보드 링크. 안내할 수 없으면 `null`
+ * @param onLinkClick 링크 카드를 눌렀을 때의 콜백. 사용자 링크 ID를 전달함
+ * @param onNavigateToSaveLink 클립보드 링크를 저장하려 할 때의 콜백. 채울 URL을 전달함
+ * @param onAlarmClick 알림함 아이콘을 눌렀을 때의 콜백
+ * @param onSearchOpen 검색 아이콘을 눌렀을 때의 콜백
+ * @param viewModel 홈의 상태와 링크 목록을 관리하는 [HomeViewModel]
+ */
+@Composable
+internal fun HomeScreen(
+    userName: String,
+    isNicknameLoading: Boolean,
+    clipboardCandidate: ClipboardLinkCandidate?,
+    onLinkClick: (userLinkuId: Long) -> Unit,
+    onNavigateToSaveLink: (url: String) -> Unit,
+    onAlarmClick: () -> Unit,
+    onSearchOpen: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val recommendedLinks = viewModel.recommendedLinks.collectAsLazyPagingItems()
+
+    // 화면이 다시 보일 때마다 다른 화면이나 기기에서 바뀐 목록을 반영
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onAction(HomeAction.OnResume) }
+
+    // 알림함에 다녀오면 읽지 않은 알림 표시를 갱신
+    LaunchedEffect(Unit) { viewModel.onAction(HomeAction.OnEnter) }
+
+    // 앱에 다시 진입해 새 링크를 읽거나 안내할 수 있는 조건이 바뀔 때마다 전달
+    LaunchedEffect(clipboardCandidate) {
+        viewModel.onAction(HomeAction.OnClipboardCandidateChange(clipboardCandidate))
+    }
+
+    val deleteSuccessMessage = stringResource(R.string.link_delete_success)
+    val deleteFailureMessage = stringResource(R.string.link_delete_failure)
+    var deleteResultMessage by remember { mutableStateOf<String?>(null) }
+
+    ObserveAsEvents(viewModel.events) { event ->
+        deleteResultMessage = when (event) {
+            HomeEvent.LinkDeleted -> deleteSuccessMessage
+            HomeEvent.LinkDeleteFailed -> deleteFailureMessage
+        }
+    }
+
+    HomeContent(
+        state = state,
+        onAction = viewModel::onAction,
+        userName = userName,
+        isNicknameLoading = isNicknameLoading,
+        recommendedLinks = recommendedLinks,
+        deleteResultMessage = deleteResultMessage,
+        onDeleteResultDismiss = { deleteResultMessage = null },
+        onLinkClick = onLinkClick,
+        onNavigateToSaveLink = onNavigateToSaveLink,
+        onAlarmClick = onAlarmClick,
+        onSearchOpen = onSearchOpen,
+    )
+}
+
+/**
+ * 홈 화면의 내용을 그리는 컴포저블입니다.
+ *
+ * @param state 최근 링크와 추천 모드 등 화면의 상태
+ * @param onAction [HomeViewModel]이 처리할 입력을 전달하는 콜백
+ * @param userName 화면에 표시할 닉네임
+ * @param isNicknameLoading 닉네임을 아직 모르는지 여부. `true`면 닉네임 대신 스켈레톤을 표시
+ * @param recommendedLinks 추천 모드에서 표시할 링크 목록
+ * @param deleteResultMessage 삭제한 결과를 알리는 문구. 알릴 결과가 없으면 `null`
+ * @param onDeleteResultDismiss 삭제 결과의 표시 시간이 끝났을 때의 콜백
+ * @param onLinkClick 링크 카드를 눌렀을 때의 콜백. 사용자 링크 ID를 전달함
+ * @param onNavigateToSaveLink 클립보드 링크를 저장하려 할 때의 콜백. 채울 URL을 전달함
+ * @param onAlarmClick 알림함 아이콘을 눌렀을 때의 콜백
+ * @param onSearchOpen 검색 아이콘을 눌렀을 때의 콜백
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomeScreen(
-    homeViewModel: HomeViewModel,
+private fun HomeContent(
+    state: HomeState,
+    onAction: (HomeAction) -> Unit,
     userName: String,
-    isNicknameLoading: Boolean = false,
+    isNicknameLoading: Boolean,
     recommendedLinks: LazyPagingItems<LinkSimpleInfo>,
-    recentLinksUiState: RecentLinksUiState,
-    isRecommendMode: Boolean,
-    onRecommendRequest: (
-        emotionId: Long,
-        situationId: Long,
-    ) -> Unit,
-    onExitRecommendMode: () -> Unit,
-    needMoreForRecommendation: Boolean,
-    jobId: Long,
+    deleteResultMessage: String?,
+    onDeleteResultDismiss: () -> Unit,
     onLinkClick: (userLinkuId: Long) -> Unit,
-    onDeleteLink: (
-        userLinkuId: Long,
-        onSuccess: () -> Unit,
-        onFailed: (Throwable) -> Unit,
-    ) -> Unit,
     onNavigateToSaveLink: (url: String) -> Unit,
     onAlarmClick: () -> Unit,
     onSearchOpen: () -> Unit,
 ) {
     val colors = MaterialTheme.linkuColors
-    val recentLinks = recentLinksUiState.links
-
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        homeViewModel.refreshHomeData()
-    }
+    val recentLinks = state.recentLinks.links
+    val isRecommendMode = state.isRecommendMode
+    val needMoreForRecommendation = state.needMoreForRecommendation
 
     var openedDeleteMenuId by remember { mutableStateOf<Long?>(null) }
-
-    // 알림 읽지 않음 여부 갱신
-    LaunchedEffect(Unit) {
-        homeViewModel.refreshUnreadAlarm()
-    }
     val listState = rememberLazyListState()
 
     val recommendationRefreshState = recommendedLinks.loadState.refresh
@@ -134,46 +208,17 @@ fun HomeScreen(
 
     var hasObservedRecommendationRefreshLoading by remember { mutableStateOf(false) }
     var isEmptyRecommendationToastVisible by remember { mutableStateOf(false) }
-    var deletingLinkId by remember { mutableStateOf<Long?>(null) }
-    var deleteToastMessage by remember { mutableStateOf("") }
-    var isDeleteToastVisible by remember { mutableStateOf(false) }
 
-    val deleteSuccessMessage = stringResource(R.string.link_delete_success)
-    val deleteFailureMessage = stringResource(R.string.link_delete_failure)
+    // 삭제 결과와 겹치지 않도록 추천 결과 안내를 먼저 닫음
+    LaunchedEffect(deleteResultMessage) {
+        if (deleteResultMessage != null) isEmptyRecommendationToastVisible = false
+    }
 
-    /**
-     * 하나의 삭제 요청만 전달하고, 결과에 맞춰 홈 목록과 사용자 피드백을 갱신합니다.
-     */
-    val requestLinkDeletion: (Long, Boolean) -> Unit =
-        { userLinkuId, shouldRefreshRecommendedLinks ->
-            openedDeleteMenuId = null
-
-            if (deletingLinkId == null) {
-                deletingLinkId = userLinkuId
-
-                onDeleteLink(
-                    userLinkuId,
-                    {
-                        homeViewModel.onLinkDeleted(userLinkuId)
-
-                        if (shouldRefreshRecommendedLinks) {
-                            recommendedLinks.refresh()
-                        }
-
-                        deletingLinkId = null
-                        isEmptyRecommendationToastVisible = false
-                        deleteToastMessage = deleteSuccessMessage
-                        isDeleteToastVisible = true
-                    },
-                    { _ ->
-                        deletingLinkId = null
-                        isEmptyRecommendationToastVisible = false
-                        deleteToastMessage = deleteFailureMessage
-                        isDeleteToastVisible = true
-                    },
-                )
-            }
-        }
+    // 다른 링크를 삭제하는 중이면 메뉴만 닫힘
+    val requestLinkDeletion: (Long) -> Unit = { userLinkuId ->
+        openedDeleteMenuId = null
+        onAction(HomeAction.OnLinkDelete(userLinkuId))
+    }
 
     /*
      * 새 추천 요청의 Loading을 실제로 관찰한 뒤 NotLoading으로 바뀐 경우만 완료로 판단합니다.
@@ -208,7 +253,7 @@ fun HomeScreen(
 
                 // 결과가 비어 있으면 목록이 표시되지 않으므로 노출로 집계하지 않습니다.
                 if (recommendedLinks.itemCount > 0) {
-                    homeViewModel.onRecommendationShown()
+                    onAction(HomeAction.OnRecommendationShow)
                 }
             }
         }
@@ -233,6 +278,7 @@ fun HomeScreen(
     var isTopBarLockedCollapsed by rememberSaveable { mutableStateOf(false) }
 
     // 직업별 상황 리스트
+    val jobId = state.jobId ?: DEFAULT_JOB_ID
     val jobSituations = remember(jobId) { SituationOptions.situationsFor(jobId) }
 
     val density = LocalDensity.current
@@ -283,10 +329,7 @@ fun HomeScreen(
             situationId != null &&
             !isInitialRecommendationLoading
         ) {
-            onRecommendRequest(
-                emotionId,
-                situationId,
-            )
+            onAction(HomeAction.OnRecommendClick(emotionId, situationId))
 
             isTopBarLockedCollapsed = true
         }
@@ -324,10 +367,6 @@ fun HomeScreen(
             }
         }
 
-    val isUnreadAlarmExists by homeViewModel.isUnreadAlarmExists.collectAsStateWithLifecycle()
-    val clipboardCandidate by
-        homeViewModel.clipboardBannerCandidate.collectAsStateWithLifecycle()
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -352,18 +391,18 @@ fun HomeScreen(
         ) {
             stickyHeader {
                 HomeTopBar(
-                    isNoticeExist = isUnreadAlarmExists,
+                    isNoticeExist = state.hasUnreadAlarm,
                     userName = userName,
                     isNicknameLoading = isNicknameLoading,
                     selectedEmotionId = selectedEmotion,
                     onEmotionChange = { id ->
                         selectedEmotion = id
-                        id?.let(homeViewModel::onEmotionSelected)
+                        id?.let { onAction(HomeAction.OnEmotionSelect(it)) }
                     },
                     selectedTaskId = selectedTask,
                     onTaskChange = { id ->
                         selectedTask = id
-                        id?.let(homeViewModel::onSituationSelected)
+                        id?.let { onAction(HomeAction.OnSituationSelect(it)) }
                     },
                     situations = jobSituations,
                     recommendEnabled =
@@ -383,7 +422,7 @@ fun HomeScreen(
                             openedDeleteMenuId = null
                             hasRequestedRecommend = false
 
-                            onExitRecommendMode()
+                            onAction(HomeAction.OnRecommendModeExit)
 
                             selectedEmotion = null
                             selectedTask = null
@@ -443,7 +482,7 @@ fun HomeScreen(
 
             when {
                 // 표시할 기존 데이터가 없는 최초 최근 링크 요청에서만 스켈레톤을 노출합니다.
-                !isRecommendMode && recentLinksUiState.isInitialLoading -> {
+                !isRecommendMode && state.recentLinks.isInitialLoading -> {
                     items(
                         count = HOME_LINK_SKELETON_COUNT,
                         key = { index -> "recent-skeleton-$index" },
@@ -460,11 +499,11 @@ fun HomeScreen(
                 }
 
                 // 최초 요청 실패를 실제 빈 목록과 구분해 사용자가 다시 시도할 수 있게 합니다.
-                !isRecommendMode && recentLinksUiState.isInitialError -> {
+                !isRecommendMode && state.recentLinks.isInitialError -> {
                     item(key = "recent-links-load-error") {
                         LinkListLoadError(
                             message = stringResource(R.string.recent_links_load_error),
-                            onRetry = homeViewModel::loadRecentLinks,
+                            onRetry = { onAction(HomeAction.OnRecentLinksRetry) },
                         )
                     }
                 }
@@ -534,15 +573,10 @@ fun HomeScreen(
                             onMoreClick = {
                                 openedDeleteMenuId = if (openedDeleteMenuId == menuId) null else menuId
                             },
-                            onDeleteClick = { userLinkuId ->
-                                requestLinkDeletion(
-                                    userLinkuId,
-                                    true,
-                                )
-                            },
+                            onDeleteClick = requestLinkDeletion,
                             onCardClick = { userLinkuId ->
                                 openedDeleteMenuId = null
-                                homeViewModel.onRecommendedLinkClicked()
+                                onAction(HomeAction.OnRecommendedLinkClick)
                                 onLinkClick(userLinkuId)
                             },
                             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
@@ -582,12 +616,7 @@ fun HomeScreen(
                                         menuId
                                     }
                             },
-                            onDeleteClick = { userLinkuId ->
-                                requestLinkDeletion(
-                                    userLinkuId,
-                                    false,
-                                )
-                            },
+                            onDeleteClick = requestLinkDeletion,
                             onCardClick = { userLinkuId ->
                                 openedDeleteMenuId = null
                                 onLinkClick(userLinkuId)
@@ -631,23 +660,23 @@ fun HomeScreen(
         )
 
         TimedCustomToastMessage(
-            visible = isDeleteToastVisible,
-            toastMessage = deleteToastMessage,
-            onDismiss = { isDeleteToastVisible = false },
+            visible = deleteResultMessage != null,
+            toastMessage = deleteResultMessage.orEmpty(),
+            onDismiss = onDeleteResultDismiss,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 22.dp)
                 .zIndex(21f),
         )
 
-        clipboardCandidate?.let { candidate ->
+        state.clipboardCandidate?.let { candidate ->
             ClipboardLinkPasteBanner(
                 link = candidate.url,
                 onDismiss = {
-                    homeViewModel.dismissClipboardBannerCandidate(candidate)
+                    onAction(HomeAction.OnClipboardBannerDismiss(candidate))
                 },
                 onPasteClick = {
-                    homeViewModel.dismissClipboardBannerCandidate(candidate)
+                    onAction(HomeAction.OnClipboardBannerDismiss(candidate))
                     onNavigateToSaveLink(candidate.url)
                 },
                 modifier = Modifier
@@ -921,4 +950,106 @@ private fun PreviewLinkCardDeleteMenuVisible() {
             modifier = Modifier.padding(horizontal = 20.dp),
         )
     }
+}
+
+/**
+ * 홈 화면의 상태별 프리뷰가 함께 쓰는 틀입니다.
+ *
+ * @param state 그릴 화면 상태
+ * @param recommendedLinks 추천 모드에서 표시할 링크 목록
+ * @param isNicknameLoading 닉네임 대신 스켈레톤을 표시할지 여부
+ * @param deleteResultMessage 토스트로 표시할 삭제 결과. 없으면 `null`
+ */
+@Composable
+private fun HomeContentPreview(
+    state: HomeState,
+    recommendedLinks: List<LinkSimpleInfo> = emptyList(),
+    isNicknameLoading: Boolean = false,
+    deleteResultMessage: String? = null,
+) {
+    // 로드 상태를 지정하지 않으면 프리뷰에서 계속 로딩으로 남음
+    val notLoading = LoadState.NotLoading(endOfPaginationReached = true)
+    val recommendedLinkFlow = remember {
+        flowOf(PagingData.from(recommendedLinks, LoadStates(notLoading, notLoading, notLoading)))
+    }
+
+    ThemeProvider {
+        HomeContent(
+            state = state,
+            onAction = {},
+            userName = "세나",
+            isNicknameLoading = isNicknameLoading,
+            recommendedLinks = recommendedLinkFlow.collectAsLazyPagingItems(),
+            deleteResultMessage = deleteResultMessage,
+            onDeleteResultDismiss = {},
+            onLinkClick = {},
+            onNavigateToSaveLink = {},
+            onAlarmClick = {},
+            onSearchOpen = {},
+        )
+    }
+}
+
+/** 홈 프리뷰에 채울 링크 예시입니다. */
+private val previewHomeLinks = listOf("Jetpack Compose 완벽 가이드", "코루틴 취소 정리", "여행 짐 싸기 목록")
+    .mapIndexed { index, title ->
+        LinkSimpleInfo(
+            userLinkuId = index + 1L,
+            categoryId = index + 1L,
+            memo = null,
+            emotionId = index + 1L,
+            title = title,
+            domain = "example.com",
+            domainImageUrl = null,
+            linkuImageUrl = null,
+            aiArticleExists = index == 0,
+        )
+    }
+
+@Preview(name = "최근 링크 로딩", showBackground = true)
+@Composable
+private fun PreviewHomeLoading() {
+    HomeContentPreview(state = HomeState(), isNicknameLoading = true)
+}
+
+@Preview(name = "최근 링크 없음", showBackground = true)
+@Composable
+private fun PreviewHomeEmpty() {
+    HomeContentPreview(state = HomeState(recentLinks = RecentLinksUiState(loadStatus = RecentLinksLoadStatus.Success)))
+}
+
+@Preview(name = "최근 링크 오류", showBackground = true)
+@Composable
+private fun PreviewHomeError() {
+    HomeContentPreview(state = HomeState(recentLinks = RecentLinksUiState(loadStatus = RecentLinksLoadStatus.Error)))
+}
+
+@Preview(name = "최근 링크 목록과 삭제 결과", showBackground = true)
+@Composable
+private fun PreviewHomeRecentLinks() {
+    HomeContentPreview(
+        state = HomeState(
+            recentLinks = RecentLinksUiState(
+                links = previewHomeLinks,
+                loadStatus = RecentLinksLoadStatus.Success,
+            ),
+            hasUnreadAlarm = true,
+        ),
+        deleteResultMessage = stringResource(R.string.link_delete_success),
+    )
+}
+
+@Preview(name = "추천 링크 목록", showBackground = true)
+@Composable
+private fun PreviewHomeRecommendation() {
+    HomeContentPreview(
+        state = HomeState(isRecommendMode = true),
+        recommendedLinks = previewHomeLinks,
+    )
+}
+
+@Preview(name = "추천에 필요한 링크 부족", showBackground = true)
+@Composable
+private fun PreviewHomeNeedMoreLinks() {
+    HomeContentPreview(state = HomeState(isRecommendMode = true, needMoreForRecommendation = true))
 }

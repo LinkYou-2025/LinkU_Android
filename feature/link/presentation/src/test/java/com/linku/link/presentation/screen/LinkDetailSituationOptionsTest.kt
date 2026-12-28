@@ -57,52 +57,6 @@ class LinkDetailSituationOptionsTest {
         assertNull(linkDetailSituation(Long.MAX_VALUE))
     }
 
-    /** 상세 진입 이후 성공한 최신 조회만 직업 ID로 채택하는지 검증합니다. */
-    @Test
-    fun `detail job requires a successful request at or after the entry floor`() {
-        assertNull(
-            verifiedLinkDetailJobId(
-                jobId = 2L,
-                minimumUserJobRequestId = null,
-                currentUserJobRequestId = 10L,
-                isUserJobReady = true,
-            )
-        )
-        assertNull(
-            verifiedLinkDetailJobId(
-                jobId = 2L,
-                minimumUserJobRequestId = 10L,
-                currentUserJobRequestId = 9L,
-                isUserJobReady = true,
-            )
-        )
-        assertNull(
-            verifiedLinkDetailJobId(
-                jobId = 2L,
-                minimumUserJobRequestId = 10L,
-                currentUserJobRequestId = 10L,
-                isUserJobReady = false,
-            )
-        )
-        assertEquals(
-            2L,
-            verifiedLinkDetailJobId(
-                jobId = 2L,
-                minimumUserJobRequestId = 10L,
-                currentUserJobRequestId = 11L,
-                isUserJobReady = true,
-            )
-        )
-        assertNull(
-            verifiedLinkDetailJobId(
-                jobId = 7L,
-                minimumUserJobRequestId = 10L,
-                currentUserJobRequestId = 10L,
-                isUserJobReady = true,
-            )
-        )
-    }
-
     /** 기존 상황은 유지하고 현재 직업에서 새로 고른 상황만 변경값으로 추출하는지 검증합니다. */
     @Test
     fun `only an explicitly changed valid situation becomes an update value`() {

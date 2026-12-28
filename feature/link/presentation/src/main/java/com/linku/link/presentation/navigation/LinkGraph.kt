@@ -2,7 +2,6 @@ package com.linku.link.presentation.navigation
 
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
@@ -22,22 +21,26 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.linku.core.domain.model.CategoryType
 import com.linku.core.domain.model.EmotionType
-import com.linku.core.domain.model.LinkItemInfo
 import com.linku.core.navigation.LinkuRoute
+import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.core.presentation.util.toImageUrl
 import com.linku.core.designsystem.category.fixedColorStyle
 import com.linku.core.designsystem.category.toCategoryColorStyleMap
 import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.link.presentation.component.LinkCategoryOption
+import com.linku.link.presentation.model.AIArticleAction
 import com.linku.link.presentation.screen.LinkDetailLoadErrorScreen
 import com.linku.link.presentation.screen.LinkDetailLoadingScreen
 import com.linku.link.presentation.screen.LinkDetailScreen
 import com.linku.link.presentation.screen.SaveLinkScreen
 import com.linku.link.presentation.screen.SharedLinkDetailScreen
-import com.linku.link.presentation.screen.verifiedLinkDetailJobId
 import com.linku.link.presentation.util.toTempFile
 import com.linku.link.presentation.viewmodel.AIArticleViewModel
-import com.linku.link.presentation.viewmodel.LinkViewModel
+import com.linku.link.presentation.viewmodel.LinkDetailAction
+import com.linku.link.presentation.viewmodel.LinkDetailViewModel
+import com.linku.link.presentation.viewmodel.SaveLinkAction
+import com.linku.link.presentation.viewmodel.SaveLinkEvent
+import com.linku.link.presentation.viewmodel.SaveLinkViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,46 +49,45 @@ import timber.log.Timber
 /**
  * 링크 저장, 링크 상세, 공유폴더 링크 상세 화면을 내비게이션 그래프에 등록합니다.
  *
- * 링크 상태는 홈·마이페이지·큐레이션과 공유되므로 [linkViewModel]은 앱이 생성해 전달하며, 홈 데이터
- * 갱신처럼 다른 모듈의 상태가 필요한 부분은 콜백으로 이어받습니다.
+ * 화면은 각자의 백스택 항목에서 ViewModel을 얻습니다. 링크를 수정하거나 삭제한 결과는 저장소가 다른 화면에
+ * 알리므로 콜백으로 넘기지 않습니다.
  *
  * @param navigator 화면 전환에 사용할 내비게이션 컨트롤러
- * @param linkViewModel 링크 저장, 조회, 수정, 삭제 상태를 제공하는 [LinkViewModel]
- * @param selectedSharedLink 공유폴더 링크 상세 화면에 표시할 링크. 없으면 화면을 닫습니다.
- * @param onLinkUpdated 링크 수정에 성공했을 때 호출하는 함수
- * @param onLinkDeleted 링크 삭제에 성공했을 때 호출하는 함수
  */
-fun NavGraphBuilder.linkGraph(
-    navigator: NavHostController,
-    linkViewModel: LinkViewModel,
-    selectedSharedLink: () -> LinkItemInfo?,
-    onLinkUpdated: () -> Unit,
-    onLinkDeleted: () -> Unit,
-) {
-    composable(LinkRoute.SAVE_LINK) {
+fun NavGraphBuilder.linkGraph(navigator: NavHostController) {
+    composable(
+        route = LinkRoute.SAVE_LINK_PATTERN,
+        arguments = saveLinkArguments(),
+    ) { backStackEntry ->
         val context = LocalContext.current
-        val linkUiState by linkViewModel.uiState.collectAsStateWithLifecycle()
+        val viewModel: SaveLinkViewModel = hiltViewModel(backStackEntry)
+        val state by viewModel.state.collectAsStateWithLifecycle()
 
-        fun exitSaveLinkScreen() {
-            linkViewModel.resetSaveForm()
-            navigator.popBackStack()
+        // 화면이 열린 채 새 URL을 받으면 같은 항목의 인자만 바뀌므로 ViewModel에 다시 전달
+        val receivedUrl = backStackEntry.saveLinkUrl
+        LaunchedEffect(receivedUrl) {
+            viewModel.onAction(SaveLinkAction.OnUrlReceive(receivedUrl))
         }
 
-        BackHandler {
-            exitSaveLinkScreen()
+        var toastMessage by remember { mutableStateOf<String?>(null) }
+        ObserveAsEvents(viewModel.events) { event ->
+            when (event) {
+                is SaveLinkEvent.NavigateToLinkDetail -> {
+                    navigator.navigate(LinkRoute.linkDetail(event.userLinkuId)) {
+                        popUpTo(LinkuRoute.HOME)
+                        launchSingleTop = true
+                    }
+                }
+
+                is SaveLinkEvent.ShowToast -> toastMessage = event.message
+            }
         }
 
         SaveLinkScreen(
-            image = linkUiState.saveImage,
-            url = linkUiState.saveUrl,
-            title = linkUiState.saveTitle,
-            memo = linkUiState.saveMemo,
-            selectedEmotionId =
-                linkUiState.selectedSaveEmotionId,
-            selectedSituationId =
-                linkUiState.selectedSaveSituationId,
-            jobId = linkUiState.jobId ?: 3L,
-            onImageSelected = linkViewModel::setSaveImage,
+            state = state,
+            onAction = viewModel::onAction,
+            toastMessage = toastMessage,
+            onToastDismiss = { toastMessage = null },
             onImageLoadFailed = {
                 Toast.makeText(
                     context,
@@ -93,43 +95,9 @@ fun NavGraphBuilder.linkGraph(
                     Toast.LENGTH_SHORT,
                 ).show()
             },
-            onDeleteImage = linkViewModel::deleteSaveImage,
-            onUrlChange = linkViewModel::setSaveUrl,
-            onTitleChange = linkViewModel::setSaveTitle,
-            onMemoChange = linkViewModel::setSaveMemo,
-            onEmotionSelect =
-                linkViewModel::selectSaveEmotion,
-            onSituationClick =
-                linkViewModel::onSaveSituationClick,
-            onBack = {
-                exitSaveLinkScreen()
-            },
-            isSaveButtonEnabled =
-                linkUiState.isSaveButtonEnabled,
-            onSaveButtonClick = {
-                linkViewModel.onSaveButtonClick(
-                    onSucceed = { saved ->
-                        linkViewModel.loadLinkDetail(
-                            saved.userLinkuId,
-                        )
-                        linkViewModel.resetSaveForm()
-
-                        navigator.navigate(
-                            LinkRoute.linkDetail(saved.userLinkuId),
-                        ){
-                            popUpTo(LinkuRoute.HOME)
-                            launchSingleTop = true
-                        }
-                    },
-                    onFailed = { error ->
-                        Timber.tag("SaveLink").e(error, "failed")
-                    },
-                )
-            },
-            toastEvent = linkViewModel.toastEvent,
+            onBack = { navigator.popBackStack() },
         )
     }
-
 
     composable(
         route = LinkRoute.LINK_DETAIL_PATTERN,
@@ -141,7 +109,6 @@ fun NavGraphBuilder.linkGraph(
     ) { backStackEntry ->
         val context = LocalContext.current
         val detailCoroutineScope = rememberCoroutineScope()
-        val linkUiState by linkViewModel.uiState.collectAsStateWithLifecycle()
 
         val userLinkuId = backStackEntry.arguments
             ?.takeIf { it.containsKey(LinkRoute.ARG_USER_LINKU_ID) }
@@ -149,14 +116,13 @@ fun NavGraphBuilder.linkGraph(
             ?.takeIf { it > 0L }
             ?: return@composable
 
+        val viewModel: LinkDetailViewModel = hiltViewModel(backStackEntry)
+        val state by viewModel.state.collectAsStateWithLifecycle()
         val aiArticleViewModel: AIArticleViewModel = hiltViewModel(backStackEntry)
-        val aiArticleUiState by aiArticleViewModel.uiState.collectAsStateWithLifecycle()
+        val aiArticleState by aiArticleViewModel.state.collectAsStateWithLifecycle()
 
         var selectedDetailImageUri by rememberSaveable(userLinkuId) {
             mutableStateOf<Uri?>(null)
-        }
-        var detailUserJobRequestFloor by remember(backStackEntry.id) {
-            mutableStateOf<Long?>(null)
         }
 
         val detailImagePicker = rememberLauncherForActivityResult(
@@ -165,14 +131,7 @@ fun NavGraphBuilder.linkGraph(
             selectedDetailImageUri = uri
         }
 
-        LaunchedEffect(backStackEntry.id, userLinkuId) {
-            // 같은 링크를 다시 열어도 이번 상세 진입 이후 성공한 직업 조회만 사용합니다.
-            detailUserJobRequestFloor = linkViewModel.loadUserBasics()
-            linkViewModel.loadLinkDetail(userLinkuId)
-            linkViewModel.loadLinkEditCategories()
-        }
-
-        val linkEditCategories = linkUiState.linkEditCategories
+        val linkEditCategories = state.categories
         val fallbackCategoryColorStyle = CategoryColorStyle.DEFAULT
 
         // 기존 공통 매핑을 읽기 전용으로 재사용해 서버의 네 가지 색상 단계를 보존합니다.
@@ -199,50 +158,43 @@ fun NavGraphBuilder.linkGraph(
             }
         }
 
-        // 라우트 ID와 일치하는 상세만 실제 화면에 전달해 이전 링크가 한 프레임도 노출되지 않게 합니다.
-        val linkDetail = linkUiState.linkDetail?.takeIf { detail ->
-            detail.userLinkuId == userLinkuId
-        }
-        val detailJobId = verifiedLinkDetailJobId(
-            jobId = linkUiState.jobId,
-            minimumUserJobRequestId = detailUserJobRequestFloor,
-            currentUserJobRequestId = linkUiState.userJobRequestId,
-            isUserJobReady = linkUiState.isUserJobReady,
-        )
-        val verifiedDetailUserJobRequestId =
-            linkUiState.userJobRequestId.takeIf { detailJobId != null }
+        val linkDetail = state.linkDetail
 
         LaunchedEffect(
             linkDetail?.keyword,
             linkDetail?.summary,
         ) {
-            aiArticleViewModel.setLinkContent(
-                keyword = linkDetail?.keyword,
-                summary = linkDetail?.summary,
+            aiArticleViewModel.onAction(
+                AIArticleAction.OnLinkContentChange(
+                    keyword = linkDetail?.keyword,
+                    summary = linkDetail?.summary,
+                ),
             )
         }
 
         when {
             linkDetail != null -> {
-                // 동일 ID 콘텐츠는 서버 재검증 중에도 유지하며 스켈레톤으로 다시 덮지 않습니다.
                 LinkDetailScreen(
                     userLinkuId = userLinkuId,
                     linkTitle = linkDetail.title,
                     categoryId = linkDetail.categoryId,
                     emotion = EmotionType.fromValue(linkDetail.emotionId)?.tagName ?: "감정",
                     situationId = linkDetail.situationId,
-                    jobId = detailJobId,
+                    jobId = state.jobId,
                     linkUrl = linkDetail.linku,
                     imageUrl = linkDetail.linkuImageUrl.toImageUrl(),
                     selectedImageUri = selectedDetailImageUri,
                     memo = linkDetail.memo.orEmpty(),
-                    tags = aiArticleUiState.displayTags,
-                    aiSummary = aiArticleUiState.displaySummary,
-                    isAiArticleLoading = aiArticleUiState.isLoading,
-                    aiArticleErrorMessage = aiArticleUiState.errorMessage,
-                    onRequestAiArticle = aiArticleViewModel::getAiArticle,
-                    onClearAiArticleError =
-                        aiArticleViewModel::clearErrorMessage,
+                    tags = aiArticleState.displayTags,
+                    aiSummary = aiArticleState.displaySummary,
+                    isAiArticleLoading = aiArticleState.isLoading,
+                    aiArticleErrorMessage = aiArticleState.errorMessage,
+                    onRequestAiArticle = { requestedId ->
+                        aiArticleViewModel.onAction(AIArticleAction.OnSummaryRequest(requestedId))
+                    },
+                    onClearAiArticleError = {
+                        aiArticleViewModel.onAction(AIArticleAction.OnErrorShown)
+                    },
                     categoryOptions = categoryOptions,
                     onBack = {
                         navigator.popBackStack()
@@ -253,9 +205,7 @@ fun NavGraphBuilder.linkGraph(
                     onDiscardSelectedImage = {
                         selectedDetailImageUri = null
                     },
-                    onSubmitEdit = { title, memo, categoryId, emotionId, situationIdToUpdate, onSuccess, onFailed ->
-                        val expectedUserJobRequestId =
-                            verifiedDetailUserJobRequestId
+                    onSubmitEdit = { title, memo, categoryId, emotionId, situationIdToUpdate ->
                         detailCoroutineScope.launch {
                             val selectedTempImage = runCatching {
                                 withContext(Dispatchers.IO) {
@@ -263,63 +213,37 @@ fun NavGraphBuilder.linkGraph(
                                 }
                             }.getOrElse { error ->
                                 Timber.tag("LinkDetail").e(error, "selected image conversion failed")
-                                onFailed()
+                                viewModel.onAction(LinkDetailAction.OnImageReadFail)
                                 return@launch
                             }
 
-                            linkViewModel.updateLink(
-                                expectedUserLinkuId = userLinkuId,
-                                image = selectedTempImage,
-                                title = title,
-                                memo = memo,
-                                categoryId = categoryId,
-                                emotionId = emotionId,
-                                situationIdToUpdate = situationIdToUpdate,
-                                expectedUserJobRequestId = expectedUserJobRequestId,
-                                onSucceed = {
-                                    selectedDetailImageUri = null
-                                    onLinkUpdated()
-                                    onSuccess()
-                                },
-                                onFailed = { error ->
-                                    Timber.tag("LinkDetail").e(error, "update failed")
-                                    onFailed()
-                                },
+                            viewModel.onAction(
+                                LinkDetailAction.OnEditSubmit(
+                                    image = selectedTempImage,
+                                    title = title,
+                                    memo = memo,
+                                    categoryId = categoryId,
+                                    emotionId = emotionId,
+                                    situationIdToUpdate = situationIdToUpdate,
+                                ),
                             )
                         }
                     },
-                    onDeleteLink = { onSuccess, onFailed ->
-                        linkViewModel.deleteCurrentLink(
-                            onSucceed = {
-                                onLinkDeleted()
-                                onSuccess()
-                            },
-                            onFailed = {
-                                onFailed()
-                            },
-                        )
-                    }
+                    onDeleteLink = { viewModel.onAction(LinkDetailAction.OnDeleteConfirm) },
+                    events = viewModel.events,
                 )
             }
 
-            linkUiState.requestedLinkDetailId == userLinkuId &&
-                !linkUiState.isLoadingLinkDetail &&
-                linkUiState.linkDetailLoadError != null -> {
+            state.isLoadFailed -> {
                 LinkDetailLoadErrorScreen(
                     onBack = {
                         navigator.popBackStack()
                     },
-                    onRetry = {
-                        linkViewModel.loadLinkDetail(
-                            userLinkuId = userLinkuId,
-                            forceRefresh = true,
-                        )
-                    },
+                    onRetry = { viewModel.onAction(LinkDetailAction.OnRetryClick) },
                 )
             }
 
             else -> {
-                // 첫 composition에서도 ID가 다른 이전 상세 대신 곧바로 스켈레톤을 렌더링합니다.
                 LinkDetailLoadingScreen(
                     onBack = {
                         navigator.popBackStack()
@@ -329,27 +253,24 @@ fun NavGraphBuilder.linkGraph(
         }
     }
 
-    composable(route = LinkRoute.SHARED_LINK_DETAIL) {
-        val sharedLink = selectedSharedLink()
+    composable(
+        route = LinkRoute.SHARED_LINK_DETAIL_PATTERN,
+        arguments = sharedLinkDetailArguments(),
+    ) { backStackEntry ->
+        val sharedLink = remember(backStackEntry) { backStackEntry.sharedLinkDetailArgs() }
 
-        if (sharedLink == null) {
-            LaunchedEffect(Unit) { navigator.popBackStack() }
-        } else {
-            // 서버 카테고리 목록은 소유자별로 다를 수 있어, 고정된 16종 카테고리
-            // 마스터(CategoryType)로 categoryId를 이름·색상에 매핑합니다.
-            val sharedLinkCategoryType = sharedLink.categoryId?.let { categoryId ->
-                CategoryType.fromId(categoryId)
-            }
+        // 서버 카테고리 목록은 소유자별로 다를 수 있어, 고정된 16종 카테고리
+        // 마스터(CategoryType)로 categoryId를 이름·색상에 매핑합니다.
+        val categoryType = sharedLink.categoryId?.let(CategoryType::fromId)
 
-            SharedLinkDetailScreen(
-                linkTitle = sharedLink.title,
-                linkUrl = sharedLink.url,
-                imageUrl = sharedLink.linkuImageUrl,
-                tags = sharedLink.tags,
-                categoryName = sharedLinkCategoryType?.tagName ?: "카테고리",
-                categoryColorStyle = sharedLinkCategoryType?.fixedColorStyle ?: CategoryColorStyle.DEFAULT,
-                onBack = { navigator.popBackStack() },
-            )
-        }
+        SharedLinkDetailScreen(
+            linkTitle = sharedLink.title,
+            linkUrl = sharedLink.url,
+            imageUrl = sharedLink.imageUrl,
+            tags = sharedLink.tags,
+            categoryName = categoryType?.tagName ?: "카테고리",
+            categoryColorStyle = categoryType?.fixedColorStyle ?: CategoryColorStyle.DEFAULT,
+            onBack = { navigator.popBackStack() },
+        )
     }
 }

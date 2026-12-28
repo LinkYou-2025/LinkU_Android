@@ -1,11 +1,12 @@
 package com.linku.file.presentation
 
 import com.linku.core.domain.model.LinkItemInfo
+import com.linku.core.domain.model.link.LinkChange
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.OwnedSharedFolderInfo
 import com.linku.file.domain.model.SharedFolderInfo
 import com.linku.file.domain.repository.FakeFolderContents
-import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
+import com.linku.file.presentation.navigation.FileInitialLocation
 import com.linku.file.presentation.viewmodel.folder.state.FileNavigationState
 import com.linku.file.presentation.viewmodel.folder.state.SharedFolderScope
 import com.linku.file.presentation.viewmodel.folder.state.toSharedFolderTarget
@@ -221,6 +222,21 @@ class FileViewModelSharedFolderTest {
         assertEquals(SharedFolderLoadState.Content(listOf(hiking)), shared.list)
     }
 
+    // ===== 다른 화면에서 바꾼 링크 =====
+
+    @Test
+    fun `상세를 보다가 다른 화면에서 링크를 삭제하거나 수정하면 상세에 반영한다`() {
+        openDetail(links = listOf(link(1L), link(2L)))
+
+        rule.linkuRepository.linkChanges.tryEmit(LinkChange.Deleted(1L))
+        assertEquals(SharedFolderLoadState.Content(listOf(link(2L))), shared.detail)
+
+        val edited = link(2L).copy(title = "바꾼 제목")
+        repository.onGetFolderContents = { FakeFolderContents(links = listOf(link(1L), edited)) }
+        rule.linkuRepository.linkChanges.tryEmit(LinkChange.Updated(2L))
+        assertEquals(SharedFolderLoadState.Content(listOf(edited)), shared.detail)
+    }
+
     // ===== 초대 =====
 
     @Test
@@ -235,12 +251,8 @@ class FileViewModelSharedFolderTest {
     }
 
     @Test
-    fun `수락한 폴더가 목록에 없으면 공유폴더 그룹을 연다`() {
-        rule.send(
-            FileAction.OpenAcceptedSharedFolder(
-                AcceptSharedFolderInvitationResult.Accepted(folderId = 7L, sharedFolders = emptyList()),
-            ),
-        )
+    fun `공유폴더 그룹을 열도록 전달하면 그룹 목록으로 이동한다`() {
+        rule.send(FileAction.OpenInitialLocation(FileInitialLocation.SharedFolderGroups))
 
         assertEquals(FileNavigationState.SharedFolderGroups, rule.state.location)
     }
@@ -272,11 +284,13 @@ class FileViewModelSharedFolderTest {
         FileAction.OnLeaveConfirm,
     )
 
-    /** 캠핑 폴더의 초대를 수락한 결과를 전달하는 액션을 만듭니다. */
-    private fun openAcceptedCamping() = FileAction.OpenAcceptedSharedFolder(
-        AcceptSharedFolderInvitationResult.Accepted(
+    /** 초대를 수락한 뒤 캠핑 폴더를 열도록 전달하는 액션을 만듭니다. */
+    private fun openAcceptedCamping() = FileAction.OpenInitialLocation(
+        FileInitialLocation.SharedFolder(
+            ownerUserId = scope.ownerUserId,
+            ownerNickname = scope.ownerNickname,
             folderId = camping.folderId,
-            sharedFolders = listOf(sharedInfo(camping)),
+            folderName = camping.folderName,
         ),
     )
 

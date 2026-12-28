@@ -126,6 +126,32 @@ class FileScreenTest {
         assertEquals(FileNavigationState.SharedFolderGroups, screen.state.location)
     }
 
+    // ===== 앱의 하단 바 =====
+
+    @Test
+    fun 공유폴더에서_파일_탭을_다시_누르면_나의_폴더로_돌아간다() {
+        openSharedFolderList()
+
+        compose.runOnIdle { screen.tabReselections.tryEmit(Unit) }
+        compose.waitForIdle()
+
+        assertEquals(FileNavigationState.PersonalTop, screen.state.location)
+        screen.text(PARENT_FOLDER).assertIsDisplayed()
+    }
+
+    @Test
+    fun 폴더_메뉴를_펼친_채_화면을_떠나면_하단_바의_딤이_사라진다() {
+        openSubFolders()
+        assertEquals(false, screen.isFolderMenuExpanded)
+
+        // 상단에 표시된 경로를 누르면 폴더를 고르는 메뉴가 펼쳐짐
+        screen.click(PARENT_FOLDER)
+        assertEquals(true, screen.isFolderMenuExpanded)
+
+        screen.leave()
+        assertEquals(false, screen.isFolderMenuExpanded)
+    }
+
     // ===== 모드별 폴더 입력 =====
 
     @Test

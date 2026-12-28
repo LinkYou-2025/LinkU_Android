@@ -45,7 +45,7 @@ import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.presentation.R as CoreR
 
 @Composable
-fun MarketingAgreeScreen(
+internal fun MarketingAgreeScreen(
     onBackClick: () -> Unit,
     isChecked: Boolean,
     onToggleClick: () -> Unit = {},

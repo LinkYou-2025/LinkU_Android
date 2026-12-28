@@ -16,7 +16,8 @@ import timber.log.Timber
  * 옛 값으로 읽히지 않게 합니다. 메인 스레드에서만 사용합니다.
  *
  * @param folderRepository 정렬 기준을 저장하고 읽는 저장소
- * @param scope 저장을 끝까지 실행할 스코프. 조회 요청이 취소되어도 저장은 취소되지 않아야 함
+ * @param scope 저장을 끝까지 실행할 스코프. 화면이 사라지거나 로그아웃해도 저장은 취소되지 않아야 하므로
+ * 화면의 스코프를 넘기지 않음
  */
 internal class ParentFolderSortSaver(
     private val folderRepository: FolderRepository,

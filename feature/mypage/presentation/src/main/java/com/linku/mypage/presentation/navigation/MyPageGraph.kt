@@ -1,12 +1,14 @@
 package com.linku.mypage.presentation.navigation
 
 import android.widget.Toast
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -16,13 +18,19 @@ import com.linku.core.domain.model.auth.Purpose
 import com.linku.core.navigation.AppNavigator
 import com.linku.core.navigation.LinkuRoute
 import com.linku.core.presentation.mvi.ObserveAsEvents
+import com.linku.mypage.presentation.CustomInfoEvent
+import com.linku.mypage.presentation.EditProfileEvent
+import com.linku.mypage.presentation.EditProfileViewModel
 import com.linku.mypage.presentation.MarketingAgreeEvent
-import com.linku.mypage.presentation.MarketingAgreeViewModel
-import com.linku.mypage.presentation.MyPageEditViewModel
-import com.linku.mypage.presentation.MyPageViewModel
-import com.linku.mypage.presentation.NotificationViewModel
+import com.linku.mypage.presentation.NotificationEvent
+import com.linku.mypage.presentation.SharedCustomInfoViewModel
+import com.linku.mypage.presentation.SharedMarketingAgreeViewModel
+import com.linku.mypage.presentation.SharedMyPageViewModel
+import com.linku.mypage.presentation.SharedNotificationViewModel
+import com.linku.mypage.presentation.action.CustomInfoAction
+import com.linku.mypage.presentation.action.EditProfileAction
 import com.linku.mypage.presentation.action.MarketingAgreeAction
-import com.linku.mypage.presentation.intent.EditUserInfoIntent
+import com.linku.mypage.presentation.action.MyPageAction
 import com.linku.mypage.presentation.screen.AILinkuListRoute
 import com.linku.mypage.presentation.screen.AccountSettingScreen
 import com.linku.mypage.presentation.screen.AlarmSettingScreen
@@ -40,53 +48,58 @@ import com.linku.mypage.presentation.screen.ServiceQuitScreen
 /**
  * 마이페이지 탭과 하위 화면, 알림 설정 화면을 내비게이션 그래프에 등록합니다.
  *
- * 다른 모듈의 화면으로 이동하는 동작과 앱 전역 UI 상태는 호출한 쪽이 넘겨주는 콜백으로 이어받습니다.
+ * 다른 모듈의 화면으로는 [appNavigator]로 이동하고, 로그아웃과 탈퇴 뒤의 이동은 앱이 세션 종료를 보고 처리합니다.
  * 하위 화면은 항상 첫 화면 위에 쌓이므로, 함께 쓰는 ViewModel은 첫 화면의 백스택 항목에서 얻습니다.
  *
  * @param navigator 마이페이지 모듈 안의 화면 전환에 사용할 내비게이션 컨트롤러
  * @param appNavigator 다른 모듈의 화면으로 이동할 때 사용하는 [AppNavigator]
- * @param myPageViewModel 마이페이지 상태를 제공하는 [MyPageViewModel]
- * @param onLogoutToLogin 로그아웃이나 탈퇴가 끝난 뒤 로그인 화면으로 돌아가는 함수
- * @param onDeleteLink 링크를 삭제하는 함수
  */
 fun NavGraphBuilder.myPageGraph(
     navigator: NavHostController,
     appNavigator: AppNavigator,
-    myPageViewModel: MyPageViewModel,
-    onLogoutToLogin: () -> Unit,
-    onDeleteLink: (
-        userLinkuId: Long,
-        onSuccess: () -> Unit,
-        onFailed: (Throwable) -> Unit,
-    ) -> Unit,
 ) {
     composable(LinkuRoute.MY_PAGE) {
         val context = LocalContext.current
-        val uiState by myPageViewModel.uiState.collectAsStateWithLifecycle()
-        val session by myPageViewModel.sessionState.collectAsStateWithLifecycle()
+        val myPageViewModel: SharedMyPageViewModel = hiltViewModel()
+        val state by myPageViewModel.state.collectAsStateWithLifecycle()
+
+        ObserveAsEvents(myPageViewModel.events) { event ->
+            Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+        }
 
         // 하위 화면이 바로 표시되도록 알림 설정과 마케팅 동의 상태를 첫 화면에서 미리 조회함
         // 알림 설정은 ViewModel이 만들어질 때 스스로 조회
-        hiltViewModel<NotificationViewModel>()
-        val marketingViewModel: MarketingAgreeViewModel = hiltViewModel()
+        val notificationViewModel: SharedNotificationViewModel = hiltViewModel()
+        val marketingViewModel: SharedMarketingAgreeViewModel = hiltViewModel()
+
+        // 하위 화면에서 시작한 저장이 첫 화면으로 돌아온 뒤에 끝나면 여기서 결과를 알림
+        ObserveAsEvents(notificationViewModel.events) { event ->
+            if (event is NotificationEvent.ShowToast) {
+                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            }
+        }
+        ObserveAsEvents(marketingViewModel.events) { event ->
+            if (event is MarketingAgreeEvent.ShowToast) {
+                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            }
+        }
 
         // 하위 화면에서 돌아올 때마다 다시 실행되어 닉네임과 개수, 읽지 않은 알림을 최신으로 유지
         LaunchedEffect(Unit) {
-            myPageViewModel.loadUserInfo()
-            myPageViewModel.checkUnreadAlarm()
+            myPageViewModel.onAction(MyPageAction.OnEnter)
             marketingViewModel.onAction(MarketingAgreeAction.InitialLoad)
         }
 
-        val user = uiState.userInfo
+        val user = state.userInfo
 
         MyPageScreen(
-            nickname = user?.nickname ?: uiState.cachedNickname ?: "",
+            nickname = user?.nickname ?: state.cachedNickname ?: "",
             email = user?.email ?: "",
-            isUnreadAlarmExists = uiState.isUnreadAlarmExists,
+            isUnreadAlarmExists = state.isUnreadAlarmExists,
             myLinku = user?.myLinku ?: 0L,
             myFolder = user?.myFolder ?: 0L,
             myAiLinku = user?.myAiLinku ?: 0L,
-            loginType = session.loginType,
+            loginType = state.session.loginType,
             isHeaderLoading = user == null,
             onNavigateAccount = { navigator.navigate(MyPageRoute.ACCOUNT) },
             onNavigateAlarm = appNavigator::navigateToAlarm,
@@ -96,33 +109,22 @@ fun NavGraphBuilder.myPageGraph(
             onNavigateNotice = { navigator.navigate(MyPageRoute.NOTICE) },
             onNavigateTerms = { navigator.navigate(MyPageRoute.TERMS) },
             onNavigateAISummary = { navigator.navigate(MyPageRoute.AI_SUMMARY) },
-            onRequestLogout = {
-                myPageViewModel.logout(
-                    onSuccess = {
-                        Toast.makeText(context, "로그아웃 되었습니다.", Toast.LENGTH_SHORT).show()
-                        onLogoutToLogin()
-                    },
-                    onError = { msg ->
-                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                    }
-                )
-            }
+            onRequestLogout = { myPageViewModel.onAction(MyPageAction.OnLogoutConfirm) }
         )
     }
 
-    composable(MyPageRoute.ACCOUNT) {
-        val uiState by myPageViewModel.uiState.collectAsStateWithLifecycle()
-        val session by myPageViewModel.sessionState.collectAsStateWithLifecycle()
+    composable(MyPageRoute.ACCOUNT) { entry ->
+        val myPageViewModel: SharedMyPageViewModel =
+            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
+        val state by myPageViewModel.state.collectAsStateWithLifecycle()
 
-        // 앱이 종료됐다가 이 화면부터 복원되면 첫 화면이 조회하지 않으므로 직접 조회
-        LaunchedEffect(Unit) {
-            if (uiState.userInfo == null) myPageViewModel.loadUserInfo()
-        }
+        LaunchedEffect(Unit) { myPageViewModel.onAction(MyPageAction.OnSubScreenEnter) }
 
         // 사용자 정보를 불러오는 동안에는 빈 화면을 유지
-        if (uiState.userInfo != null) {
+        val loginType = state.session.loginType
+        if (state.userInfo != null) {
             AccountSettingScreen(
-                isSocialLogin = session.loginType == LoginType.KAKAO || session.loginType == LoginType.GOOGLE,
+                isSocialLogin = loginType == LoginType.KAKAO || loginType == LoginType.GOOGLE,
                 onBackClick = { navigator.popBackStack() },
                 onEditProfileClick = { navigator.navigate(MyPageRoute.EDIT_PROFILE) },
                 onChangePasswordClick = { navigator.navigate(MyPageRoute.CHANGE_PASSWORD) },
@@ -131,23 +133,33 @@ fun NavGraphBuilder.myPageGraph(
         }
     }
 
-    composable(MyPageRoute.EDIT_PROFILE) {
+    composable(MyPageRoute.EDIT_PROFILE) { entry ->
+        val myPageViewModel: SharedMyPageViewModel =
+            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
         val context = LocalContext.current
-        val session by myPageViewModel.sessionState.collectAsStateWithLifecycle()
-        val editViewModel: MyPageEditViewModel = hiltViewModel()
-        val editUiState by editViewModel.uiEditState.collectAsStateWithLifecycle()
+        val myPageState by myPageViewModel.state.collectAsStateWithLifecycle()
+        val editViewModel: EditProfileViewModel = hiltViewModel()
+        val editState by editViewModel.state.collectAsStateWithLifecycle()
 
-        LaunchedEffect(Unit) {
-            editViewModel.loadUserInfo()
+        ObserveAsEvents(editViewModel.events) { event ->
+            when (event) {
+                EditProfileEvent.Saved -> {
+                    Toast.makeText(context, "사용자 정보가 변경되었습니다.", Toast.LENGTH_SHORT).show()
+                    navigator.popBackStack()
+                }
+
+                is EditProfileEvent.SaveFailed ->
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            }
         }
 
-        LaunchedEffect(editUiState.error) {
-            editUiState.error?.let { msg ->
+        LaunchedEffect(editState.error) {
+            editState.error?.let { msg ->
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             }
         }
 
-        val user = editUiState.userInfo
+        val user = editState.userInfo
         if (user != null) {
             EditProfileScreen(
                 onBackClick = { navigator.popBackStack() },
@@ -158,44 +170,27 @@ fun NavGraphBuilder.myPageGraph(
 //                    // TODO: 프로필 이미지 변경 API 연결
 //                },
                 onNicknameInputChanged = { input ->
-                    editViewModel.onNicknameChanged(input, originalNickname = user.nickname)
+                    editViewModel.onAction(EditProfileAction.OnNicknameChange(input))
                 },
-                nicknameCheckState = editUiState.nicknameCheckState,
+                nicknameCheckState = editState.nicknameCheckState,
                 onSubmit = { newNickname, newJobId ->
-                    editViewModel.onEditUserInfoIntent(
-                        EditUserInfoIntent.UpdateNickname(
-                            newNickname
-                        )
-                    )
-                    editViewModel.onEditUserInfoIntent(EditUserInfoIntent.UpdateJobId(newJobId))
-                    editViewModel.editUserInfo(
-                        onSuccess = {
-                            myPageViewModel.loadUserInfo()
-                            Toast.makeText(context, "사용자 정보가 변경되었습니다.", Toast.LENGTH_SHORT)
-                                .show()
-                            navigator.popBackStack()
-                        },
-                        onError = { msg ->
-                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                        }
-                    )
+                    editViewModel.onAction(EditProfileAction.OnSubmit(newNickname, newJobId))
                 },
                 userInfo = user,
-                userSocialLoginType = session.loginType
+                userSocialLoginType = myPageState.session.loginType
             )
         }
     }
 
-    composable(MyPageRoute.CHANGE_PASSWORD) {
+    composable(MyPageRoute.CHANGE_PASSWORD) { entry ->
+        val myPageViewModel: SharedMyPageViewModel =
+            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
         val context = LocalContext.current
-        val uiState by myPageViewModel.uiState.collectAsStateWithLifecycle()
+        val state by myPageViewModel.state.collectAsStateWithLifecycle()
 
-        // 앱이 종료됐다가 이 화면부터 복원되면 첫 화면이 조회하지 않으므로 직접 조회
-        LaunchedEffect(Unit) {
-            if (uiState.userInfo == null) myPageViewModel.loadUserInfo()
-        }
+        LaunchedEffect(Unit) { myPageViewModel.onAction(MyPageAction.OnSubScreenEnter) }
 
-        val user = uiState.userInfo
+        val user = state.userInfo
         if (user != null) {
             ChangePasswordScreen(
                 onBackClick = { navigator.popBackStack() },
@@ -211,94 +206,87 @@ fun NavGraphBuilder.myPageGraph(
 
     composable(MyPageRoute.PURPOSE_SELECTION) {
         val context = LocalContext.current
-        val editViewModel: MyPageEditViewModel = hiltViewModel()
-        val editUiState by editViewModel.uiEditState.collectAsStateWithLifecycle()
+        val customInfoViewModel: SharedCustomInfoViewModel = hiltViewModel()
+        val state by customInfoViewModel.state.collectAsStateWithLifecycle()
 
-        LaunchedEffect(Unit) {
-            editViewModel.loadUserInfo()
+        ObserveAsEvents(customInfoViewModel.events) { event ->
+            when (event) {
+                // 빠르게 두 번 눌러도 관심사 화면이 겹쳐 쌓이지 않게 함
+                CustomInfoEvent.PurposesSaved ->
+                    navigator.navigate(MyPageRoute.INTEREST_SELECTION) { launchSingleTop = true }
+
+                is CustomInfoEvent.SaveFailed ->
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+
+                // 관심사 화면에서 저장한 결과이므로 여기서는 할 일이 없음
+                CustomInfoEvent.InterestsSaved -> Unit
+            }
         }
 
-        LaunchedEffect(editUiState.error) {
-            editUiState.error?.let { msg ->
+        LaunchedEffect(state.error) {
+            state.error?.let { msg ->
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             }
         }
 
-        val user = editUiState.userInfo
+        val user = state.userInfo
         if (user != null) {
             PurposeSelectionScreen(
                 onBackClick = { navigator.popBackStack() },
                 initialSelected = user.purposes.mapNotNull { Purpose.fromDisplayName(it) }
                     .toSet(),
                 onNextClick = { selected ->
-                    val current =
-                        user.purposes.mapNotNull { Purpose.fromDisplayName(it) }.toSet()
-                    val diff = (current - selected) + (selected - current)
-                    diff.forEach {
-                        editViewModel.onEditUserInfoIntent(EditUserInfoIntent.UpdatePurpose(it))
-                    }
-                    editViewModel.editUserInfo(
-                        onSuccess = {
-                            myPageViewModel.loadUserInfo()
-                            navigator.navigate(MyPageRoute.INTEREST_SELECTION)
-                        },
-                        onError = { msg ->
-                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                        }
-                    )
+                    customInfoViewModel.onAction(CustomInfoAction.OnPurposesSubmit(selected))
                 }
             )
         }
     }
 
-    composable(MyPageRoute.INTEREST_SELECTION) {
+    composable(MyPageRoute.INTEREST_SELECTION) { entry ->
         val context = LocalContext.current
-        val editViewModel: MyPageEditViewModel = hiltViewModel()
-        val editUiState by editViewModel.uiEditState.collectAsStateWithLifecycle()
+        val customInfoViewModel: SharedCustomInfoViewModel =
+            hiltViewModel(navigator.rememberEntry(MyPageRoute.PURPOSE_SELECTION, entry))
+        val state by customInfoViewModel.state.collectAsStateWithLifecycle()
 
-        LaunchedEffect(Unit) {
-            editViewModel.loadUserInfo()
+        ObserveAsEvents(customInfoViewModel.events) { event ->
+            when (event) {
+                CustomInfoEvent.InterestsSaved -> {
+                    Toast.makeText(context, "맞춤정보가 저장되었습니다.", Toast.LENGTH_SHORT).show()
+                    // 맞춤정보 설정(목적) -> 맞춤정보 설정(관심사)으로 이어지는 별도 흐름이므로,
+                    // 시작 지점(account)까지 모두 정리하고 계정 설정 화면으로 복귀.
+                    navigator.popBackStack(MyPageRoute.ACCOUNT, inclusive = false)
+                }
+
+                is CustomInfoEvent.SaveFailed ->
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+
+                // 이 화면을 연 결과이므로 여기서는 할 일이 없음
+                CustomInfoEvent.PurposesSaved -> Unit
+            }
         }
 
-        LaunchedEffect(editUiState.error) {
-            editUiState.error?.let { msg ->
+        LaunchedEffect(state.error) {
+            state.error?.let { msg ->
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             }
         }
 
-        val user = editUiState.userInfo
+        val user = state.userInfo
         if (user != null) {
             InterestSelectionScreen(
                 onBackClick = { navigator.popBackStack() },
                 initialSelected = user.interests.mapNotNull { Interest.fromDisplayName(it) }
                     .toSet(),
                 onFinishClick = { selected ->
-                    val current =
-                        user.interests.mapNotNull { Interest.fromDisplayName(it) }.toSet()
-                    val diff = (current - selected) + (selected - current)
-                    diff.forEach {
-                        editViewModel.onEditUserInfoIntent(EditUserInfoIntent.UpdateInterest(it))
-                    }
-                    editViewModel.editUserInfo(
-                        onSuccess = {
-                            myPageViewModel.loadUserInfo()
-                            Toast.makeText(context, "맞춤정보가 저장되었습니다.", Toast.LENGTH_SHORT).show()
-                            // 맞춤정보 설정(목적) -> 맞춤정보 설정(관심사)으로 이어지는 별도 흐름이므로,
-                            // 시작 지점(account)까지 모두 정리하고 계정 설정 화면으로 복귀.
-                            navigator.popBackStack(MyPageRoute.ACCOUNT, inclusive = false)
-                        },
-                        onError = { msg ->
-                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                        }
-                    )
+                    customInfoViewModel.onAction(CustomInfoAction.OnInterestsSubmit(selected))
                 }
             )
         }
     }
 
     composable(MyPageRoute.ALARM_SETTING) { entry ->
-        val rootEntry = remember(entry) { navigator.getBackStackEntry(LinkuRoute.MY_PAGE) }
-        val notificationViewModel: NotificationViewModel = hiltViewModel(rootEntry)
+        val notificationViewModel: SharedNotificationViewModel =
+            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
 
         AlarmSettingScreen(
             onBackClick = { navigator.popBackStack() },
@@ -306,8 +294,14 @@ fun NavGraphBuilder.myPageGraph(
         )
     }
 
-    composable(MyPageRoute.QUIT) {
+    composable(MyPageRoute.QUIT) { entry ->
+        val myPageViewModel: SharedMyPageViewModel =
+            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
         val context = LocalContext.current
+
+        ObserveAsEvents(myPageViewModel.events) { event ->
+            Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+        }
 
         ServiceQuitScreen(
             onBackClick = { navigator.popBackStack() },
@@ -316,18 +310,7 @@ fun NavGraphBuilder.myPageGraph(
                     Toast.makeText(context, "탈퇴 사유를 입력해주세요.", Toast.LENGTH_SHORT).show()
                     return@ServiceQuitScreen
                 }
-                myPageViewModel.leaveUser(
-                    reason = reason,
-                    onSuccess = {
-                        Toast.makeText(context, "탈퇴 처리가 완료되었습니다.", Toast.LENGTH_SHORT).show()
-
-                        // 마이페이지를 포함한 백스택 전체를 지우고 로그인 화면으로 이동
-                        onLogoutToLogin()
-                    },
-                    onError = { msg ->
-                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                    }
-                )
+                myPageViewModel.onAction(MyPageAction.OnWithdrawalConfirm(reason))
             }
         )
     }
@@ -351,8 +334,8 @@ fun NavGraphBuilder.myPageGraph(
 
     composable(MyPageRoute.MARKETING_AGREE) { entry ->
         val context = LocalContext.current
-        val rootEntry = remember(entry) { navigator.getBackStackEntry(LinkuRoute.MY_PAGE) }
-        val marketingViewModel: MarketingAgreeViewModel = hiltViewModel(rootEntry)
+        val marketingViewModel: SharedMarketingAgreeViewModel =
+            hiltViewModel(navigator.rememberEntry(LinkuRoute.MY_PAGE, entry))
         val marketingState by marketingViewModel.state.collectAsStateWithLifecycle()
 
         // 보통은 첫 화면이 이미 불러와 무시되고, 이 화면부터 복원되면 여기서 조회함
@@ -363,6 +346,9 @@ fun NavGraphBuilder.myPageGraph(
         ObserveAsEvents(marketingViewModel.events) { event ->
             when (event) {
                 is MarketingAgreeEvent.ShowToast ->
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+
+                is MarketingAgreeEvent.LoadFailed ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
             }
         }
@@ -381,12 +367,11 @@ fun NavGraphBuilder.myPageGraph(
         AILinkuListRoute(
             onBack = { navigator.popBackStack() },
             onNavigateToLinkDetail = appNavigator::navigateToLinkDetail,
-            onDeleteLink = onDeleteLink,
         )
     }
 
     composable(LinkuRoute.ALARM_SETTING) {
-        val notificationViewModel: NotificationViewModel = hiltViewModel()
+        val notificationViewModel: SharedNotificationViewModel = hiltViewModel()
 
         AlarmSettingScreen(
             onBackClick = { navigator.popBackStack() },
@@ -394,3 +379,14 @@ fun NavGraphBuilder.myPageGraph(
         )
     }
 }
+
+/**
+ * 함께 쓰는 ViewModel을 얻을 기준 화면의 백스택 항목을 기억합니다.
+ *
+ * @param route 기준 화면의 경로. 현재 화면보다 아래에 쌓여 있어야 함
+ * @param entry 현재 화면의 백스택 항목. 화면이 닫히는 동안 다시 찾지 않도록 기억의 기준으로 사용
+ * @return 기준 화면의 백스택 항목
+ */
+@Composable
+private fun NavHostController.rememberEntry(route: String, entry: NavBackStackEntry): NavBackStackEntry =
+    remember(entry) { getBackStackEntry(route) }

@@ -2,6 +2,9 @@ package com.linku.file.presentation
 
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -13,14 +16,18 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.domain.analytics.AnalyticsEvent
-import com.linku.core.domain.analytics.AnalyticsLogger
+import com.linku.core.domain.analytics.RecordingAnalyticsLogger
 import com.linku.core.domain.repository.FakeCategoryRepository
-import com.linku.core.domain.usecase.FakeAuthPreference
+import com.linku.core.domain.repository.FakeLinkuRepository
 import com.linku.core.domain.usecase.FakeUserRepository
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.repository.FakeFolderRepository
 import com.linku.file.domain.usecase.GetFolderLinksUseCase
 import com.linku.file.presentation.viewmodel.state.FileState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * 가짜 저장소로 만든 실제 [FileViewModel]에 파일 화면을 연결해 띄우고 조작합니다.
@@ -32,24 +39,30 @@ internal class FileScreenTestEnvironment(
 ) {
     val folderRepository = FakeFolderRepository()
 
+    private val analyticsLogger = RecordingAnalyticsLogger()
+
     /** 기록된 분석 이벤트 */
-    val analyticsEvents = mutableListOf<AnalyticsEvent>()
+    val analyticsEvents: List<AnalyticsEvent> get() = analyticsLogger.events
+
+    /** 파일 탭을 다시 누른 것처럼 값을 보낼 흐름 */
+    val tabReselections = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** 폴더 메뉴의 펼침 여부로 마지막에 전달된 값. 앱은 이 값으로 하단 바에 딤을 덮음 */
+    var isFolderMenuExpanded: Boolean? = null
+        private set
+
+    /** 파일 화면이 보이는지 여부 */
+    private var isShown by mutableStateOf(true)
 
     private val viewModel by lazy {
         FileViewModel(
             categoryRepository = FakeCategoryRepository(),
             folderRepository = folderRepository,
-            userRepository = FakeUserRepository(
-                recoverResponse = Result.failure(IllegalStateException()),
-                onGetUserInfo = { Result.failure(IllegalStateException()) },
-            ),
-            authPreference = FakeAuthPreference(onGetUserId = { 1L }),
+            linkuRepository = FakeLinkuRepository(),
+            userRepository = FakeUserRepository(),
             getFolderLinksUseCase = GetFolderLinksUseCase(folderRepository),
-            analyticsLogger = object : AnalyticsLogger {
-                override fun log(event: AnalyticsEvent) {
-                    analyticsEvents += event
-                }
-            },
+            analyticsLogger = analyticsLogger,
+            applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
         )
     }
 
@@ -59,14 +72,25 @@ internal class FileScreenTestEnvironment(
     fun launch() {
         compose.setContent {
             ThemeProvider {
-                FileScreen(
-                    fileViewModel = viewModel,
-                    onLinkClick = {},
-                    onSharedLinkClick = {},
-                    onSearchOpen = {},
-                )
+                if (isShown) {
+                    FileScreen(
+                        fileViewModel = viewModel,
+                        tabReselections = tabReselections,
+                        consumeInitialLocation = { null },
+                        onFolderMenuExpandedChange = { isFolderMenuExpanded = it },
+                        onLinkClick = {},
+                        onSharedLinkClick = {},
+                        onSearchOpen = {},
+                    )
+                }
             }
         }
+        compose.waitForIdle()
+    }
+
+    /** 다른 화면으로 이동한 것처럼 파일 화면을 없앱니다. */
+    fun leave() {
+        compose.runOnIdle { isShown = false }
         compose.waitForIdle()
     }
 

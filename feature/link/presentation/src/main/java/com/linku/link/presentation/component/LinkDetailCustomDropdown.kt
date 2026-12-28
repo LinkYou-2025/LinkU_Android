@@ -28,7 +28,7 @@ import com.linku.core.designsystem.modifier.noRippleClickable
 import com.linku.core.designsystem.theme.ThemeProvider
 import com.linku.core.designsystem.theme.linkuColors
 
-enum class LinkDetailAction(
+enum class LinkDetailMenu(
     @param:DrawableRes val iconRes: Int,
     val label: String
 ) {
@@ -40,7 +40,7 @@ enum class LinkDetailAction(
 
 @Composable
 fun LinkDetailCustomDropdown(
-    onAction: (LinkDetailAction) -> Unit,
+    onAction: (LinkDetailMenu) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.linkuColors
@@ -52,7 +52,7 @@ fun LinkDetailCustomDropdown(
             .background(colors.white)
             .padding(horizontal = 24.dp, vertical = 13.dp)
     ) {
-        LinkDetailAction.entries.forEach { action ->
+        LinkDetailMenu.entries.forEach { action ->
             LinkDetailDropdownItem(
                 action = action,
                 onClick = {
@@ -65,7 +65,7 @@ fun LinkDetailCustomDropdown(
 
 @Composable
 private fun LinkDetailDropdownItem(
-    action: LinkDetailAction,
+    action: LinkDetailMenu,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.linkuColors

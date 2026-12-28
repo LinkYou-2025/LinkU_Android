@@ -4,7 +4,7 @@ import com.linku.core.designsystem.theme.color.CategoryColorStyle
 import com.linku.core.domain.model.LinkItemInfo
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.ParentFolderSort
-import com.linku.file.domain.usecase.AcceptSharedFolderInvitationResult
+import com.linku.file.presentation.navigation.FileInitialLocation
 import com.linku.file.presentation.viewmodel.folder.state.SharedFolderScope
 import com.linku.file.presentation.viewmodel.folder.state.SharedFolderTarget
 
@@ -13,7 +13,7 @@ import com.linku.file.presentation.viewmodel.folder.state.SharedFolderTarget
  *
  * 폴더 이름과 링크가 들어 있으므로 로그에 남기지 않습니다.
  */
-sealed interface FileAction {
+internal sealed interface FileAction {
 
     // ===== 화면과 위치 =====
 
@@ -43,9 +43,6 @@ sealed interface FileAction {
 
     /** 공유폴더 카드 클릭 */
     data class OnSharedFolderClick(val folder: SharedFolderTarget) : FileAction
-
-    /** 공유폴더의 링크 클릭. 상세 화면으로 이동하기 전에 보냄 */
-    data class OnSharedLinkClick(val link: LinkItemInfo) : FileAction
 
     /** 공유폴더 오류 화면의 다시 시도 클릭 */
     data object OnSharedRetryClick : FileAction
@@ -158,17 +155,9 @@ sealed interface FileAction {
 
     // ===== 앱의 화면 이동 =====
 
-    /** 파일 탭을 다시 누르거나 초대를 처리하지 못해 상위 폴더 목록으로 돌아감 */
-    data object OpenPersonalFolders : FileAction
+    /** 파일 탭이 선택된 상태에서 탭을 다시 눌러 상위 폴더 목록으로 돌아감 */
+    data object OnTabReselect : FileAction
 
-    /** 초대는 수락했지만 폴더를 찾을 수 없어 공유폴더 그룹을 엶 */
-    data object OpenSharedFolderGroups : FileAction
-
-    /** 초대를 수락한 공유폴더를 엶 */
-    data class OpenAcceptedSharedFolder(
-        val result: AcceptSharedFolderInvitationResult.Accepted,
-    ) : FileAction
-
-    /** 로그아웃이나 탈퇴로 이전 사용자의 정보를 지움 */
-    data object OnLogout : FileAction
+    /** 초대를 수락해 정해진 위치에서 화면을 시작함 */
+    data class OpenInitialLocation(val location: FileInitialLocation) : FileAction
 }

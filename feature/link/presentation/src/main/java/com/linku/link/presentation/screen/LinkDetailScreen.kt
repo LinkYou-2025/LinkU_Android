@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
+import com.linku.core.presentation.mvi.ObserveAsEvents
 import com.linku.core.presentation.util.toImageUrl
 import com.linku.core.designsystem.R
 import com.linku.core.designsystem.component.TimedCustomToastMessage
@@ -93,14 +94,17 @@ import com.linku.link.presentation.component.AIArticleModal
 import com.linku.link.presentation.component.DeleteLinkModal
 import com.linku.link.presentation.component.DiscardLinkEditModal
 import com.linku.link.presentation.component.LinkCategoryOption
-import com.linku.link.presentation.component.LinkDetailAction
+import com.linku.link.presentation.component.LinkDetailMenu
 import com.linku.link.presentation.component.LinkDetailCategoryDropdown
 import com.linku.link.presentation.component.LinkDetailCustomDropdown
 import com.linku.link.presentation.component.LinkDetailEmotionDropdown
 import com.linku.link.presentation.component.LinkDetailSituationDropdown
 import com.linku.link.presentation.component.LinkDetailTopBar
+import com.linku.link.presentation.viewmodel.LinkDetailEvent
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -128,38 +132,6 @@ internal fun linkDetailSituationOptions(jobId: Long?): List<Situation> {
         ?: return emptyList()
 
     return SituationOptions.situationsFor(matchedJob.id)
-}
-
-/**
- * 상세 진입 이후 성공한 최신 조회에서 확인된 지원 직업 ID만 화면에 전달합니다.
- *
- * 전역 인증 동기화 조회와 상세 진입 조회의 실행 순서는 보장되지 않으므로, 상세 진입이 시작한
- * 세대 이상에서 성공한 최신 결과를 허용합니다. 조회 중·실패·로그아웃 상태에서는 마지막 성공
- * 직업 ID가 남아 있어도 `null`을 반환해 이전 상황 후보 노출을 막습니다.
- *
- * @param jobId 마지막으로 조회에 성공한 로그인 사용자의 직업 ID입니다.
- * @param minimumUserJobRequestId 상세 진입 시 시작한 조회의 최소 세대 ID입니다.
- * @param currentUserJobRequestId 현재 상태가 가리키는 최신 조회의 세대 ID입니다.
- * @param isUserJobReady 최신 조회가 성공했는지 여부입니다.
- * @return 현재 상세 화면에서 신뢰할 수 있는 지원 직업 ID이며, 아직 확인할 수 없으면 `null`입니다.
- */
-internal fun verifiedLinkDetailJobId(
-    jobId: Long?,
-    minimumUserJobRequestId: Long?,
-    currentUserJobRequestId: Long,
-    isUserJobReady: Boolean,
-): Long? {
-    if (
-        minimumUserJobRequestId == null ||
-        currentUserJobRequestId < minimumUserJobRequestId ||
-        !isUserJobReady
-    ) {
-        return null
-    }
-
-    return jobId?.takeIf { candidateId ->
-        JobType.entries.any { jobType -> jobType.id == candidateId }
-    }
 }
 
 /**
@@ -293,12 +265,34 @@ private fun calculateEndAlignedDropdownOffset(
 /**
  * 저장된 링크의 상세 정보를 표시하고 편집·삭제·공유 및 AI 요약 요청을 처리합니다.
  *
+ * @param userLinkuId 표시할 사용자 링크 ID
+ * @param linkTitle 링크 제목
+ * @param categoryId 분류된 카테고리 ID. 분류되지 않았으면 `null`
+ * @param emotion 저장된 감정의 이름
+ * @param situationId 저장된 상황 ID. 고르지 않았으면 `null`
  * @param jobId 현재 로그인 사용자의 직업 ID입니다. 직업을 확인하지 못한 동안에는 잘못된
  * 상황 후보를 대신 표시하지 않도록 상황 드롭다운을 비활성 상태로 유지합니다.
+ * @param linkUrl 원본 링크의 URL
+ * @param imageUrl 저장된 대표 이미지의 URL. 없으면 `null`이나 빈 문자열
+ * @param selectedImageUri 편집하며 새로 고른 이미지. 고르지 않았으면 `null`
+ * @param memo 저장된 메모. 없으면 빈 문자열
+ * @param tags 표시할 태그 목록
+ * @param aiSummary AI 요약. 아직 없으면 빈 문자열
+ * @param isAiArticleLoading AI 요약을 요청하는 중인지 여부
+ * @param aiArticleErrorMessage AI 요약에 실패해 안내할 문구. 안내할 오류가 없으면 `null`
+ * @param categoryOptions 편집할 때 고를 수 있는 카테고리 목록
+ * @param onBack 이전 화면으로 돌아가는 콜백. 링크를 삭제한 뒤에도 부름
+ * @param onPickImage 이미지 선택기를 여는 콜백
+ * @param onDiscardSelectedImage 편집을 취소하거나 저장해 고른 이미지를 비울 때의 콜백
+ * @param onSubmitEdit 편집한 내용을 저장할 때의 콜백. `situationIdToUpdate`는 상황을 바꾸지 않았으면 `null`
+ * @param onDeleteLink 삭제를 확인했을 때의 콜백
+ * @param events 수정과 삭제의 결과를 알리는 이벤트
+ * @param onRequestAiArticle AI 요약을 요청하는 콜백. 사용자 링크 ID를 전달함
+ * @param onClearAiArticleError AI 요약의 오류를 안내한 뒤의 콜백
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LinkDetailScreen(
+internal fun LinkDetailScreen(
     userLinkuId: Long,
     linkTitle: String,
     categoryId: Long?,
@@ -323,13 +317,9 @@ fun LinkDetailScreen(
         categoryId: Long?,
         emotionId: Long?,
         situationIdToUpdate: Long?,
-        onSuccess: () -> Unit,
-        onFailed: () -> Unit,
     ) -> Unit,
-    onDeleteLink: (
-        onSuccess: () -> Unit,
-        onFailed: () -> Unit,
-    ) -> Unit,
+    onDeleteLink: () -> Unit,
+    events: Flow<LinkDetailEvent>,
     onRequestAiArticle: (Long) -> Unit,
     onClearAiArticleError: () -> Unit,
 ) {
@@ -508,6 +498,39 @@ fun LinkDetailScreen(
 
     BackHandler(enabled = isEditMode) {
         requestBack()
+    }
+
+    ObserveAsEvents(events) { event ->
+        when (event) {
+            LinkDetailEvent.Updated -> {
+                editToastMessage = "저장 완료!"
+                isEditToastVisible = true
+
+                // 저장한 이미지는 서버의 주소로 표시하므로 고른 이미지를 비움
+                onDiscardSelectedImage()
+                isEditMode = false
+                isEditBaselineCaptured = false
+                isDiscardEditModalVisible = false
+                openedDropdownType = null
+            }
+
+            LinkDetailEvent.UpdateFailed -> {
+                // 실패 시 수정 모드 유지 + 입력값도 그대로 유지
+                editToastMessage = "수정에 실패했어요. 다시 시도해 주세요."
+                isEditToastVisible = true
+            }
+
+            LinkDetailEvent.Deleted -> {
+                isDeleteModalVisible = false
+                onBack()
+            }
+
+            LinkDetailEvent.DeleteFailed -> {
+                isDeleteModalVisible = false
+                editToastMessage = "링크를 삭제하지 못했어요. 다시 시도해 주세요."
+                isEditToastVisible = true
+            }
+        }
     }
 
     // 칩과 오버레이가 서로 다른 레이아웃에 있으므로 윈도우 좌표를 공통 기준으로 사용합니다.
@@ -1076,7 +1099,7 @@ fun LinkDetailScreen(
                     openedDropdownType = null
 
                     when (action) {
-                        LinkDetailAction.EDIT -> {
+                        LinkDetailMenu.EDIT -> {
                             // 변경 여부는 편집 진입 당시 화면에 표시된 값을 고정 기준으로 비교합니다.
                             editBaselineTitle = selectedTitle
                             editBaselineMemo = selectedMemo
@@ -1087,11 +1110,11 @@ fun LinkDetailScreen(
                             isEditMode = true
                         }
 
-                        LinkDetailAction.DELETE -> {
+                        LinkDetailMenu.DELETE -> {
                             isDeleteModalVisible = true
                         }
 
-                        LinkDetailAction.SHARE -> {
+                        LinkDetailMenu.SHARE -> {
                             val shareText = buildString {
                                 appendLine(selectedTitle)
                                 append(linkUrl)
@@ -1108,7 +1131,7 @@ fun LinkDetailScreen(
                             context.startActivity(shareIntent)
                         }
 
-                        LinkDetailAction.GO -> {
+                        LinkDetailMenu.GO -> {
                             uriHandler.openUri(linkUrl)
                         }
                     }
@@ -1139,17 +1162,7 @@ fun LinkDetailScreen(
                             isDeleteModalVisible = false
                         },
                         onConfirm = {
-                            onDeleteLink(
-                                {
-                                    isDeleteModalVisible = false
-                                    onBack()
-                                },
-                                {
-                                    isDeleteModalVisible = false
-                                    editToastMessage = "링크를 삭제하지 못했어요. 다시 시도해 주세요."
-                                    isEditToastVisible = true
-                                }
-                            )
+                            onDeleteLink()
                         }
                     )
                 }
@@ -1273,20 +1286,6 @@ fun LinkDetailScreen(
                                 selectedCategoryId,
                                 selectedEmotion?.id?.value,
                                 situationIdToUpdate,
-                                {
-                                    editToastMessage = "저장 완료!"
-                                    isEditToastVisible = true
-
-                                    isEditMode = false
-                                    isEditBaselineCaptured = false
-                                    isDiscardEditModalVisible = false
-                                    openedDropdownType = null
-                                },
-                                {
-                                    // 실패 시 수정 모드 유지 + 입력값도 그대로 유지
-                                    editToastMessage = "수정에 실패했어요. 다시 시도해 주세요."
-                                    isEditToastVisible = true
-                                },
                             )
                         } else {
                             isAiArticleModalVisible = true
@@ -1376,7 +1375,7 @@ fun LinkDetailScreen(
 
 @Preview(showBackground = true)
 @Composable
-fun PreviewLinkDetailScreen() {
+private fun PreviewLinkDetailScreen() {
     // 카테고리 더미데이터
     val categoryOptions = listOf(
         LinkCategoryOption(1L, "카테고리2", CategoryColorStyle.categoryStyleList[0]),
@@ -1407,8 +1406,9 @@ fun PreviewLinkDetailScreen() {
             onBack = { },
             onPickImage = { },
             onDiscardSelectedImage = { },
-            onSubmitEdit = { _, _, _, _, _, _, _ -> },
-            onDeleteLink = { _, _ -> }
+            onSubmitEdit = { _, _, _, _, _ -> },
+            onDeleteLink = { },
+            events = emptyFlow(),
         )
     }
 }
