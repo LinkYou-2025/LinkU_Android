@@ -1,5 +1,7 @@
 package com.linku.search.presentation.model
 
+import com.linku.core.presentation.text.UiText
+
 /**
  * 검색 시트의 표시 여부와 최근 검색 기록 상태입니다. 입력 원문은 시트가, 페이징 결과는
  * [com.linku.search.presentation.SearchViewModel.searchResults]가 따로 관리합니다.
@@ -13,5 +15,5 @@ data class SearchState(
     val isVisible: Boolean = false,
     val recentQueries: List<RecentSearchItem> = emptyList(),
     val isHistoryLoading: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 )

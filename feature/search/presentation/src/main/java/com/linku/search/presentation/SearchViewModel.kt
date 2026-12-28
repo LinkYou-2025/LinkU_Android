@@ -6,7 +6,12 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import androidx.paging.map
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.core.presentation.text.toUiText
 import com.linku.search.presentation.model.RecentSearchItem
 import com.linku.search.presentation.model.SearchAction
 import com.linku.search.presentation.model.SearchResultItem
@@ -15,7 +20,6 @@ import com.linku.core.domain.repository.LinkuRepository
 import com.linku.search.domain.repository.RecentSearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -176,7 +180,7 @@ class SearchViewModel @Inject constructor(
      * @return 실행 중인 검색 기록 작업의 [Job]입니다.
      */
     private fun <T> runHistoryAction(
-        action: suspend () -> Result<T>,
+        action: suspend () -> AppResult<T, DataError>,
         onSuccess: (SearchState, T) -> SearchState,
         canApplyResult: () -> Boolean = { true },
     ): Job {
@@ -191,13 +195,11 @@ class SearchViewModel @Inject constructor(
                             updateState { onSuccess(this, result) }
                         }
                     }
-                    .onFailure { exception ->
+                    .onFailure { error ->
                         if (canApplyResult()) {
-                            updateState { copy(errorMessage = exception.message) }
+                            updateState { copy(errorMessage = error.toUiText()) }
                         }
                     }
-            } catch (exception: CancellationException) {
-                throw exception
             } finally {
                 activeHistoryActionCount--
                 updateState { copy(isHistoryLoading = activeHistoryActionCount > 0) }

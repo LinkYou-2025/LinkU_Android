@@ -67,6 +67,8 @@ import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil.compose.AsyncImage
+import com.linku.core.domain.result.DataError
+import com.linku.core.presentation.text.toUiText
 import com.linku.search.presentation.model.RecentSearchItem
 import com.linku.search.presentation.model.SearchResultItem
 import com.linku.search.presentation.model.SearchState
@@ -650,7 +652,7 @@ fun SearchBarTopSheet(
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
                                         .padding(bottom = 22.dp),
-                                    text = errorMessage,
+                                    text = errorMessage.asString(),
                                     fontSize = 13.sp,
                                     color = colors.negative,
                                 )
@@ -881,5 +883,5 @@ private fun SearchBarTopSheetHistoryEmptyPreview() {
 @Preview(name = "최근 검색어 오류", showBackground = true)
 @Composable
 private fun SearchBarTopSheetHistoryErrorPreview() {
-    EmptyHistoryPreview(SearchState(errorMessage = "최근 검색어를 불러오지 못했습니다."))
+    EmptyHistoryPreview(SearchState(errorMessage = DataError.Network.NO_INTERNET.toUiText()))
 }
