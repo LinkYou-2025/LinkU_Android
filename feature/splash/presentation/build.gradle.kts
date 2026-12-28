@@ -8,4 +8,5 @@ android {
 
 dependencies {
     implementation(project(":feature:splash:domain"))
+    testImplementation(testFixtures(project(":core:domain")))
 }

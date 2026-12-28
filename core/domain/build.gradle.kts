@@ -9,4 +9,7 @@ dependencies {
     api(libs.paging.common)
 
     testFixturesImplementation(libs.kotlinx.coroutines.core)
+    // 여러 모듈이 함께 쓰는 Main 디스패처 규칙에 필요합니다.
+    testFixturesImplementation(libs.kotlinx.coroutines.test)
+    testFixturesImplementation(libs.junit)
 }

@@ -20,8 +20,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,60 +27,67 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linku.core.designsystem.R as DesignR
 import com.linku.core.designsystem.preset.splashGradient
 import com.linku.core.designsystem.theme.linkuColors
 import com.linku.core.designsystem.util.PixelScaler
+import com.linku.core.presentation.mvi.ObserveAsEvents
 import kotlinx.coroutines.delay
 import timber.log.Timber
 
+/**
+ * 앱을 시작할 때 로고 애니메이션을 보여 주고 첫 화면을 정하는 화면입니다.
+ *
+ * 알림 권한을 묻는 창이 닫힌 뒤에 애니메이션을 시작합니다.
+ *
+ * @param onNavigateToHome 자동 로그인에 성공했을 때의 콜백
+ * @param onNavigateToLogin 자동 로그인할 수 없을 때의 콜백
+ */
 @Composable
 fun Splash(
     onNavigateToHome: () -> Unit,
     onNavigateToLogin: () -> Unit,
-    viewModel: SplashViewModel = hiltViewModel(),
 ) {
-    val currentOnNavigateToHome by rememberUpdatedState(onNavigateToHome)
-    val currentOnNavigateToLogin by rememberUpdatedState(onNavigateToLogin)
-
-    // 자동 로그인 결과에 따른 첫 화면 결정은 ViewModel이 하고, 실제 이동은 호출한 쪽에 맡깁니다.
-    LaunchedEffect(viewModel) {
-        viewModel.destination.collect { destination ->
-            when (destination) {
-                SplashDestination.Home -> currentOnNavigateToHome()
-                SplashDestination.Login -> currentOnNavigateToLogin()
-            }
-        }
-    }
+    val viewModel: SplashViewModel = hiltViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     val rotationAnim = remember { Animatable(0f) }
     var isGlowPhase by remember { mutableStateOf(false) }
-
-    // 시스템 알림 권한 요청 팝업이 끝났는지 여부
-    var permissionFinished by rememberSaveable { mutableStateOf(false) }
 
     // 권한 요청 런쳐
     val notificationPermissionLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestPermission() // 단일 권한 요청 계약
         ) {
-            permissionFinished = true // 허용&거부 상관없이 팝업 끝나면 true
+            // 허용&거부 상관없이 팝업이 끝나면 다음으로 넘어감
+            viewModel.onAction(SplashAction.OnPermissionResult)
         }
 
-    LaunchedEffect(Unit) {
-        // Android 13 이상에서는 POST_NOTIFICATIONS 런타임 권한이 필요하므로 조건부 요청
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            viewModel.consumeSystemPermissionRequest()
-        ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else { // 이미 시스템 팝업 띄운 전적이 있으면 permissionFinished를 true로 세팅하고 넘김.
-            permissionFinished = true
+    // 첫 화면 결정은 ViewModel이 하고, 실제 이동은 호출한 쪽에 맡김
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            SplashEvent.RequestNotificationPermission ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+
+            SplashEvent.NavigateToHome -> onNavigateToHome()
+            SplashEvent.NavigateToLogin -> onNavigateToLogin()
         }
     }
 
-    LaunchedEffect(permissionFinished) {
-        if (!permissionFinished) return@LaunchedEffect // 알람 팝업 작업이 완료되기 전까지 대기
+    LaunchedEffect(Unit) {
+        // Android 13 이상에서만 POST_NOTIFICATIONS 런타임 권한이 필요함
+        viewModel.onAction(
+            SplashAction.OnPermissionCheck(
+                isPermissionRequired = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            )
+        )
+    }
+
+    LaunchedEffect(state.isPermissionChecked) {
+        if (!state.isPermissionChecked) return@LaunchedEffect // 알람 팝업 작업이 완료되기 전까지 대기
 
         Timber.tag("Splash").d("Splash 시작됨")
         rotationAnim.animateTo(
@@ -96,7 +101,7 @@ fun Splash(
 
         delay(800)
         Timber.tag("Splash").d("Splash 종료, 첫 화면 결정 요청")
-        viewModel.onSplashFinished() //애니메이션 끝났음
+        viewModel.onAction(SplashAction.OnAnimationFinish) //애니메이션 끝났음
     }
 
     // 배경 색상 보간용 progress

@@ -1,15 +1,12 @@
 package com.linku.splash.presentation
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.linku.splash.domain.model.AutoLoginState
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.preference.NotificationPreference
+import com.linku.core.presentation.mvi.BaseViewModel
+import com.linku.splash.domain.model.AutoLoginState
 import com.linku.splash.domain.usecase.AutoLoginUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -22,46 +19,58 @@ import javax.inject.Inject
  * @param autoLoginUseCase 저장된 로그인 상태로 자동 로그인이 가능한지 확인하는 UseCase
  */
 @HiltViewModel
-class SplashViewModel @Inject constructor(
+internal class SplashViewModel @Inject constructor(
     private val notificationPreference: NotificationPreference,
     private val authPreference: AuthPreference,
     private val autoLoginUseCase: AutoLoginUseCase,
-) : ViewModel() {
+) : BaseViewModel<SplashState, SplashAction, SplashEvent>(SplashState()) {
 
-    private val _destination = Channel<SplashDestination>(Channel.BUFFERED)
+    /** 권한 확인을 시작했는지 여부. 권한 창이 열린 동안 화면이 다시 만들어져도 유지됨 */
+    private var isPermissionCheckStarted = false
 
-    /** 스플래시가 끝난 뒤 이동할 첫 화면을 한 번만 전달하는 이벤트 스트림입니다. */
-    val destination: Flow<SplashDestination> = _destination.receiveAsFlow()
+    /** 첫 화면을 정하기 시작했는지 여부. 자동 로그인 중에 화면이 다시 만들어져도 유지됨 */
+    private var isDestinationDecisionStarted = false
 
-    // 자동 로그인은 프로세스 내에서 한 번만 시도합니다. 화면 회전 등으로 스플래시가 다시 그려져도 유지됩니다.
-    private var autoLoginTried = false
-
-    /**
-     * 시스템 알림 권한 팝업을 아직 띄운 적이 없다면 요청 완료로 기록하고 true를 반환합니다.
-     *
-     * @return 이번에 권한 팝업을 띄워야 하면 true, 이미 띄운 적이 있으면 false
-     */
-    suspend fun consumeSystemPermissionRequest(): Boolean {
-        if (notificationPreference.isSystemPermissionRequested()) return false
-        notificationPreference.setSystemPermissionRequested(true)
-        return true
+    override fun onAction(action: SplashAction) {
+        when (action) {
+            is SplashAction.OnPermissionCheck -> checkPermission(action.isPermissionRequired)
+            SplashAction.OnPermissionResult -> updateState { copy(isPermissionChecked = true) }
+            SplashAction.OnAnimationFinish -> decideDestination()
+        }
     }
 
     /**
-     * 스플래시 애니메이션이 끝났을 때 호출하며, 자동 로그인 결과에 따라 [destination]으로 첫 화면을 알립니다.
+     * 시스템 알림 권한 창을 띄운 적이 없으면 한 번만 띄우게 합니다.
      *
-     * 이미 시도했거나 저장된 리프레시 토큰이 없으면 자동 로그인 없이 로그인 화면으로 보냅니다.
+     * @param isPermissionRequired 알림에 런타임 권한이 필요한 기기인지 여부
      */
-    fun onSplashFinished() {
-        viewModelScope.launch {
-            val hasRefreshToken = !authPreference.getRefreshToken().isNullOrBlank()
+    private fun checkPermission(isPermissionRequired: Boolean) {
+        if (isPermissionCheckStarted) return
+        isPermissionCheckStarted = true
 
-            if (autoLoginTried || !hasRefreshToken) {
-                _destination.send(SplashDestination.Login)
+        viewModelScope.launch {
+            if (!isPermissionRequired || notificationPreference.isSystemPermissionRequested()) {
+                updateState { copy(isPermissionChecked = true) }
                 return@launch
             }
 
-            autoLoginTried = true
+            // 창을 띄운 채 앱이 종료돼도 다음 실행에서 다시 묻지 않도록 먼저 기록
+            notificationPreference.setSystemPermissionRequested(true)
+            sendEvent(SplashEvent.RequestNotificationPermission)
+        }
+    }
+
+    /** 자동 로그인 결과에 따라 첫 화면을 한 번만 정합니다. 저장된 토큰이 없으면 바로 로그인 화면으로 보냅니다. */
+    private fun decideDestination() {
+        if (isDestinationDecisionStarted) return
+        isDestinationDecisionStarted = true
+
+        viewModelScope.launch {
+            if (authPreference.getRefreshToken().isNullOrBlank()) {
+                sendEvent(SplashEvent.NavigateToLogin)
+                return@launch
+            }
+
             val result = autoLoginUseCase()
 
             // 로그인한 적이 없어 실패한 경우에는 원인이 없으므로 예외가 났을 때만 기록
@@ -69,19 +78,46 @@ class SplashViewModel @Inject constructor(
                 Timber.tag("SplashViewModel").e(result.cause, "자동 로그인 실패")
             }
 
-            _destination.send(
-                if (result is AutoLoginState.Success) SplashDestination.Home else SplashDestination.Login
+            sendEvent(
+                if (result is AutoLoginState.Success) SplashEvent.NavigateToHome else SplashEvent.NavigateToLogin
             )
         }
     }
 }
 
-/** 스플래시 종료 후 이동할 첫 화면입니다. */
-sealed interface SplashDestination {
+/**
+ * 스플래시 화면의 상태입니다.
+ *
+ * @property isPermissionChecked 알림 권한 확인이 끝나 애니메이션을 시작해도 되는지 여부
+ */
+internal data class SplashState(val isPermissionChecked: Boolean = false)
+
+/** 스플래시 화면이 ViewModel에 처리를 맡기는 입력입니다. */
+internal sealed interface SplashAction {
+
+    /**
+     * 화면이 만들어져 알림 권한을 확인할 때 보냅니다. 확인하는 중이거나 끝났으면 무시합니다.
+     *
+     * @property isPermissionRequired 알림에 런타임 권한이 필요한 기기인지 여부
+     */
+    data class OnPermissionCheck(val isPermissionRequired: Boolean) : SplashAction
+
+    /** 시스템 권한 창이 닫혔을 때 보냅니다. 허용했는지는 구분하지 않습니다. */
+    data object OnPermissionResult : SplashAction
+
+    /** 애니메이션이 끝나 첫 화면을 정할 때 보냅니다. 정하는 중이거나 정했으면 무시합니다. */
+    data object OnAnimationFinish : SplashAction
+}
+
+/** 스플래시 화면이 한 번만 처리하는 이벤트입니다. */
+internal sealed interface SplashEvent {
+
+    /** 시스템 알림 권한 창을 띄웁니다. */
+    data object RequestNotificationPermission : SplashEvent
 
     /** 자동 로그인에 성공해 홈으로 이동합니다. */
-    data object Home : SplashDestination
+    data object NavigateToHome : SplashEvent
 
-    /** 자동 로그인이 불가능해 로그인 화면으로 이동합니다. */
-    data object Login : SplashDestination
+    /** 자동 로그인할 수 없어 로그인 화면으로 이동합니다. */
+    data object NavigateToLogin : SplashEvent
 }
