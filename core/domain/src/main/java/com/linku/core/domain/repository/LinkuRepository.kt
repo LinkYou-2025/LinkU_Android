@@ -7,7 +7,11 @@ import com.linku.core.domain.model.RecommendationPage
 import com.linku.core.domain.model.TempImageFile
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.model.link.LinkCheckResult
+import com.linku.core.domain.model.link.SaveLinkError
 import com.linku.core.domain.model.search.LinkuSearchInfo
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
 import kotlinx.coroutines.flow.Flow
 
 interface LinkuRepository {
@@ -18,7 +22,17 @@ interface LinkuRepository {
      */
     val linkChanges: Flow<LinkChange>
 
-    // 링크 저장
+    /**
+     * 링크를 저장합니다.
+     *
+     * @param image 대표 이미지. `null`이면 서버가 링크의 이미지를 사용
+     * @param url 저장할 URL
+     * @param title 제목. `null`이거나 비어 있으면 보내지 않음
+     * @param memo 메모. `null`이거나 비어 있으면 보내지 않음
+     * @param emotionId 고른 감정 ID. 고르지 않았으면 `null`
+     * @param situationId 고른 상황 ID. 고르지 않았으면 `null`
+     * @return 저장한 링크 또는 저장하지 못한 이유
+     */
     suspend fun saveNewLink(
         image: TempImageFile?,
         url: String,
@@ -26,10 +40,15 @@ interface LinkuRepository {
         memo: String?,
         emotionId: Long?,
         situationId: Long?,
-    ): LinkSimpleInfo
+    ): AppResult<LinkSimpleInfo, SaveLinkError>
 
-    // 링크 체크
-    suspend fun checkLink(url: String): LinkCheckResult
+    /**
+     * 저장할 수 있는 링크인지와 이미 저장했는지를 확인합니다.
+     *
+     * @param url 확인할 URL
+     * @return 저장 이력 또는 저장할 수 없는 이유
+     */
+    suspend fun checkLink(url: String): AppResult<LinkCheckResult, SaveLinkError>
 
     // 링크 추천
     suspend fun recommendLinks(
@@ -37,13 +56,13 @@ interface LinkuRepository {
         emotionId: Long,
         cursor: String? = null,
         size: Int = 5,
-    ): RecommendationPage
+    ): AppResult<RecommendationPage, DataError.Network>
 
     // 최근 조회 링크 조회(10개)
-    suspend fun getRecentLinks(limit: Int = 10): List<LinkSimpleInfo>
+    suspend fun getRecentLinks(limit: Int = 10): AppResult<List<LinkSimpleInfo>, DataError.Network>
 
     // 링크 상세 보기
-    suspend fun getLinkDetail(userLinkuId: Long): LinkResultInfo
+    suspend fun getLinkDetail(userLinkuId: Long): AppResult<LinkResultInfo, DataError.Network>
 
     /**
      * 사용자가 저장한 링크에서 전달된 필드만 수정합니다.
@@ -58,7 +77,7 @@ interface LinkuRepository {
      * @param situationId 변경할 상황 ID. `null`이면 변경하지 않습니다.
      * @param categoryId 변경할 카테고리 ID. `null`이면 변경하지 않습니다.
      * @param title 변경할 제목. `null`이면 변경하지 않습니다.
-     * @return 수정된 링크 상세 정보
+     * @return 수정된 링크 상세 정보 또는 실패의 원인
      */
     suspend fun updateLink(
         userLinkuId: Long,
@@ -68,10 +87,10 @@ interface LinkuRepository {
         situationId: Long?,
         categoryId: Long?,
         title: String?,
-    ): LinkResultInfo
+    ): AppResult<LinkResultInfo, DataError.Network>
 
     // 링크 삭제
-    suspend fun deleteLink(userLinkuId: Long)
+    suspend fun deleteLink(userLinkuId: Long): EmptyResult<DataError.Network>
 
     // 링크 검색
     fun searchLinks(searchQuery: String): Flow<PagingData<LinkuSearchInfo>>

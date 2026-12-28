@@ -3,17 +3,24 @@ package com.linku.core.data.implementation.repository
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import com.linku.core.data.mapper.toSaveLinkError
+import com.linku.core.data.network.requireResult
+import com.linku.core.data.network.requireSuccess
+import com.linku.core.data.network.safeApiCall
 import com.linku.core.domain.model.LinkResultInfo
 import com.linku.core.domain.model.LinkSimpleInfo
 import com.linku.core.domain.model.RecommendationPage
 import com.linku.core.domain.model.TempImageFile
 import com.linku.core.domain.model.link.LinkChange
 import com.linku.core.domain.model.link.LinkCheckResult
+import com.linku.core.domain.model.link.SaveLinkError
 import com.linku.core.domain.model.search.LinkuSearchInfo
 import com.linku.core.domain.repository.LinkuRepository
 import com.linku.core.data.api.LinkuApi
-import com.linku.core.data.api.safeApiCall
-import com.linku.core.data.api.safeApiCallUnit
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.EmptyResult
+import com.linku.core.domain.result.onSuccess
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -49,18 +56,7 @@ class LinkuRepositoryImpl @Inject constructor(
         memo: String?,
         emotionId: Long?,
         situationId: Long?,
-    ): LinkSimpleInfo {
-        // 이미지 파트: 있을 때만 첨부
-        val imagePart: MultipartBody.Part? = image?.let { tempImage ->
-            MultipartBody.Part.createFormData(
-                name = "image",
-                filename = tempImage.file.name,
-                body = tempImage.file.asRequestBody(
-                    tempImage.mimeType.toMediaType(),
-                ),
-            )
-        }
-
+    ): AppResult<LinkSimpleInfo, SaveLinkError> {
         // 필수 URL 파트(서버에서 "linku" or "url"로 받는 이름 확인 필수)
         val linkuBody: RequestBody =
             url.toRequestBody("text/plain".toMediaTypeOrNull())
@@ -84,21 +80,28 @@ class LinkuRepositoryImpl @Inject constructor(
                 ?.toRequestBody("text/plain".toMediaTypeOrNull())
 
         // --- API 호출 ---
-        lateinit var result: LinkSimpleInfo
-
-        safeApiCall(
-            apiCall = {
-                linkuApi.addLink(
-                    image = imagePart,
-                    linku = linkuBody,
-                    memo = memoBody,
-                    emotionId = emotionBody,
-                    situationId = situationBody,
-                    title = titleBody
+        return safeApiCall(toError = { it.toSaveLinkError() }) {
+            // 이미지 파트: 있을 때만 첨부
+            val imagePart: MultipartBody.Part? = image?.let { tempImage ->
+                MultipartBody.Part.createFormData(
+                    name = "image",
+                    filename = tempImage.file.name,
+                    body = tempImage.file.asRequestBody(
+                        tempImage.mimeType.toMediaType(),
+                    ),
                 )
             }
-        ).onSuccess { dto ->
-            result = LinkSimpleInfo(
+
+            val dto = linkuApi.addLink(
+                image = imagePart,
+                linku = linkuBody,
+                memo = memoBody,
+                emotionId = emotionBody,
+                situationId = situationBody,
+                title = titleBody
+            ).requireResult()
+
+            LinkSimpleInfo(
                 userLinkuId = requireNotNull(dto.userLinkuId) {
                     "링크 저장 응답에 userLinkuId가 없습니다."
                 },
@@ -111,34 +114,17 @@ class LinkuRepositoryImpl @Inject constructor(
                 linkuImageUrl = dto.linkuImageUrl,
                 aiArticleExists = dto.aiArticleExists == true,
             )
-        }.onFailure {
-            throw it
         }
-
-        return result
     }
 
     // 링크 유효성 검사
-    override suspend fun checkLink(url: String): LinkCheckResult {
-        lateinit var result: LinkCheckResult
-
-        safeApiCall(
-            apiCall = { linkuApi.checkLink(url = url) }
-        ).onSuccess { dto ->
-            val isExist = requireNotNull(dto.isExist) {
+    override suspend fun checkLink(url: String): AppResult<LinkCheckResult, SaveLinkError> =
+        safeApiCall(toError = { it.toSaveLinkError() }) {
+            val isExist = requireNotNull(linkuApi.checkLink(url = url).requireResult().isExist) {
                 "링크 존재 여부 응답에 isExist가 없습니다."
             }
-            result = if (isExist) {
-                LinkCheckResult.AlreadySaved
-            } else {
-                LinkCheckResult.Available
-            }
-        }.onFailure {
-            throw it
+            if (isExist) LinkCheckResult.AlreadySaved else LinkCheckResult.Available
         }
-
-        return result
-    }
 
     // 링크 추천
     override suspend fun recommendLinks(
@@ -146,110 +132,86 @@ class LinkuRepositoryImpl @Inject constructor(
         emotionId: Long,
         cursor: String?,
         size: Int,
-    ): RecommendationPage {
-        lateinit var result: RecommendationPage
+    ): AppResult<RecommendationPage, DataError.Network> = safeApiCall {
+        val dto = linkuApi.recommendLink(
+            situationId = situationId,
+            emotionId = emotionId,
+            cursor = cursor,
+            size = size,
+        ).requireResult()
 
-        safeApiCall(
-            apiCall = {
-                linkuApi.recommendLink(
-                    situationId = situationId,
-                    emotionId = emotionId,
-                    cursor = cursor,
-                    size = size,
+        RecommendationPage(
+            items = dto.items.map { item ->
+                LinkSimpleInfo(
+                    userLinkuId = requireNotNull(item.userLinkuId) {
+                        "링크 추천 응답에 userLinkuId가 없습니다."
+                    },
+                    categoryId = item.categoryId,
+                    memo = item.memo,
+                    emotionId = item.emotionId,
+                    title = item.title,
+                    domain = item.domain.orEmpty(),
+                    domainImageUrl = item.domainImageUrl,
+                    linkuImageUrl = item.linkuImageUrl,
+                    aiArticleExists = item.aiArticleExists,
                 )
-            }
-        ).onSuccess { dto ->
-            result = RecommendationPage(
-                items = dto.items.map { item ->
-                    LinkSimpleInfo(
-                        userLinkuId = requireNotNull(item.userLinkuId) {
-                            "링크 추천 응답에 userLinkuId가 없습니다."
-                        },
-                        categoryId = item.categoryId,
-                        memo = item.memo,
-                        emotionId = item.emotionId,
-                        title = item.title,
-                        domain = item.domain.orEmpty(),
-                        domainImageUrl = item.domainImageUrl,
-                        linkuImageUrl = item.linkuImageUrl,
-                        aiArticleExists = item.aiArticleExists,
-                    )
-                },
-                nextCursor = dto.nextCursor,
-                hasNext = dto.hasNext,
-            )
-        }.onFailure {
-            throw it
-        }
-
-        return result
+            },
+            nextCursor = dto.nextCursor,
+            hasNext = dto.hasNext,
+        )
     }
 
     // 최근 열람 링크 조회
-    override suspend fun getRecentLinks(limit: Int): List<LinkSimpleInfo> {
+    override suspend fun getRecentLinks(
+        limit: Int,
+    ): AppResult<List<LinkSimpleInfo>, DataError.Network> = safeApiCall {
         // 홈에서 가장 먼저 호출하는 인증 요청임.
-        var result = emptyList<LinkSimpleInfo>()
-
-        safeApiCall(
-            apiCall = { linkuApi.recentLinks(limit = limit) }
-        ).onSuccess { dtoList ->
-            result = dtoList.map { dto ->
-                LinkSimpleInfo(
-                    userLinkuId = requireNotNull(dto.userLinkuId) {
-                        "최근 링크 응답에 userLinkuId가 없습니다."
-                    },
-                    categoryId = dto.categoryId,
-                    memo = dto.memo,
-                    emotionId = dto.emotionId,
-                    title = dto.title,
-                    domain = dto.domain.orEmpty(),
-                    domainImageUrl = dto.domainImageUrl,
-                    linkuImageUrl = dto.linkuImageUrl,
-                    aiArticleExists = dto.aiArticleExists,
-                )
-            }
-        }.onFailure {
-            throw it
+        linkuApi.recentLinks(limit = limit).requireResult().map { dto ->
+            LinkSimpleInfo(
+                userLinkuId = requireNotNull(dto.userLinkuId) {
+                    "최근 링크 응답에 userLinkuId가 없습니다."
+                },
+                categoryId = dto.categoryId,
+                memo = dto.memo,
+                emotionId = dto.emotionId,
+                title = dto.title,
+                domain = dto.domain.orEmpty(),
+                domainImageUrl = dto.domainImageUrl,
+                linkuImageUrl = dto.linkuImageUrl,
+                aiArticleExists = dto.aiArticleExists,
+            )
         }
-
-        return result
     }
 
     // 링크 상세 보기 구현
-    override suspend fun getLinkDetail(userLinkuId: Long): LinkResultInfo {
-        lateinit var result: LinkResultInfo
+    override suspend fun getLinkDetail(
+        userLinkuId: Long,
+    ): AppResult<LinkResultInfo, DataError.Network> = safeApiCall {
+        val dto = linkuApi.viewDetailLink(userLinkuId = userLinkuId).requireResult()
 
-        safeApiCall(
-            apiCall = { linkuApi.viewDetailLink(userLinkuId = userLinkuId) }
-        ).onSuccess {
-            result = LinkResultInfo(
-                userId = it.userId,
-                userLinkuId = requireNotNull(it.userLinkuId) {
-                    "링크 상세 응답에 userLinkuId가 없습니다."
-                },
-                linkuFolderId = it.linkuFolderId,
-                categoryId = it.categoryId,
-                linku = it.linku,
-                memo = it.memo?.takeIf { memo -> memo.isNotBlank() },
-                emotionId = it.emotionId,
-                situationId = it.situationId,
-                isEmotionAi = it.isEmotionAi,
-                isSituationAi = it.isSituationAi,
-                domain = it.domain.orEmpty(),
-                title = it.title,
-                domainImageUrl = it.domainImageUrl,
-                linkuImageUrl = it.linkuImageUrl,
-                aiArticleExists = it.aiArticleExists == true,
-                keyword = it.keyword?.takeIf { keyword -> keyword.isNotBlank() },
-                summary = it.summary?.takeIf { summary -> summary.isNotBlank() },
-                createdAt = it.createdAt,
-                updatedAt = it.updatedAt
-            )
-        }.onFailure {
-            throw it
-        }
-
-        return result
+        LinkResultInfo(
+            userId = dto.userId,
+            userLinkuId = requireNotNull(dto.userLinkuId) {
+                "링크 상세 응답에 userLinkuId가 없습니다."
+            },
+            linkuFolderId = dto.linkuFolderId,
+            categoryId = dto.categoryId,
+            linku = dto.linku,
+            memo = dto.memo?.takeIf { memo -> memo.isNotBlank() },
+            emotionId = dto.emotionId,
+            situationId = dto.situationId,
+            isEmotionAi = dto.isEmotionAi,
+            isSituationAi = dto.isSituationAi,
+            domain = dto.domain.orEmpty(),
+            title = dto.title,
+            domainImageUrl = dto.domainImageUrl,
+            linkuImageUrl = dto.linkuImageUrl,
+            aiArticleExists = dto.aiArticleExists == true,
+            keyword = dto.keyword?.takeIf { keyword -> keyword.isNotBlank() },
+            summary = dto.summary?.takeIf { summary -> summary.isNotBlank() },
+            createdAt = dto.createdAt,
+            updatedAt = dto.updatedAt
+        )
     }
 
     override fun searchLinks(
@@ -284,7 +246,7 @@ class LinkuRepositoryImpl @Inject constructor(
         situationId: Long?,
         categoryId: Long?,
         title: String?,
-    ): LinkResultInfo {
+    ): AppResult<LinkResultInfo, DataError.Network> {
         val textPlainMediaType = "text/plain".toMediaType()
         val memoPart = memo?.toRequestBody(textPlainMediaType)
         val emotionPart = emotionId?.toString()?.toRequestBody(textPlainMediaType)
@@ -292,74 +254,58 @@ class LinkuRepositoryImpl @Inject constructor(
         val categoryPart = categoryId?.toString()?.toRequestBody(textPlainMediaType)
         val titlePart = title?.toRequestBody(textPlainMediaType)
 
-        val imagePart: MultipartBody.Part? = image?.let { tempImage ->
-            MultipartBody.Part.createFormData(
-                name = "image",
-                filename = tempImage.file.name,
-                body = tempImage.file.asRequestBody(
-                    tempImage.mimeType.toMediaType(),
-                ),
-            )
-        }
-
-        lateinit var result: LinkResultInfo
-
-        safeApiCall(
-            apiCall = {
-                linkuApi.updateLink(
-                    userLinkuId = userLinkuId,
-                    memo = memoPart,
-                    emotionId = emotionPart,
-                    situationId = situationPart,
-                    categoryId = categoryPart,
-                    title = titlePart,
-                    image = imagePart,
+        return safeApiCall {
+            // 이미지 파트: 있을 때만 첨부
+            val imagePart: MultipartBody.Part? = image?.let { tempImage ->
+                MultipartBody.Part.createFormData(
+                    name = "image",
+                    filename = tempImage.file.name,
+                    body = tempImage.file.asRequestBody(
+                        tempImage.mimeType.toMediaType(),
+                    ),
                 )
             }
-        ).onSuccess {
-            result = LinkResultInfo(
-                userId = it.userId,
-                userLinkuId = requireNotNull(it.userLinkuId) {
+
+            val dto = linkuApi.updateLink(
+                userLinkuId = userLinkuId,
+                memo = memoPart,
+                emotionId = emotionPart,
+                situationId = situationPart,
+                categoryId = categoryPart,
+                title = titlePart,
+                image = imagePart,
+            ).requireResult()
+
+            LinkResultInfo(
+                userId = dto.userId,
+                userLinkuId = requireNotNull(dto.userLinkuId) {
                     "링크 수정 응답에 userLinkuId가 없습니다."
                 },
-                linkuFolderId = it.linkuFolderId,
-                categoryId = it.categoryId,
-                linku = it.linku,
-                memo = it.memo?.takeIf { memo -> memo.isNotBlank() },
-                emotionId = it.emotionId,
-                situationId = it.situationId,
-                isEmotionAi = it.isEmotionAi,
-                isSituationAi = it.isSituationAi,
-                domain = it.domain.orEmpty(),
-                title = it.title,
-                domainImageUrl = it.domainImageUrl,
-                linkuImageUrl = it.linkuImageUrl,
-                aiArticleExists = it.aiArticleExists == true,
-                keyword = it.keyword?.takeIf { keyword -> keyword.isNotBlank() },
-                summary = it.summary?.takeIf { summary -> summary.isNotBlank() },
-                createdAt = it.createdAt,
-                updatedAt = it.updatedAt,
+                linkuFolderId = dto.linkuFolderId,
+                categoryId = dto.categoryId,
+                linku = dto.linku,
+                memo = dto.memo?.takeIf { memo -> memo.isNotBlank() },
+                emotionId = dto.emotionId,
+                situationId = dto.situationId,
+                isEmotionAi = dto.isEmotionAi,
+                isSituationAi = dto.isSituationAi,
+                domain = dto.domain.orEmpty(),
+                title = dto.title,
+                domainImageUrl = dto.domainImageUrl,
+                linkuImageUrl = dto.linkuImageUrl,
+                aiArticleExists = dto.aiArticleExists == true,
+                keyword = dto.keyword?.takeIf { keyword -> keyword.isNotBlank() },
+                summary = dto.summary?.takeIf { summary -> summary.isNotBlank() },
+                createdAt = dto.createdAt,
+                updatedAt = dto.updatedAt,
             )
-        }.onFailure {
-            throw it
-        }
-
-        _linkChanges.emit(LinkChange.Updated(userLinkuId))
-        return result
+        }.onSuccess { _linkChanges.emit(LinkChange.Updated(userLinkuId)) }
     }
 
-    /**
-     * 링크 삭제 응답의 공통 성공 여부와 서버 오류 코드를 검사합니다.
-     *
-     * @param userLinkuId 삭제할 사용자 저장 링크 ID
-     */
-    override suspend fun deleteLink(userLinkuId: Long) {
-        safeApiCallUnit {
-            linkuApi.deleteLink(userLinkuId = userLinkuId)
-        }.getOrThrow()
-
-        _linkChanges.emit(LinkChange.Deleted(userLinkuId))
-    }
+    /** 링크를 삭제하고, 성공하면 [linkChanges]로 알립니다. */
+    override suspend fun deleteLink(userLinkuId: Long): EmptyResult<DataError.Network> =
+        safeApiCall { linkuApi.deleteLink(userLinkuId = userLinkuId).requireSuccess() }
+            .onSuccess { _linkChanges.emit(LinkChange.Deleted(userLinkuId)) }
 
     private companion object {
         /** 받는 쪽이 밀렸을 때 보관할 링크 변경의 수 */

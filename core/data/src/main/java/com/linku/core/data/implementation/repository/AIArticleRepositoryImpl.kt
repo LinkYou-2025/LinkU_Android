@@ -3,12 +3,16 @@ package com.linku.core.data.implementation.repository
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import com.linku.core.data.mapper.toAiArticleError
+import com.linku.core.data.network.requireResult
+import com.linku.core.data.network.safeApiCall
 import com.linku.core.domain.model.AiArticle
+import com.linku.core.domain.model.AiArticleError
 import com.linku.core.domain.model.AiArticleLink
 import com.linku.core.domain.model.CategoryType
 import com.linku.core.domain.repository.AIArticleRepository
 import com.linku.core.data.api.AIArticleApi
-import com.linku.core.data.api.safeApiCall
+import com.linku.core.domain.result.AppResult
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 
@@ -22,38 +26,29 @@ class AIArticleRepositoryImpl @Inject constructor(
 ) : AIArticleRepository {
 
     /** 선택한 링크의 AI 요약 상세를 조회합니다. */
-    override suspend fun getAiArticle(userLinkuId: Long): AiArticle {
-        return safeApiCall(
-            apiCall = {
-                aiArticleApi.getAiArticle(userLinkuId = userLinkuId)
-            }
-        ).fold(
-            onSuccess = { dto ->
-                AiArticle(
-                    id = dto.id,
-                    userLinkuId = requireNotNull(dto.userLinkuId) {
-                        "AI 요약 응답에 userLinkuId가 없습니다."
-                    },
-                    emotionId = dto.emotionId,
-                    emotionName = dto.emotionName,
-                    categoryName = dto.categoryName,
-                    summary = dto.summary.orEmpty(),
-                    imgUrl = dto.imgUrl,
-                    memo = dto.memo,
-                    tags = dto.tags
-                        ?.split(",")
-                        ?.map { tag -> tag.trim() }
-                        ?.filter { tag ->
-                            tag.isNotBlank() }
-                        .orEmpty(),
-                    title = dto.title
-                )
-            },
-            onFailure = { throwable ->
-                throw throwable
-            }
-        )
-    }
+    override suspend fun getAiArticle(userLinkuId: Long): AppResult<AiArticle, AiArticleError> =
+        safeApiCall(toError = { it.toAiArticleError() }) {
+            val dto = aiArticleApi.getAiArticle(userLinkuId = userLinkuId).requireResult()
+
+            AiArticle(
+                id = dto.id,
+                userLinkuId = requireNotNull(dto.userLinkuId) {
+                    "AI 요약 응답에 userLinkuId가 없습니다."
+                },
+                emotionId = dto.emotionId,
+                emotionName = dto.emotionName,
+                categoryName = dto.categoryName,
+                summary = dto.summary.orEmpty(),
+                imgUrl = dto.imgUrl,
+                memo = dto.memo,
+                tags = dto.tags
+                    ?.split(",")
+                    ?.map { tag -> tag.trim() }
+                    ?.filter { tag -> tag.isNotBlank() }
+                    .orEmpty(),
+                title = dto.title
+            )
+        }
 
     /**
      * AI 요약이 생성된 저장 링크를 커서 페이징 스트림으로 조회합니다.

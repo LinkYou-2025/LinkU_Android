@@ -2,10 +2,13 @@ package com.linku.core.data.implementation.repository
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import com.linku.core.data.network.requireResult
+import com.linku.core.data.network.safeApiCall
 import com.linku.core.domain.model.search.LinkuSearchInfo
 import com.linku.core.data.api.LinkuApi
-import com.linku.core.data.api.safeApiCall
 import com.linku.core.data.mapper.toDomain
+import com.linku.core.domain.result.AppErrorException
+import com.linku.core.domain.result.AppResult
 
 class LinkuSearchPagingSource(
     private val linkuApi: LinkuApi,
@@ -16,17 +19,20 @@ class LinkuSearchPagingSource(
         val cursor = params.key ?: INITIAL_CURSOR
         val size = params.loadSize.coerceIn(MIN_PAGE_SIZE, MAX_PAGE_SIZE)
         val result = safeApiCall {
-            linkuApi.searchLinks(
+            val response = linkuApi.searchLinks(
                 searchQuery = searchQuery,
                 cursor = cursor,
                 size = size,
-            )
+            ).requireResult()
+            response to response.items.orEmpty().mapNotNull { it.toDomain() }
         }
 
-        return result.fold(
-            onSuccess = { response ->
+        return when (result) {
+            is AppResult.Failure -> LoadResult.Error(AppErrorException(result.error))
+            is AppResult.Success -> {
+                val (response, items) = result.data
                 LoadResult.Page(
-                    data = response.items.orEmpty().mapNotNull { it.toDomain() },
+                    data = items,
                     prevKey = null,
                     nextKey = if (response.hasNext == true) {
                         response.nextCursor?.takeUnless { it == cursor }
@@ -34,11 +40,8 @@ class LinkuSearchPagingSource(
                         null
                     },
                 )
-            },
-            onFailure = { exception ->
-                LoadResult.Error(exception)
-            },
-        )
+            }
+        }
     }
 
     override fun getRefreshKey(

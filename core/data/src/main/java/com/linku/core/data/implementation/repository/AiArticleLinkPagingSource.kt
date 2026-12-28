@@ -2,11 +2,15 @@ package com.linku.core.data.implementation.repository
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import com.linku.core.data.network.requireResult
+import com.linku.core.data.network.safeApiCall
 import com.linku.core.domain.model.AiArticleLink
 import com.linku.core.domain.model.CategoryType
 import com.linku.core.data.api.AIArticleApi
-import com.linku.core.data.api.safeApiCall
 import com.linku.core.data.mapper.toDomain
+import com.linku.core.domain.result.AppErrorException
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 
 /**
  * AI 요약이 생성된 저장 링크를 서버 커서 기반으로 불러오는 [PagingSource]입니다.
@@ -29,17 +33,18 @@ internal class AiArticleLinkPagingSource(
     ): LoadResult<Long, AiArticleLink> {
         val cursor = params.key
         val result = safeApiCall {
-            aiArticleApi.getAiArticleLinks(
+            val page = aiArticleApi.getAiArticleLinks(
                 categoryId = category?.id,
                 cursor = cursor,
                 limit = params.loadSize,
-            )
+            ).requireResult()
+            page to page.linkuList.map { item -> item.toDomain() }
         }
 
-        return result.fold(
-            onSuccess = { page ->
-                // hasNext가 true이면 서버가 반환한 커서가 다음 요청으로 진행할 수 있어야 합니다.
-                val items = page.linkuList.map { item -> item.toDomain() }
+        return when (result) {
+            is AppResult.Failure -> LoadResult.Error(AppErrorException(result.error))
+            is AppResult.Success -> {
+                val (page, items) = result.data
                 val nextCursor = page.nextCursor
 
                 when {
@@ -48,39 +53,21 @@ internal class AiArticleLinkPagingSource(
                         prevKey = null,
                         nextKey = null,
                     )
-                    nextCursor == null -> {
-                        LoadResult.Error(
-                            IllegalStateException(MISSING_NEXT_CURSOR_MESSAGE),
-                        )
-                    }
-                    nextCursor == cursor -> {
-                        LoadResult.Error(
-                            IllegalStateException(REPEATED_NEXT_CURSOR_MESSAGE),
-                        )
-                    }
+                    // hasNext가 true이면 서버가 반환한 커서가 다음 요청으로 진행할 수 있어야 합니다.
+                    nextCursor == null || nextCursor == cursor ->
+                        LoadResult.Error(AppErrorException(DataError.Network.UNKNOWN))
                     else -> LoadResult.Page(
                         data = items,
                         prevKey = null,
                         nextKey = nextCursor,
                     )
                 }
-            },
-            onFailure = { exception ->
-                // safeApiCall이 네트워크/서버 오류를 ApiError로 변환하며, 취소 예외는 상위로 재전파합니다.
-                LoadResult.Error(exception)
-            },
-        )
+            }
+        }
     }
 
     /** 새로고침 시 첫 페이지부터 최신 저장 순으로 다시 조회합니다. */
     override fun getRefreshKey(
         state: PagingState<Long, AiArticleLink>,
     ): Long? = null
-
-    private companion object {
-        const val MISSING_NEXT_CURSOR_MESSAGE =
-            "AI article response hasNext=true but nextCursor is null."
-        const val REPEATED_NEXT_CURSOR_MESSAGE =
-            "AI article response repeated the current nextCursor."
-    }
 }
