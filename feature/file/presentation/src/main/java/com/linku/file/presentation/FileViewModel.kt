@@ -16,6 +16,8 @@ import com.linku.core.domain.coroutine.ApplicationScope
 import com.linku.core.domain.repository.CategoryRepository
 import com.linku.core.domain.repository.LinkuRepository
 import com.linku.core.domain.repository.UserRepository
+import com.linku.core.domain.result.onFailure
+import com.linku.core.domain.result.onSuccess
 import com.linku.core.presentation.mvi.BaseViewModel
 import com.linku.file.domain.model.FolderSimpleInfo
 import com.linku.file.domain.model.OwnedSharedFolderInfo
@@ -333,8 +335,9 @@ internal class FileViewModel @Inject constructor(
     /** 상위 폴더의 색상을 불러옵니다. 실패하면 화면이 기본 색상을 대신 사용합니다. */
     private fun loadCategoryColors() {
         launchRequest("loadCategoryColors", notifyFailure = false) {
-            val colors = categoryRepository.getCategoryColor().toCategoryColorStyleMap()
-            updatePersonal { copy(categoryColorMap = colors) }
+            categoryRepository.getCategoryColor().onSuccess { colors ->
+                updatePersonal { copy(categoryColorMap = colors.toCategoryColorStyleMap()) }
+            }
         }
     }
 
@@ -454,14 +457,15 @@ internal class FileViewModel @Inject constructor(
             (state.value.personal.categoryColorMap.keys.indexOf(categoryName) + 1).toLong()
 
         launchRequest("updateCategoryColor", endsEditing = true) {
-            categoryRepository.updateCategoryColor(categoryId, colorId)
-            updatePersonal {
-                copy(
-                    categoryColorMap = categoryColorMap.mapValues { (name, style) ->
-                        if (name == categoryName) colorStyle else style
-                    },
-                )
-            }
+            categoryRepository.updateCategoryColor(categoryId, colorId).onSuccess {
+                updatePersonal {
+                    copy(
+                        categoryColorMap = categoryColorMap.mapValues { (name, style) ->
+                            if (name == categoryName) colorStyle else style
+                        },
+                    )
+                }
+            }.onFailure { sendEvent(FileEvent.RequestFailed) }
         }
     }
 
@@ -720,7 +724,8 @@ internal class FileViewModel @Inject constructor(
 
         launchRequest("deleteLink") {
             linkuRepository.deleteLink(userLinkuId)
-            requestedFolderId?.let(::refreshLinks)
+                .onSuccess { requestedFolderId?.let(::refreshLinks) }
+                .onFailure { sendEvent(FileEvent.RequestFailed) }
         }
     }
 
@@ -732,6 +737,7 @@ internal class FileViewModel @Inject constructor(
     private fun deleteNotCategorizationLink(userLinkuId: Long) {
         launchRequest("deleteNotCategorizationLink") {
             linkuRepository.deleteLink(userLinkuId)
+                .onFailure { sendEvent(FileEvent.RequestFailed) }
         }
     }
 
