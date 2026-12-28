@@ -8,12 +8,15 @@ import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.preference.FakeNotificationPreference
 import com.linku.core.domain.repository.FakeAlarmRepository
 import com.linku.core.domain.repository.FakeSessionRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.session.SessionEndReason
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.unsupported
 import com.linku.core.domain.usecase.FakeUserRepository
 import com.linku.core.domain.usecase.FirstPushAlarmAllowedUseCase
 import com.linku.core.domain.usecase.ReRegisterFcmTokenUseCase
+import com.linku.core.presentation.text.UiText
 import com.linku.file.presentation.navigation.FileInitialLocation
 import com.linku.network.NetworkMonitor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,7 +45,8 @@ class MainViewModelTest {
     private val alarmRepository = FakeAlarmRepository()
     private val notificationPreference = FakeNotificationPreference()
     private val isConnected = MutableStateFlow(true)
-    private var userInfoResult: Result<UserInfo> = Result.failure(IllegalStateException())
+    private var userInfoResult: AppResult<UserInfo, DataError.Network> =
+        AppResult.Failure(DataError.Network.UNKNOWN)
     private val userRepository = FakeUserRepository(onGetUserInfo = { userInfoResult })
 
     /** ViewModel을 만들고 처음 읽은 로그인 상태까지 반영합니다. */
@@ -344,14 +348,14 @@ class MainViewModelTest {
     @Test
     fun `푸시 알림을 허용하지 못하면 다음에 다시 안내한다`() = runTest {
         notificationPreference.pushPermissionRequested = true
-        alarmRepository.registerResult = Result.failure(IllegalStateException("등록 실패"))
+        alarmRepository.registerResult = AppResult.Failure(DataError.Network.NO_INTERNET)
         val viewModel = createViewModel()
         val events = collectEvents(viewModel)
 
         viewModel.onAction(MainAction.OnPushAlarmAllow)
         runCurrent()
 
-        assertEquals(listOf(MainEvent.ShowToast("등록 실패")), events)
+        assertEquals(listOf(MainEvent.ShowToast(UiText.StringResource(R.string.push_alarm_failed))), events)
         assertFalse(notificationPreference.pushPermissionRequested)
     }
 
@@ -365,8 +369,7 @@ class MainViewModelTest {
         runCurrent()
 
         assertEquals(listOf("fcm-token"), alarmRepository.registeredTokens)
-        assertEquals(1, events.size)
-        assertTrue(events.single() is MainEvent.ShowToast)
+        assertEquals(listOf(MainEvent.ShowToast(UiText.StringResource(R.string.push_alarm_enabled))), events)
     }
 
     @Test

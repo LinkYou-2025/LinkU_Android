@@ -14,6 +14,8 @@ import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.preference.FakeNotificationPreference
 import com.linku.core.domain.repository.FakeAlarmRepository
 import com.linku.core.domain.repository.FakeSessionRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.session.SessionEndReason
 import com.linku.core.domain.testing.unsupported
 import com.linku.core.domain.usecase.FakeUserRepository
@@ -192,7 +194,7 @@ class PendingRequestTest {
                 override val isLoggedIn = this@PendingRequestTest.isLoggedIn
                 override suspend fun getUserId(): Long = 1L
             },
-            userRepository = FakeUserRepository(onGetUserInfo = { Result.failure(IllegalStateException()) }),
+            userRepository = FakeUserRepository(onGetUserInfo = { AppResult.Failure(DataError.Network.UNKNOWN) }),
             sessionRepository = sessionRepository,
             firstPushAlarmAllowedUseCase = FirstPushAlarmAllowedUseCase(alarmRepository),
             reRegisterFcmTokenUseCase = ReRegisterFcmTokenUseCase(alarmRepository),
