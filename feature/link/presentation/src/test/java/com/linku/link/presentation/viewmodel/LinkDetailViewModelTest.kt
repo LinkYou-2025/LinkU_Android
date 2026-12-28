@@ -7,6 +7,8 @@ import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.domain.repository.FakeCategoryRepository
 import com.linku.core.domain.repository.FakeLinkuRepository
 import com.linku.core.domain.repository.UpdateLinkRequest
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.collectValues
 import com.linku.core.domain.testing.unsupported
@@ -23,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 
 /** [LinkDetailViewModel]의 상세 조회와, 수정과 삭제의 결과를 검증합니다. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -32,17 +35,20 @@ class LinkDetailViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val linkuRepository = FakeLinkuRepository().apply {
-        onGetLinkDetail = { linkDetail(it) }
+        onGetLinkDetail = { AppResult.Success(linkDetail(it)) }
     }
     private val categoryRepository = FakeCategoryRepository()
-    private var userInfoResult: Result<UserInfo> = Result.success(userInfo(jobId = 2L))
+    private var userInfoResult: AppResult<UserInfo, DataError.Network> = AppResult.Success(userInfo(jobId = 2L))
+
+    /** 로그인한 사용자 ID를 읽을 때 던질 예외입니다. `null`이면 읽기에 성공합니다. */
+    private var userIdError: Exception? = null
 
     private fun TestScope.createViewModel() = LinkDetailViewModel(
         userLinkuId = LINK_ID,
         linkuRepository = linkuRepository,
         userRepository = FakeUserRepository(onGetUserInfo = { userInfoResult }),
         authPreference = object : AuthPreference by unsupported() {
-            override suspend fun getUserId(): Long = 1L
+            override suspend fun getUserId(): Long = userIdError?.let { throw it } ?: 1L
         },
         categoryRepository = categoryRepository,
     ).also { runCurrent() }
@@ -52,7 +58,7 @@ class LinkDetailViewModelTest {
     @Test
     fun `이동 인자로 받은 링크와 직업, 카테고리를 조회한다`() = runTest {
         val categories = listOf(CategoryColorList(1L, "기타", "", "", "", "", ""))
-        categoryRepository.onGetCategoryColor = { categories }
+        categoryRepository.onGetCategoryColor = { AppResult.Success(categories) }
 
         val state = createViewModel().state.value
 
@@ -71,11 +77,11 @@ class LinkDetailViewModelTest {
 
     @Test
     fun `조회에 실패하면 오류로 표시하고 다시 시도할 수 있다`() = runTest {
-        linkuRepository.onGetLinkDetail = { throw IllegalStateException() }
+        linkuRepository.onGetLinkDetail = { offline }
         val viewModel = createViewModel()
         assertTrue(viewModel.state.value.isLoadFailed)
 
-        linkuRepository.onGetLinkDetail = { linkDetail(it) }
+        linkuRepository.onGetLinkDetail = { AppResult.Success(linkDetail(it)) }
         viewModel.onAction(LinkDetailAction.OnRetryClick)
         assertFalse(viewModel.state.value.isLoadFailed)
         runCurrent()
@@ -96,8 +102,15 @@ class LinkDetailViewModelTest {
 
     @Test
     fun `직업과 카테고리를 조회하지 못해도 상세를 표시한다`() = runTest {
-        userInfoResult = Result.failure(IllegalStateException())
-        categoryRepository.onGetCategoryColor = { throw IllegalStateException() }
+        userInfoResult = offline
+        categoryRepository.onGetCategoryColor = { offline }
+
+        assertEquals(LinkDetailState(linkDetail = linkDetail(LINK_ID)), createViewModel().state.value)
+    }
+
+    @Test
+    fun `사용자 ID를 기기에서 읽지 못해도 상세를 표시한다`() = runTest {
+        userIdError = IOException("disk")
 
         assertEquals(LinkDetailState(linkDetail = linkDetail(LINK_ID)), createViewModel().state.value)
     }
@@ -107,7 +120,7 @@ class LinkDetailViewModelTest {
     @Test
     fun `바꾼 항목만 보내고 성공하면 새 내용을 표시한다`() = runTest {
         val updated = linkDetail(LINK_ID, title = "새 제목", memo = null)
-        linkuRepository.onUpdateLink = { updated }
+        linkuRepository.onUpdateLink = { AppResult.Success(updated) }
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
 
@@ -137,7 +150,7 @@ class LinkDetailViewModelTest {
     @Test
     fun `이미지만 바꿔도 저장한다`() = runTest {
         val image = TempImageFile(File("image.jpg"), "image/jpeg")
-        linkuRepository.onUpdateLink = { linkDetail(LINK_ID) }
+        linkuRepository.onUpdateLink = { AppResult.Success(linkDetail(LINK_ID)) }
         val viewModel = createViewModel()
 
         viewModel.onAction(edit(image = image))
@@ -160,7 +173,7 @@ class LinkDetailViewModelTest {
 
     @Test
     fun `수정에 실패하면 기존 내용을 유지하고 알린다`() = runTest {
-        linkuRepository.onUpdateLink = { throw IllegalStateException() }
+        linkuRepository.onUpdateLink = { offline }
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
 
@@ -186,7 +199,7 @@ class LinkDetailViewModelTest {
 
     @Test
     fun `상세를 받지 못했거나 이미지를 읽지 못하면 수정에 실패한다`() = runTest {
-        linkuRepository.onGetLinkDetail = { throw IllegalStateException() }
+        linkuRepository.onGetLinkDetail = { offline }
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
 
@@ -220,7 +233,10 @@ class LinkDetailViewModelTest {
     @Test
     fun `삭제하면 한 번만 요청하고 결과를 알린다`() = runTest {
         val gate = CompletableDeferred<Unit>()
-        linkuRepository.onDeleteLink = { gate.await() }
+        linkuRepository.onDeleteLink = {
+            gate.await()
+            AppResult.Success(Unit)
+        }
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
 
@@ -240,7 +256,7 @@ class LinkDetailViewModelTest {
 
     @Test
     fun `삭제에 실패하면 알리고 다시 삭제할 수 있다`() = runTest {
-        linkuRepository.onDeleteLink = { throw IllegalStateException() }
+        linkuRepository.onDeleteLink = { offline }
         val viewModel = createViewModel()
         val events = collectValues(viewModel.events)
 

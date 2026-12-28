@@ -3,12 +3,16 @@ package com.linku.link.presentation.viewmodel
 import com.linku.core.domain.analytics.AnalyticsEvent
 import com.linku.core.domain.analytics.RecordingAnalyticsLogger
 import com.linku.core.domain.analytics.SummarySource
-import com.linku.core.domain.error.ApiError
-import com.linku.core.domain.error.NetworkError
 import com.linku.core.domain.model.AiArticle
+import com.linku.core.domain.model.AiArticleError
 import com.linku.core.domain.repository.AIArticleRepository
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.core.domain.testing.MainDispatcherRule
 import com.linku.core.domain.testing.unsupported
+import com.linku.core.presentation.text.UiText
+import com.linku.core.presentation.text.toUiText
+import com.linku.link.presentation.R
 import com.linku.link.presentation.model.AIArticleAction
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,12 +34,13 @@ class AIArticleViewModelTest {
 
     private val analyticsLogger = RecordingAnalyticsLogger()
     private var requestCount = 0
-    private var onGetAiArticle: suspend () -> AiArticle = { aiArticle() }
+    private var onGetAiArticle: suspend () -> AppResult<AiArticle, AiArticleError> =
+        { AppResult.Success(aiArticle()) }
 
     private val viewModel by lazy {
         AIArticleViewModel(
             aiArticleRepository = object : AIArticleRepository by unsupported() {
-                override suspend fun getAiArticle(userLinkuId: Long): AiArticle {
+                override suspend fun getAiArticle(userLinkuId: Long): AppResult<AiArticle, AiArticleError> {
                     requestCount++
                     return onGetAiArticle()
                 }
@@ -67,7 +72,7 @@ class AIArticleViewModelTest {
         val gate = CompletableDeferred<Unit>()
         onGetAiArticle = {
             gate.await()
-            aiArticle(summary = " 새 요약 ", tags = listOf(" 태그 ", ""))
+            AppResult.Success(aiArticle(summary = " 새 요약 ", tags = listOf(" 태그 ", "")))
         }
 
         viewModel.onAction(AIArticleAction.OnSummaryRequest(LINK_ID))
@@ -100,47 +105,56 @@ class AIArticleViewModelTest {
 
     @Test
     fun `요약이 비어 있으면 오류를 안내하고 저장된 요약을 유지한다`() = runTest {
-        onGetAiArticle = { aiArticle(summary = "  ") }
+        onGetAiArticle = { AppResult.Success(aiArticle(summary = "  ")) }
         viewModel.onAction(AIArticleAction.OnLinkContentChange(keyword = null, summary = "저장된 요약"))
 
         viewModel.onAction(AIArticleAction.OnSummaryRequest(LINK_ID))
         runCurrent()
 
         assertFalse(viewModel.state.value.isLoading)
-        assertEquals("AI 요약 결과가 비어 있어요. 다시 시도해 주세요.", viewModel.state.value.errorMessage)
+        assertEquals(UiText.StringResource(R.string.link_ai_article_empty), viewModel.state.value.errorMessage)
         assertEquals("저장된 요약", viewModel.state.value.displaySummary)
     }
 
     @Test
     fun `요청에 실패하면 원인에 맞게 안내한다`() = runTest {
         val cases = listOf(
-            NetworkError.Timeout() to "AI 요약 요청 시간이 초과되었어요. 다시 시도해 주세요.",
-            NetworkError.NoConnection() to NetworkError.NoConnection().displayMessage,
-            ApiError.Common.InternalServer("서버") to "AI 요약에 실패했어요. 잠시 후 다시 시도해 주세요.",
-            RuntimeException(NetworkError.Timeout()) to "AI 요약 요청 시간이 초과되었어요. 다시 시도해 주세요.",
-            IllegalStateException() to "AI 요약을 불러오지 못했어요. 다시 시도해 주세요.",
+            AiArticleError.CrawlingProhibited to
+                UiText.StringResource(R.string.link_ai_article_crawling_prohibited),
+            AiArticleError.ContentExtractionFailed to
+                UiText.StringResource(R.string.link_ai_article_extraction_failed),
+            AiArticleError.TimedOut to UiText.StringResource(R.string.link_ai_article_timed_out),
+            AiArticleError.GenerationFailed to
+                UiText.StringResource(R.string.link_ai_article_generation_failed),
+            // 원인을 알 수 있으면 공통 문구로, 알 수 없으면 요약에 맞는 문구로 안내
+            AiArticleError.Data(DataError.Network.NO_INTERNET) to DataError.Network.NO_INTERNET.toUiText(),
+            AiArticleError.Data(DataError.Network.UNAUTHORIZED) to DataError.Network.UNAUTHORIZED.toUiText(),
+            AiArticleError.Data(DataError.Network.REJECTED) to
+                UiText.StringResource(R.string.link_ai_article_load_failed),
+            AiArticleError.Data(DataError.Network.UNKNOWN) to
+                UiText.StringResource(R.string.link_ai_article_load_failed),
         )
 
         cases.forEach { (error, message) ->
-            onGetAiArticle = { throw error }
+            onGetAiArticle = { AppResult.Failure(error) }
             viewModel.onAction(AIArticleAction.OnSummaryRequest(LINK_ID))
             runCurrent()
 
-            assertEquals(message, viewModel.state.value.errorMessage)
+            assertEquals("$error", message, viewModel.state.value.errorMessage)
             assertFalse(viewModel.state.value.isLoading)
         }
     }
 
     @Test
     fun `오류를 안내하고 나면 지우고 다시 요청할 수 있다`() = runTest {
-        onGetAiArticle = { throw IllegalStateException() }
+        onGetAiArticle = { AppResult.Failure(AiArticleError.TimedOut) }
         viewModel.onAction(AIArticleAction.OnSummaryRequest(LINK_ID))
         runCurrent()
 
         viewModel.onAction(AIArticleAction.OnErrorShown)
         assertNull(viewModel.state.value.errorMessage)
 
-        onGetAiArticle = { aiArticle() }
+        onGetAiArticle = { AppResult.Success(aiArticle()) }
         viewModel.onAction(AIArticleAction.OnSummaryRequest(LINK_ID))
         runCurrent()
         assertEquals("요약", viewModel.state.value.displaySummary)

@@ -3,7 +3,12 @@ package com.linku.link.presentation.viewmodel
 import com.linku.core.domain.model.LinkResultInfo
 import com.linku.core.domain.model.LinkSimpleInfo
 import com.linku.core.domain.model.UserInfo
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import java.time.OffsetDateTime
+
+/** 네트워크에 연결되지 않아 실패한 요청의 결과입니다. */
+internal val offline = AppResult.Failure(DataError.Network.NO_INTERNET)
 
 /** [userLinkuId]만 의미 있는 저장 결과를 만듭니다. */
 internal fun savedLink(userLinkuId: Long, categoryId: Long? = null) = LinkSimpleInfo(
