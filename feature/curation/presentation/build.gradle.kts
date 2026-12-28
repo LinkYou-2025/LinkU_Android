@@ -12,6 +12,7 @@ android {
 
 dependencies {
     implementation(project(":feature:curation:domain"))
+    testImplementation(testFixtures(project(":core:domain")))
 
     implementation(libs.androidx.appcompat)
     implementation(libs.material)

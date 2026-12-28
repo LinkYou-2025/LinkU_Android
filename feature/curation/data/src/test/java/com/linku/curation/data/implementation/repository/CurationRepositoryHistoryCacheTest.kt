@@ -1,6 +1,10 @@
 package com.linku.curation.data.implementation.repository
 
 import com.linku.core.domain.preference.AuthPreference
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
+import com.linku.core.domain.result.getOrElse
+import com.linku.core.domain.testing.unsupported
 import com.linku.curation.data.api.CurationApi
 import com.linku.core.data.api.dto.BaseResponse
 import com.linku.curation.data.api.dto.HistoryDTO
@@ -15,10 +19,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.lang.reflect.Proxy
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.io.IOException
 
 /**
  * [CurationRepositoryImpl.getHistory]의 캐시 정책을 검증합니다.
@@ -28,30 +32,29 @@ import java.time.ZoneOffset
  */
 class CurationRepositoryHistoryCacheTest {
 
+    private val offline = AppResult.Failure(DataError.Network.NO_INTERNET)
     private val dao = FakeDao()
     private var apiCalls = 0
-    private var apiResult: () -> List<HistoryDTO> = { error("offline") }
-    private var detailResult: () -> CurationDetailDTO = { error("offline") }
+    private var apiResult: () -> List<HistoryDTO> = { throw IOException("offline") }
+    private var detailResult: () -> CurationDetailDTO = { throw IOException("offline") }
     private val apiCacheDao = FakeApiCacheDao()
     private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
 
-    private val api = Proxy.newProxyInstance(
-        CurationApi::class.java.classLoader, arrayOf(CurationApi::class.java),
-    ) { _, method, _ ->
-        apiCalls++
-        when (method.name) {
-            "getHistory" -> BaseResponse(true, "OK", "ok", apiResult())
-            "getCurationDetail" -> BaseResponse(true, "OK", "ok", detailResult())
-            else -> error("unexpected ${method.name}")
+    private val api = object : CurationApi by unsupported() {
+        override suspend fun getHistory(year: Int?): BaseResponse<List<HistoryDTO>> {
+            apiCalls++
+            return BaseResponse(true, "OK", "ok", apiResult())
         }
-    } as CurationApi
 
-    private fun auth(userId: Long?) = Proxy.newProxyInstance(
-        AuthPreference::class.java.classLoader, arrayOf(AuthPreference::class.java),
-    ) { _, method, _ ->
-        check(method.name == "getUserId")
-        userId
-    } as AuthPreference
+        override suspend fun getCurationDetail(curationId: Long): BaseResponse<CurationDetailDTO> {
+            apiCalls++
+            return BaseResponse(true, "OK", "ok", detailResult())
+        }
+    }
+
+    private fun auth(userId: Long?) = object : AuthPreference by unsupported() {
+        override suspend fun getUserId(): Long? = userId
+    }
 
     // 2026-06-01로 고정: "올해"는 2026
     private val clock = Clock.fixed(Instant.parse("2026-06-01T00:00:00Z"), ZoneOffset.UTC)
@@ -70,7 +73,7 @@ class CurationRepositoryHistoryCacheTest {
         val result = repository.getHistory(2025)
 
         assertEquals(1, apiCalls)
-        assertEquals(10L, result.getOrThrow().first().curationId)
+        assertEquals(10L, result.requireData().first().curationId)
     }
 
     @Test
@@ -92,7 +95,7 @@ class CurationRepositoryHistoryCacheTest {
         val result = repo().getHistory(2026)
 
         assertEquals(1, apiCalls)
-        assertEquals(5L, result.getOrThrow().first().curationId)
+        assertEquals(5L, result.requireData().first().curationId)
     }
 
     @Test
@@ -101,13 +104,12 @@ class CurationRepositoryHistoryCacheTest {
 
         val result = repo().getHistory(2026)
 
-        assertTrue(result.isSuccess)
-        assertEquals(7L, result.getOrThrow().first().curationId)
+        assertEquals(7L, result.requireData().first().curationId)
     }
 
     @Test
     fun `서버가 실패하고 캐시도 없으면 실패를 반환한다`() = runTest {
-        assertTrue(repo().getHistory(2026).isFailure)
+        assertEquals(offline, repo().getHistory(2026))
     }
 
     @Test
@@ -142,10 +144,10 @@ class CurationRepositoryHistoryCacheTest {
         val repository = repo()
         repository.getCurationDetail(98L)
 
-        detailResult = { error("offline") }
+        detailResult = { throw IOException("offline") }
         val result = repository.getCurationDetail(98L)
 
-        assertEquals("헤더", result.getOrThrow().headerMent)
+        assertEquals("헤더", result.requireData().headerMent)
     }
 
     @Test
@@ -156,8 +158,8 @@ class CurationRepositoryHistoryCacheTest {
         detailResult = { CurationDetailDTO(98L, "2025-09", "새 문구", "푸터") }
         repository.getCurationDetail(98L)
 
-        detailResult = { error("offline") }
-        assertEquals("새 문구", repository.getCurationDetail(98L).getOrThrow().headerMent)
+        detailResult = { throw IOException("offline") }
+        assertEquals("새 문구", repository.getCurationDetail(98L).requireData().headerMent)
     }
 
     @Test
@@ -165,26 +167,90 @@ class CurationRepositoryHistoryCacheTest {
         detailResult = { CurationDetailDTO(98L, "2025-09", "헤더", "푸터") }
         repo(userId = 1L).getCurationDetail(98L)
 
-        detailResult = { error("offline") }
-        assertTrue(repo(userId = 2L).getCurationDetail(98L).isFailure)
+        detailResult = { throw IOException("offline") }
+        assertEquals(offline, repo(userId = 2L).getCurationDetail(98L))
+    }
+
+    // ===== 캐시를 쓸 수 없는 경우 =====
+
+    @Test
+    fun `캐시를 읽거나 쓰지 못해도 서버에서 받은 결과를 반환한다`() = runTest {
+        dao.failure = IllegalStateException("db")
+        apiCacheDao.failure = IllegalStateException("db")
+        apiResult = { dtos(2025, 10L) }
+        detailResult = { CurationDetailDTO(98L, "2025-09", "헤더", "푸터") }
+
+        assertEquals(10L, repo().getHistory(2025).requireData().first().curationId)
+        assertEquals("헤더", repo().getCurationDetail(98L).requireData().headerMent)
+    }
+
+    @Test
+    fun `서버와 캐시가 모두 실패하면 서버의 실패를 반환한다`() = runTest {
+        dao.failure = IllegalStateException("db")
+        apiCacheDao.failure = IllegalStateException("db")
+
+        assertEquals(offline, repo().getHistory(2025))
+        assertEquals(offline, repo().getCurationDetail(98L))
+    }
+
+    @Test
+    fun `캐시를 해석하지 못하면 서버의 실패를 반환한다`() = runTest {
+        apiCacheDao.map[1L to "detail:98"] = "잘못된 JSON"
+
+        assertEquals(offline, repo().getCurationDetail(98L))
+    }
+
+    @Test
+    fun `로그인 정보를 읽지 못하면 캐시 없이 조회한다`() = runTest {
+        apiResult = { dtos(2025, 10L) }
+        val repository = CurationRepositoryImpl(
+            api, dao, FailingAuthPreference, clock, apiCacheDao, moshi,
+        )
+
+        assertEquals(10L, repository.getHistory(2025).requireData().first().curationId)
+        assertTrue(dao.rows.isEmpty())
+    }
+
+    /** 성공한 결과의 값을 꺼냅니다. 실패했으면 테스트도 실패합니다. */
+    private fun <T> AppResult<T, DataError.Network>.requireData(): T =
+        getOrElse { error("성공해야 하는데 실패함: $it") }
+
+    /** 로그인 정보를 읽지 못하는 [AuthPreference]입니다. */
+    private object FailingAuthPreference : AuthPreference by unsupported() {
+        override suspend fun getUserId(): Long? = throw IOException("datastore")
     }
 
     /** Room 없이 메모리에서 동작하는 테스트용 범용 캐시 DAO입니다. */
     private class FakeApiCacheDao : ApiCacheDao {
+        /** 읽거나 쓸 때 던질 예외. `null`이면 정상 동작 */
+        var failure: Exception? = null
         val map = mutableMapOf<Pair<Long, String>, String>()
-        override suspend fun get(userId: Long, key: String) = map[userId to key]
-        override suspend fun put(entity: ApiCacheEntity) { map[entity.userId to entity.key] = entity.json }
+        override suspend fun get(userId: Long, key: String): String? {
+            failure?.let { throw it }
+            return map[userId to key]
+        }
+
+        override suspend fun put(entity: ApiCacheEntity) {
+            failure?.let { throw it }
+            map[entity.userId to entity.key] = entity.json
+        }
+
         override suspend fun clearAll() = map.clear()
     }
 
     /** Room 없이 메모리에서 동작하는 테스트용 DAO입니다. */
     private class FakeDao : CurationHistoryDao {
+        /** 읽거나 쓸 때 던질 예외. `null`이면 정상 동작 */
+        var failure: Exception? = null
         val rows = mutableListOf<CurationHistoryEntity>()
 
-        override suspend fun getByYear(userId: Long, yearPrefix: String) =
-            rows.filter { it.userId == userId && it.month.startsWith(yearPrefix) }.sortedBy { it.month }
+        override suspend fun getByYear(userId: Long, yearPrefix: String): List<CurationHistoryEntity> {
+            failure?.let { throw it }
+            return rows.filter { it.userId == userId && it.month.startsWith(yearPrefix) }.sortedBy { it.month }
+        }
 
         override suspend fun insertAll(rows: List<CurationHistoryEntity>) {
+            failure?.let { throw it }
             rows.forEach { new -> this.rows.removeAll { it.userId == new.userId && it.month == new.month } }
             this.rows += rows
         }

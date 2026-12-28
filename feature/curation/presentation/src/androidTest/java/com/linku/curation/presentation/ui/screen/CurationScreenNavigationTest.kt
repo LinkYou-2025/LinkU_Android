@@ -10,6 +10,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linku.core.designsystem.theme.ThemeProvider
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.curation.domain.model.CurationDetail
 import com.linku.curation.domain.model.History
 import com.linku.curation.domain.model.KeyWord
@@ -125,21 +127,21 @@ class CurationScreenNavigationTest {
     private class FakeCurationRepository(
         private val latest: MyLatestCuration,
     ) : CurationRepository {
-        override suspend fun getSections(month: String?): Result<List<SectionItem>> = Result.success(
+        override suspend fun getSections(month: String?): AppResult<List<SectionItem>, DataError.Network> = AppResult.Success(
             listOf(MONTHLY_TITLE, KEYWORD_TITLE, REMIND_TITLE).mapIndexed { index, title ->
                 SectionItem(section = index + 1, title = title, description = "설명", imageUrl = "")
             }
         )
 
-        override suspend fun getLatestCuration(): Result<MyLatestCuration> = Result.success(latest)
+        override suspend fun getLatestCuration(): AppResult<MyLatestCuration, DataError.Network> = AppResult.Success(latest)
 
-        override suspend fun getRecommendLinks(curationId: Long): Result<List<RecommendLink>> = unused()
-        override suspend fun getHistory(year: Int?): Result<List<History>> = unused()
-        override suspend fun getCurationDetail(curationId: Long): Result<CurationDetail> = unused()
-        override suspend fun getUnreadLink(): Result<List<UnreadLink>> = unused()
-        override suspend fun getMyTopTags(month: String, limit: Int): Result<List<MyTopTag>> = unused()
-        override suspend fun getJobTopKeywords(month: String, limit: Int): Result<List<KeyWord>> = unused()
-        override suspend fun getLinksByKeyword(keyword: String): Result<List<LinkByKeyWord>> = unused()
+        override suspend fun getRecommendLinks(curationId: Long): AppResult<List<RecommendLink>, DataError.Network> = unused()
+        override suspend fun getHistory(year: Int?): AppResult<List<History>, DataError.Network> = unused()
+        override suspend fun getCurationDetail(curationId: Long): AppResult<CurationDetail, DataError.Network> = unused()
+        override suspend fun getUnreadLink(): AppResult<List<UnreadLink>, DataError.Network> = unused()
+        override suspend fun getMyTopTags(month: String, limit: Int): AppResult<List<MyTopTag>, DataError.Network> = unused()
+        override suspend fun getJobTopKeywords(month: String, limit: Int): AppResult<List<KeyWord>, DataError.Network> = unused()
+        override suspend fun getLinksByKeyword(keyword: String): AppResult<List<LinkByKeyWord>, DataError.Network> = unused()
 
         private fun unused(): Nothing = error("이 테스트에서 사용하지 않는 호출입니다.")
     }

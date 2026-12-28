@@ -1,5 +1,7 @@
 package com.linku.curation.domain.usecase
 
+import com.linku.core.domain.result.AppResult
+import com.linku.core.domain.result.DataError
 import com.linku.curation.domain.model.CurationDetail
 import com.linku.curation.domain.model.History
 import com.linku.curation.domain.model.KeyWord
@@ -15,7 +17,6 @@ import com.linku.core.domain.usecase.unused
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.io.IOException
 
 /**
  * [GetCurationStartYearUseCase]가 큐레이션 연도 선택의 시작 연도를 올바르게 정하는지 검증합니다.
@@ -27,7 +28,7 @@ class GetCurationStartYearUseCaseTest {
 
     private val preference = FakeAuthPreference()
 
-    private fun useCase(historyByYear: Map<Int, Result<List<History>>> = emptyMap()) =
+    private fun useCase(historyByYear: Map<Int, AppResult<List<History>, DataError.Network>> = emptyMap()) =
         GetCurationStartYearUseCase(FakeCurationRepository(historyByYear), preference)
 
     @Test
@@ -64,8 +65,8 @@ class GetCurationStartYearUseCaseTest {
     fun `저장된 값이 없고 최소 연도에 큐레이션이 있으면 최소 연도를 반환하고 저장한다`() = runTest {
         val result = useCase(
             mapOf(
-                2025 to Result.success(historyWith(curationId = 10L)),
-                2026 to Result.success(historyWith(curationId = 20L)),
+                2025 to AppResult.Success(historyWith(curationId = 10L)),
+                2026 to AppResult.Success(historyWith(curationId = 20L)),
             ),
         )(CURRENT_YEAR)
 
@@ -77,8 +78,8 @@ class GetCurationStartYearUseCaseTest {
     fun `앞 연도가 모두 성공했고 큐레이션이 비어 있으면 큐레이션이 있는 첫 해를 반환하고 저장한다`() = runTest {
         val result = useCase(
             mapOf(
-                2025 to Result.success(emptyHistory()),
-                2026 to Result.success(historyWith(curationId = 20L)),
+                2025 to AppResult.Success(emptyHistory()),
+                2026 to AppResult.Success(historyWith(curationId = 20L)),
             ),
         )(CURRENT_YEAR)
 
@@ -90,8 +91,8 @@ class GetCurationStartYearUseCaseTest {
     fun `앞 연도 조회가 실패하면 다음 해를 반환하지만 추정이 불확실해 저장하지 않는다`() = runTest {
         val result = useCase(
             mapOf(
-                2025 to Result.failure(IOException("offline")),
-                2026 to Result.success(historyWith(curationId = 20L)),
+                2025 to offline,
+                2026 to AppResult.Success(historyWith(curationId = 20L)),
             ),
         )(CURRENT_YEAR)
 
@@ -103,8 +104,8 @@ class GetCurationStartYearUseCaseTest {
     fun `찾은 해보다 뒤의 연도 조회가 실패해도 앞이 모두 확실하면 저장한다`() = runTest {
         val result = useCase(
             mapOf(
-                2025 to Result.success(historyWith(curationId = 10L)),
-                2026 to Result.failure(IOException("offline")),
+                2025 to AppResult.Success(historyWith(curationId = 10L)),
+                2026 to offline,
             ),
         )(CURRENT_YEAR)
 
@@ -116,9 +117,9 @@ class GetCurationStartYearUseCaseTest {
     fun `중간 연도 조회가 실패하면 그 뒤에서 찾아도 저장하지 않는다`() = runTest {
         val result = useCase(
             mapOf(
-                2025 to Result.success(emptyHistory()),
-                2026 to Result.failure(IOException("offline")),
-                2027 to Result.success(historyWith(curationId = 30L)),
+                2025 to AppResult.Success(emptyHistory()),
+                2026 to offline,
+                2027 to AppResult.Success(historyWith(curationId = 30L)),
             ),
         )(2027)
 
@@ -130,8 +131,8 @@ class GetCurationStartYearUseCaseTest {
     fun `저장된 값이 없고 모든 연도 조회가 실패하면 올해를 반환하고 저장하지 않는다`() = runTest {
         val result = useCase(
             mapOf(
-                2025 to Result.failure(IOException("offline")),
-                2026 to Result.failure(IOException("offline")),
+                2025 to offline,
+                2026 to offline,
             ),
         )(CURRENT_YEAR)
 
@@ -143,8 +144,8 @@ class GetCurationStartYearUseCaseTest {
     fun `저장된 값이 없고 어느 해에도 큐레이션이 없으면 올해를 반환하고 저장하지 않는다`() = runTest {
         val result = useCase(
             mapOf(
-                2025 to Result.success(emptyHistory()),
-                2026 to Result.success(emptyHistory()),
+                2025 to AppResult.Success(emptyHistory()),
+                2026 to AppResult.Success(emptyHistory()),
             ),
         )(CURRENT_YEAR)
 
@@ -168,26 +169,27 @@ class GetCurationStartYearUseCaseTest {
      * @property historyByYear 연도별 응답. 목록에 없는 연도는 빈 성공 응답을 돌려줍니다.
      */
     private class FakeCurationRepository(
-        private val historyByYear: Map<Int, Result<List<History>>>,
+        private val historyByYear: Map<Int, AppResult<List<History>, DataError.Network>>,
     ) : CurationRepository {
         val requestedYears = mutableListOf<Int?>()
 
-        override suspend fun getHistory(year: Int?): Result<List<History>> {
+        override suspend fun getHistory(year: Int?): AppResult<List<History>, DataError.Network> {
             requestedYears += year
-            return historyByYear[year] ?: Result.success(emptyList())
+            return historyByYear[year] ?: AppResult.Success(emptyList())
         }
 
-        override suspend fun getSections(month: String?): Result<List<SectionItem>> = unused()
-        override suspend fun getRecommendLinks(curationId: Long): Result<List<RecommendLink>> = unused()
-        override suspend fun getLatestCuration(): Result<MyLatestCuration> = unused()
-        override suspend fun getCurationDetail(curationId: Long): Result<CurationDetail> = unused()
-        override suspend fun getUnreadLink(): Result<List<UnreadLink>> = unused()
-        override suspend fun getMyTopTags(month: String, limit: Int): Result<List<MyTopTag>> = unused()
-        override suspend fun getJobTopKeywords(month: String, limit: Int): Result<List<KeyWord>> = unused()
-        override suspend fun getLinksByKeyword(keyword: String): Result<List<LinkByKeyWord>> = unused()
+        override suspend fun getSections(month: String?): AppResult<List<SectionItem>, DataError.Network> = unused()
+        override suspend fun getRecommendLinks(curationId: Long): AppResult<List<RecommendLink>, DataError.Network> = unused()
+        override suspend fun getLatestCuration(): AppResult<MyLatestCuration, DataError.Network> = unused()
+        override suspend fun getCurationDetail(curationId: Long): AppResult<CurationDetail, DataError.Network> = unused()
+        override suspend fun getUnreadLink(): AppResult<List<UnreadLink>, DataError.Network> = unused()
+        override suspend fun getMyTopTags(month: String, limit: Int): AppResult<List<MyTopTag>, DataError.Network> = unused()
+        override suspend fun getJobTopKeywords(month: String, limit: Int): AppResult<List<KeyWord>, DataError.Network> = unused()
+        override suspend fun getLinksByKeyword(keyword: String): AppResult<List<LinkByKeyWord>, DataError.Network> = unused()
     }
 
     private companion object {
+        val offline = AppResult.Failure(DataError.Network.NO_INTERNET)
         const val CURRENT_YEAR = 2026
     }
 }
