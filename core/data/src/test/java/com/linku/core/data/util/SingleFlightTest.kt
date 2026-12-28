@@ -11,7 +11,7 @@ import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * [SingleFlight]가 동시 중복 호출만 하나로 합치고, 끝난 뒤나 무효화한 뒤의 호출은 새로 실행하는지 검증합니다.
+ * [SingleFlight]가 동시 중복 호출만 하나로 합치고, 끝난 뒤나 구분 값이 다른 호출은 새로 실행하는지 검증합니다.
  *
  * 작업이 끝나는 시점을 [CompletableDeferred]로 직접 제어해, 실제 시간이나 스레드 타이밍에 의존하지 않고
  * "진행 중"과 "끝남" 상태를 만들어 냅니다.
@@ -56,15 +56,15 @@ class SingleFlightTest {
         assertEquals(2, calls.get())
     }
 
-    /** 무효화한 뒤의 호출은 진행 중이던 작업과 합쳐지지 않고 새로 실행하는지 검증합니다. */
+    /** 구분 값이 다른 호출은 진행 중이던 작업과 합쳐지지 않고 새로 실행하는지 검증합니다. */
     @Test
-    fun `무효화하면 진행 중인 작업이 있어도 다음 호출은 새로 실행한다`() = runTest {
+    fun `구분 값이 다르면 진행 중인 작업이 있어도 새로 실행한다`() = runTest {
         val flight = SingleFlight<Int>()
         val calls = AtomicInteger(0)
         val gate = CompletableDeferred<Unit>()
 
         val first = async {
-            flight.run {
+            flight.run(key = 0) {
                 calls.incrementAndGet()
                 gate.await()
                 1
@@ -72,10 +72,8 @@ class SingleFlightTest {
         }
         advanceUntilIdle()
 
-        flight.invalidate()
-
         val second = async {
-            flight.run {
+            flight.run(key = 1) {
                 calls.incrementAndGet()
                 gate.await()
                 2
@@ -84,7 +82,7 @@ class SingleFlightTest {
         advanceUntilIdle()
         gate.complete(Unit)
 
-        // 먼저 기다리던 호출은 자기 작업 결과를, 무효화 뒤의 호출은 새 작업 결과를 받는다.
+        // 먼저 기다리던 호출은 자기 작업 결과를, 구분 값이 다른 호출은 새 작업 결과를 받는다.
         assertEquals(1, first.await())
         assertEquals(2, second.await())
         assertEquals(2, calls.get())

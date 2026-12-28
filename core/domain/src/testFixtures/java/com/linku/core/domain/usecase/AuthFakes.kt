@@ -16,7 +16,6 @@ import com.linku.core.domain.repository.AuthRepository
 import com.linku.core.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 
 /** 저장소에 저장된 토큰 한 건을 기록하는 테스트용 값입니다. */
@@ -33,6 +32,14 @@ data class LoginRequest(
     val password: String,
     val deviceId: String,
     val deviceType: String,
+)
+
+/** 프로필 수정 API로 전달된 요청 한 건을 기록하는 테스트용 값입니다. */
+data class UpdateUserRequest(
+    val nickname: String,
+    val jobId: Long,
+    val purposes: List<String>,
+    val interests: List<String>,
 )
 
 /**
@@ -133,35 +140,56 @@ class FakeAuthRepository(
 }
 
 /**
- * 복구 API 호출을 기록하는 테스트용 [UserRepository]입니다.
+ * 미리 정한 결과를 돌려주는 테스트용 [UserRepository]입니다.
  *
  * @property recoverResponse 복구 API에 돌려줄 결과
  * @property onGetUserInfo 사용자 정보 조회에 돌려줄 결과를 만드는 동작. 기본값은 호출하면 실패함
  * @property onRecover 복구 API가 호출될 때 실행할 동작
  */
 class FakeUserRepository(
-    private val recoverResponse: Result<RecoverResult>,
+    private val recoverResponse: Result<RecoverResult> =
+        Result.failure(IllegalStateException("복구 결과가 지정되지 않았습니다.")),
     private val onGetUserInfo: suspend (userId: Long) -> Result<UserInfo> = { unused() },
     private val onRecover: () -> Unit = {},
 ) : UserRepository {
-    override val cachedUserInfo: StateFlow<UserInfo?> = MutableStateFlow(null)
+    override val cachedUserInfo = MutableStateFlow<UserInfo?>(null)
+    override val nickname = MutableStateFlow<String?>(null)
+
+    /** 사용자 정보를 조회한 횟수입니다. */
+    var userInfoRequestCount = 0
+    var nicknameRequestCount = 0
+
+    var onDeleteUser: suspend (reason: String) -> Result<Unit> = { unused() }
+    var onLogout: suspend () -> Result<Unit> = { unused() }
+    var onUpdateUserInfo: suspend (UpdateUserRequest) -> Result<Unit> = { unused() }
+    var onLoadSavedNickname: suspend () -> Unit = {}
+    var onGetNickname: suspend () -> Result<String> = { Result.success(nickname.value.orEmpty()) }
 
     override suspend fun recoverUser(): Result<RecoverResult> {
         onRecover()
         return recoverResponse
     }
 
-    override suspend fun deleteUser(reason: String): Result<Unit> = unused()
-    override suspend fun getUserInfo(userId: Long): Result<UserInfo> = onGetUserInfo(userId)
+    override suspend fun deleteUser(reason: String): Result<Unit> = onDeleteUser(reason)
+    override suspend fun getUserInfo(userId: Long): Result<UserInfo> {
+        userInfoRequestCount++
+        return onGetUserInfo(userId)
+    }
+
     override suspend fun updateUserInfo(
         nickname: String,
         jobId: Long,
         purposes: List<String>,
         interests: List<String>,
-    ): Result<Unit> = unused()
+    ): Result<Unit> = onUpdateUserInfo(UpdateUserRequest(nickname, jobId, purposes, interests))
 
-    override suspend fun logout(): Result<Unit> = unused()
-    override suspend fun getNickname(): Result<String> = unused()
+    override suspend fun logout(): Result<Unit> = onLogout()
+    override suspend fun loadSavedNickname() = onLoadSavedNickname()
+    override suspend fun getNickname(): Result<String> {
+        nicknameRequestCount++
+        return onGetNickname()
+    }
+
     override suspend fun updateMarketingTerms(): Result<Unit> = unused()
     override suspend fun checkMarketingTermsAgreed(): Result<Boolean> = unused()
 }

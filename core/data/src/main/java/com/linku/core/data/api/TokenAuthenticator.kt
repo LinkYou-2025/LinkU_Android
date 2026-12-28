@@ -5,6 +5,8 @@ import com.linku.core.domain.error.NetworkError
 import com.linku.core.data.api.dto.auth.refreshToken.ReissueRequestDTO
 import com.linku.core.data.api.dto.auth.refreshToken.RefreshTokenResponseDTO
 import com.linku.core.domain.preference.AuthPreference
+import com.linku.core.domain.repository.SessionRepository
+import com.linku.core.domain.session.SessionEndReason
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,7 +22,8 @@ import timber.log.Timber
 @Singleton
 class TokenAuthenticator @Inject constructor(
     private val authPreference: AuthPreference,
-    private val authApi: AuthApi
+    private val authApi: AuthApi,
+    private val sessionRepository: SessionRepository,
 ) : Authenticator {
 
     companion object {
@@ -66,7 +69,7 @@ class TokenAuthenticator @Inject constructor(
                         is ReissueResult.Success -> result.tokens
                         is ReissueResult.Rejected -> {
                             Timber.tag(TAG).e("[토큰 재발급 실패] 서버가 재발급을 거절했습니다. 세션을 정리합니다.")
-                            authPreference.clear()
+                            sessionRepository.endSession(SessionEndReason.EXPIRED)
                             return@withLock null
                         }
                         is ReissueResult.Unavailable -> {

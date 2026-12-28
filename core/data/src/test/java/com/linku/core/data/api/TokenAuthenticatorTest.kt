@@ -1,9 +1,12 @@
 package com.linku.core.data.api
 
+import com.linku.core.domain.repository.FakeSessionRepository
+import com.linku.core.domain.testing.unsupported
 import com.linku.core.domain.preference.AuthPreference
 import com.linku.core.data.api.dto.BaseResponse
 import com.linku.core.data.api.dto.auth.refreshToken.ReissueRequestDTO
 import com.linku.core.data.api.dto.auth.refreshToken.RefreshTokenResponseDTO
+import com.linku.core.domain.session.SessionEndReason
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
@@ -16,7 +19,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
 import java.io.IOException
-import java.lang.reflect.Proxy
 
 /**
  * [TokenAuthenticator]의 토큰 재발급 실패 분류를 검증합니다.
@@ -26,9 +28,10 @@ import java.lang.reflect.Proxy
 class TokenAuthenticatorTest {
 
     private val preference = FakeAuthPreference()
+    private val sessionRepository = FakeSessionRepository()
 
     private fun authenticatorWith(reissue: suspend () -> BaseResponse<RefreshTokenResponseDTO>) =
-        TokenAuthenticator(preference, FakeAuthApi(reissue))
+        TokenAuthenticator(preference, FakeAuthApi(reissue), sessionRepository)
 
     @Test
     fun `재발급 중 네트워크 오류가 나면 세션을 지우지 않고 null을 반환한다`() {
@@ -37,7 +40,7 @@ class TokenAuthenticatorTest {
         val result = authenticator.authenticate(null, unauthorizedResponse(OLD_ACCESS))
 
         assertNull(result)
-        assertFalse(preference.cleared)
+        assertTrue(sessionRepository.endedReasons.isEmpty())
     }
 
     @Test
@@ -47,7 +50,7 @@ class TokenAuthenticatorTest {
         val result = authenticator.authenticate(null, unauthorizedResponse(OLD_ACCESS))
 
         assertNull(result)
-        assertFalse(preference.cleared)
+        assertTrue(sessionRepository.endedReasons.isEmpty())
     }
 
     @Test
@@ -57,7 +60,7 @@ class TokenAuthenticatorTest {
         val result = authenticator.authenticate(null, unauthorizedResponse(OLD_ACCESS))
 
         assertNull(result)
-        assertFalse(preference.cleared)
+        assertTrue(sessionRepository.endedReasons.isEmpty())
     }
 
     @Test
@@ -67,7 +70,7 @@ class TokenAuthenticatorTest {
         val result = authenticator.authenticate(null, unauthorizedResponse(OLD_ACCESS))
 
         assertNull(result)
-        assertFalse(preference.cleared)
+        assertTrue(sessionRepository.endedReasons.isEmpty())
     }
 
     @Test
@@ -77,7 +80,7 @@ class TokenAuthenticatorTest {
         val result = authenticator.authenticate(null, unauthorizedResponse(OLD_ACCESS))
 
         assertNull(result)
-        assertTrue(preference.cleared)
+        assertEquals(listOf(SessionEndReason.EXPIRED), sessionRepository.endedReasons)
     }
 
     @Test
@@ -94,7 +97,7 @@ class TokenAuthenticatorTest {
         val result = authenticator.authenticate(null, unauthorizedResponse(OLD_ACCESS))
 
         assertNull(result)
-        assertTrue(preference.cleared)
+        assertEquals(listOf(SessionEndReason.EXPIRED), sessionRepository.endedReasons)
     }
 
     @Test
@@ -113,7 +116,7 @@ class TokenAuthenticatorTest {
         assertNotNull(result)
         assertEquals("Bearer $NEW_ACCESS", result!!.header("Authorization"))
         assertEquals(NEW_ACCESS to NEW_REFRESH, preference.savedTokens)
-        assertFalse(preference.cleared)
+        assertTrue(sessionRepository.endedReasons.isEmpty())
     }
 
     @Test
@@ -129,7 +132,7 @@ class TokenAuthenticatorTest {
 
         assertFalse(reissueCalled)
         assertEquals("Bearer $OLD_ACCESS", result!!.header("Authorization"))
-        assertFalse(preference.cleared)
+        assertTrue(sessionRepository.endedReasons.isEmpty())
     }
 
     /** 저장된 토큰(OLD_ACCESS)과 같은 헤더로 401을 받은 상황을 만듭니다. */
@@ -156,9 +159,8 @@ class TokenAuthenticatorTest {
         override suspend fun reissue(body: ReissueRequestDTO) = onReissue()
     }
 
-    /** 토큰을 들고 있고, clear()/updateAccessToken() 호출을 기록하는 가짜 [AuthPreference]. */
+    /** 토큰을 들고 있고, updateAccessToken() 호출을 기록하는 가짜 [AuthPreference]. */
     private class FakeAuthPreference : AuthPreference by unsupported() {
-        var cleared = false
         var savedTokens: Pair<String, String?>? = null
 
         override suspend fun getAccessToken(): String? = OLD_ACCESS
@@ -168,23 +170,11 @@ class TokenAuthenticatorTest {
         override suspend fun updateAccessToken(accessToken: String, refreshToken: String?) {
             savedTokens = accessToken to refreshToken
         }
-
-        override suspend fun clear() {
-            cleared = true
-        }
     }
 
     private companion object {
         const val OLD_ACCESS = "old-access"
         const val NEW_ACCESS = "new-access"
         const val NEW_REFRESH = "new-refresh"
-
-        /** 재정의하지 않은 메서드가 불리면 즉시 실패하는 인터페이스 구현체. */
-        inline fun <reified T : Any> unsupported(): T = Proxy.newProxyInstance(
-            T::class.java.classLoader,
-            arrayOf(T::class.java),
-        ) { _, method, _ ->
-            throw UnsupportedOperationException("Unexpected call: ${method.name}")
-        } as T
     }
 }

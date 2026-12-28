@@ -4,4 +4,5 @@ plugins {
 
 dependencies {
     implementation(project(":core:domain"))
+    testImplementation(testFixtures(project(":core:domain")))
 }

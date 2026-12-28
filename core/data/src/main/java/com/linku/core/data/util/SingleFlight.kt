@@ -21,13 +21,18 @@ class SingleFlight<T> {
 
     private var inFlight: Deferred<T>? = null
 
+    /** 진행 중인 작업을 시작할 때 받은 구분 값 */
+    private var inFlightKey: Any? = null
+
     /**
+     * @param key 결과를 공유할 수 있는 작업을 구분하는 값. 진행 중인 작업과 다르면 새로 실행함
      * @param block 실제로 수행할 작업
-     * @return 진행 중인 작업이 있으면 그 결과, 없으면 새로 실행한 결과
+     * @return [key]가 같은 진행 중인 작업이 있으면 그 결과, 없으면 새로 실행한 결과
      */
-    suspend fun run(block: suspend () -> T): T {
+    suspend fun run(key: Any? = null, block: suspend () -> T): T {
         val flight = lock.withLock {
-            if (inFlight == null || inFlight?.isCompleted == true) {
+            if (inFlight == null || inFlight?.isCompleted == true || inFlightKey != key) {
+                inFlightKey = key
                 inFlight = scope.async {
                     block()
                 }
@@ -35,12 +40,5 @@ class SingleFlight<T> {
             inFlight!!
         }
         return flight.await()
-    }
-
-    /** 진행 중인 공유를 끊어, 다음 호출이 반드시 새 요청이 되게 합니다. */
-    suspend fun invalidate() {
-        lock.withLock {
-            inFlight = null
-        }
     }
 }
